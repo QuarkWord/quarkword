@@ -1,6 +1,7 @@
 package org.quarkword.lib.wpthemejson;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -20,15 +21,24 @@ public final class ThemeJsonEnvironment {
     private final List<BlockTypeData> blocks;
     private final UnaryOperator<String> sanitizeTitle;
     private final Map<String, List<String>> registeredStyles;
+    private final UserDataLimits limits;
     private final Map<String, BlockMetadata> metadata;
+    private final List<BlockMetadata> metadataList;
+    /**
+     * The schemas of documents without block style variations, per set of viewport style keys, built when first
+     * needed; at most three sets exist. A document with variations gets schemas of its own.
+     */
+    private final Map<List<String>, Sanitizer.Schemas> schemas = new java.util.concurrent.ConcurrentHashMap<>();
 
     private ThemeJsonEnvironment(
             List<BlockTypeData> blocks,
             UnaryOperator<String> sanitizeTitle,
-            Map<String, List<String>> registeredStyles) {
+            Map<String, List<String>> registeredStyles,
+            UserDataLimits limits) {
         this.blocks = blocks;
         this.sanitizeTitle = sanitizeTitle;
         this.registeredStyles = registeredStyles;
+        this.limits = limits;
         Map<String, BlockTypeData> byName = new LinkedHashMap<>();
         for (BlockTypeData block : blocks) {
             byName.put(block.name(), block);
@@ -38,16 +48,18 @@ public final class ThemeJsonEnvironment {
             computed.put(block.name(), BlockMetadata.of(block, registeredStyles.getOrDefault(block.name(), List.of())));
         }
         this.metadata = Collections.unmodifiableMap(computed);
+        this.metadataList = List.copyOf(computed.values());
     }
 
     /**
      * An environment of the given block types, in registration order, and WordPress's {@code sanitize_title} (the
-     * posts module's, for example). A name given twice keeps its first position and its last data.
+     * posts module's, for example), with the default {@link UserDataLimits}. A name given twice keeps its first
+     * position and its last data.
      */
     public static ThemeJsonEnvironment of(List<BlockTypeData> blocks, UnaryOperator<String> sanitizeTitle) {
         Objects.requireNonNull(blocks, "blocks");
         Objects.requireNonNull(sanitizeTitle, "sanitizeTitle");
-        return new ThemeJsonEnvironment(List.copyOf(blocks), sanitizeTitle, Map.of());
+        return new ThemeJsonEnvironment(List.copyOf(blocks), sanitizeTitle, Map.of(), UserDataLimits.defaults());
     }
 
     /**
@@ -59,7 +71,18 @@ public final class ThemeJsonEnvironment {
         Objects.requireNonNull(stylesByBlock, "stylesByBlock");
         Map<String, List<String>> copy = new LinkedHashMap<>();
         stylesByBlock.forEach((block, names) -> copy.put(Objects.requireNonNull(block, "block"), List.copyOf(names)));
-        return new ThemeJsonEnvironment(blocks, sanitizeTitle, Collections.unmodifiableMap(copy));
+        return new ThemeJsonEnvironment(blocks, sanitizeTitle, Collections.unmodifiableMap(copy), limits);
+    }
+
+    /** The same environment with other caps ({@link UserDataLimits#none()} reads every document as WordPress does). */
+    public ThemeJsonEnvironment withLimits(UserDataLimits limits) {
+        Objects.requireNonNull(limits, "limits");
+        return new ThemeJsonEnvironment(blocks, sanitizeTitle, registeredStyles, limits);
+    }
+
+    /** The caps documents of this environment are read with. */
+    public UserDataLimits limits() {
+        return limits;
     }
 
     /** The metadata WordPress derives for a registered block type, if it is registered. */
@@ -73,11 +96,28 @@ public final class ThemeJsonEnvironment {
         return new ArrayList<>(metadata.values());
     }
 
-    /** {@code new WP_Theme_JSON($data, $origin)}: the data migrated to the latest schema. */
+    /**
+     * {@code new WP_Theme_JSON($data, $origin)}: the data migrated to the latest schema; block style variations shared
+     * at the top level copied to the blocks registering them; everything the schema does not know removed and
+     * {@code var:} values rewritten; {@code appearanceTools} applied; preset lists keyed by the origin; spacing sizes
+     * generated from the origin's spacing scale. The data is copied, never changed.
+     */
     public ThemeJson create(JsonNode data, Origin origin) {
         Objects.requireNonNull(data, "data");
         Objects.requireNonNull(origin, "origin");
-        return new ThemeJson(this, origin, ThemeJsonSchema.migrate(data, origin));
+        // migration returns a new object: the steps below change only that copy
+        ObjectNode document = (ObjectNode) ThemeJsonSchema.migrate(data, origin);
+        Sanitizer.unwrapSharedVariations(document, metadataList);
+        ObjectNode sanitized = Sanitizer.sanitize(
+                document,
+                (keys, names) -> names.isEmpty()
+                        ? schemas.computeIfAbsent(keys, k -> Sanitizer.schemas(metadataList, k, Map.of()))
+                        : Sanitizer.schemas(metadataList, keys, names));
+        Sanitizer.optInAppearanceTools(sanitized);
+        Sanitizer.keyPresetsByOrigin(sanitized, origin);
+        List<String> warnings = new ArrayList<>();
+        SpacingSizes.construct(sanitized, origin, sanitizeTitle, limits, warnings);
+        return new ThemeJson(this, origin, sanitized, warnings);
     }
 
     /** {@code new WP_Theme_JSON()}: an empty document of the latest schema, origin theme. */

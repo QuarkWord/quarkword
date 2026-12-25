@@ -102,4 +102,137 @@ class HostileInputTest {
                 () -> environment.create(root, Origin.THEME).rawData());
         assertThat(raw.path("version").intValue()).isEqualTo(3);
     }
+
+    // construction
+
+    /** A theme.json of 3,000-entry palettes for 20 own blocks, a little over 4 MiB. */
+    static String palettes() {
+        StringBuilder text = new StringBuilder("{\"version\":3,\"settings\":{\"blocks\":{");
+        for (int b = 0; b < 20; b++) {
+            text.append(b == 0 ? "" : ",").append("\"qwtj/b").append(b).append("\":{\"color\":{\"palette\":[");
+            for (int i = 0; i < 3000; i++) {
+                text.append(i == 0 ? "" : ",")
+                        .append("{\"slug\":\"c")
+                        .append(i)
+                        .append("\",\"color\":\"#")
+                        .append(String.format(java.util.Locale.ROOT, "%06x", i * 4099 % 0xffffff))
+                        .append("\",\"name\":\"Colour number ")
+                        .append(i)
+                        .append(" of the palette\"}");
+            }
+            text.append("]}}");
+        }
+        return text.append("}}}").toString();
+    }
+
+    /** The own block types {@link #palettes} uses. */
+    static List<BlockTypeData> paletteBlocks() {
+        List<BlockTypeData> blocks = new java.util.ArrayList<>();
+        for (int b = 0; b < 20; b++) {
+            blocks.add(new BlockTypeData("qwtj/b" + b, null, null, List.of()));
+        }
+        return blocks;
+    }
+
+    /** A text whose deepest {@code settings.custom} path nests {@code containers} containers in all. */
+    static String nestedCustom(int containers) {
+        int levels = containers - 2;
+        return "{\"version\":3,\"settings\":{\"custom\":" + "{\"a\":".repeat(levels) + "\"var:x|y\""
+                + "}".repeat(levels) + "}}";
+    }
+
+    /** A scale of one million steps adding 0.001. */
+    static final String MILLION_STEPS = "{\"version\":3,\"settings\":{\"spacing\":{\"spacingScale\":"
+            + "{\"operator\":\"+\",\"increment\":0.001,\"steps\":1000000,\"mediumStep\":1,\"unit\":\"px\"}}}}";
+
+    @Test
+    void constructionIsBounded() {
+        String palettes = palettes();
+        assertThat(palettes.length()).isGreaterThan(4 * 1024 * 1024);
+        ThemeJsonEnvironment own = ThemeJsonEnvironment.of(paletteBlocks(), PhpSanitizeTitle.ascii());
+        JsonNode built = bounded(
+                "3,000-entry palettes for 20 blocks",
+                palettes.length(),
+                () -> own.create(ThemeJsonFiles.decode(palettes).data(), Origin.THEME)
+                        .rawData());
+        assertThat(built.path("settings")
+                        .path("blocks")
+                        .path("qwtj/b19")
+                        .path("color")
+                        .path("palette")
+                        .path("theme")
+                        .size())
+                .isEqualTo(3000);
+
+        ThemeJsonEnvironment environment = ThemeJsonEnvironment.of(List.of(), PhpSanitizeTitle.ascii());
+        String deepest = nestedCustom(511);
+        JsonNode deep = bounded(
+                "511 nested containers",
+                deepest.length(),
+                () -> environment
+                        .create(ThemeJsonFiles.decode(deepest).data(), Origin.THEME)
+                        .rawData());
+        JsonNode leaf = deep.path("settings").path("custom");
+        for (int i = 0; i < 509; i++) {
+            leaf = leaf.path("a");
+        }
+        assertThat(leaf.textValue()).isEqualTo("var(--wp--x--y)");
+        String tooDeep = nestedCustom(512);
+        ThemeJsonFiles.Decoded refused =
+                bounded("512 nested containers", tooDeep.length(), () -> ThemeJsonFiles.decode(tooDeep));
+        assertThat(refused.warnings()).containsExactly("Maximum stack depth exceeded");
+        assertThat(Functions.comparable(refused.data())).isEqualTo("{\"version\":3}");
+
+        ObjectNode root = NODES.objectNode().put("version", 3);
+        ObjectNode node = root.putObject("settings").putObject("custom");
+        ObjectNode variation = root.putObject("styles").putObject("variations").putObject("outline");
+        ObjectNode shared = variation;
+        // the block's own data for the shared variation, as deep, is merged into it key by key
+        ObjectNode blockLevel = ((ObjectNode) root.get("styles"))
+                .putObject("blocks")
+                .putObject("core/button")
+                .putObject("variations")
+                .putObject("outline");
+        for (int i = 0; i < 100_000; i++) {
+            node = node.putObject("k");
+            shared = shared.putObject("k");
+            blockLevel = blockLevel.putObject("k");
+        }
+        node.put("leaf", "var:a|b");
+        shared.put("leaf", true);
+        ThemeJsonEnvironment button = SanitizerTest.environment();
+        JsonNode raw = bounded(
+                "100,000 levels constructed",
+                100_000 * 16,
+                () -> button.create(root, Origin.THEME).rawData());
+        assertThat(raw.path("settings").path("custom").path("k").isObject()).isTrue();
+        assertThat(raw.path("styles").path("blocks").has("core/button")).isFalse();
+
+        JsonNode scale = SanitizerTest.json(MILLION_STEPS);
+        long start = System.nanoTime();
+        JsonNode sizes = assertTimeoutPreemptively(
+                LIMIT,
+                () -> environment
+                        .create(scale, Origin.THEME)
+                        .rawData()
+                        .path("settings")
+                        .path("spacing")
+                        .path("spacingSizes")
+                        .path("theme"));
+        assertThat(sizes.size()).isEqualTo(500_005);
+        // a scale above the default cap is read as none, with a warning, at once
+        ThemeJson capped = assertTimeoutPreemptively(
+                LIMIT,
+                () -> environment.create(
+                        SanitizerTest.json(MILLION_STEPS.replace("1000000", "1000000000000000000")), Origin.THEME));
+        assertThat(capped.warnings()).hasSize(1);
+        assertThat(capped.rawData()
+                        .path("settings")
+                        .path("spacing")
+                        .path("spacingSizes")
+                        .path("theme")
+                        .isEmpty())
+                .isTrue();
+        System.out.println("a one million step scale: " + (System.nanoTime() - start) / 1_000_000 + " ms");
+    }
 }

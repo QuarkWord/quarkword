@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -37,13 +38,21 @@ class ThemeJsonParityTest {
         cases.addAll(decodeCases());
         cases.addAll(numberCases());
         cases.addAll(migrationCases());
+        cases.addAll(constructionCases());
 
         Map<String, ParityCases.Answer> answers = ParityCases.run(cases);
-        ThemeJsonEnvironment environment = ParityCases.environment(EMPTY, PhpSanitizeTitle.ascii());
+        PhpSanitizeTitle titles = PhpSanitizeTitle.fromPhp(EMPTY, units(cases));
+        Map<String, ThemeJsonEnvironment> environments = new HashMap<>();
         ParityRun run = new ParityRun("lib-wp-theme-json", ParitySkipList.load(SKIPS), FAILURES);
         List<String> throwsSeen = new ArrayList<>();
         for (ParityCases.ParityCase c : cases) {
             JsonNode wordpress = answers.get(c.id()).value();
+            ThemeJsonEnvironment environment = environments.get(c.session().key());
+            if (environment == null) {
+                // WordPress has no caps: the parity runs read every document without them
+                environment = ParityCases.environment(c.session(), titles).withLimits(UserDataLimits.none());
+                environments.put(c.session().key(), environment);
+            }
             String ours;
             try {
                 ours = Functions.comparable(Functions.ours(c.fn(), c.in(), environment));
@@ -305,5 +314,324 @@ class ThemeJsonParityTest {
         });
         cases.add(parityCase("construct-default-arg", "construct", NODES.objectNode()));
         return cases;
+    }
+
+    // construction
+
+    /** The empty own theme with block styles registered by name: numeric, shared and on a block with states. */
+    static final ParityCases.Session STYLES = EMPTY.withBlockStyles(styleRegistrations());
+
+    /** The empty own theme with the twenty own block types of the hostile palettes. */
+    static final ParityCases.Session PALETTES = EMPTY.withBlockTypes(paletteTypes());
+
+    static final Path CONSTRUCTION_CASES = Path.of("src/test/resources/construction-cases.json");
+
+    private static ObjectNode styleRegistrations() {
+        ObjectNode styles = NODES.objectNode();
+        styles.putArray("core/navigation-link").add("qv");
+        styles.putArray("core/group").add("1").add("qa");
+        styles.putArray("core/quote").add("qa");
+        return styles;
+    }
+
+    private static com.fasterxml.jackson.databind.node.ArrayNode paletteTypes() {
+        com.fasterxml.jackson.databind.node.ArrayNode types = NODES.arrayNode();
+        HostileInputTest.paletteBlocks().forEach(b -> types.addObject().put("name", b.name()));
+        return types;
+    }
+
+    private static ParityCases.ParityCase construct(
+            String id, JsonNode data, String origin, ParityCases.Session session) {
+        ObjectNode in = NODES.objectNode();
+        in.set("data", data);
+        if (origin != null) {
+            in.put("origin", origin);
+        }
+        return new ParityCases.ParityCase(id, "construct", in, session);
+    }
+
+    static List<ParityCases.ParityCase> constructionCases() throws java.io.IOException {
+        List<ParityCases.ParityCase> cases = new ArrayList<>();
+        // every migration input, constructed
+        migrationDocuments().forEach((name, data) -> {
+            for (String origin : java.util.Arrays.asList("theme", "custom", "default", "blocks", "nope", null)) {
+                String suffix = origin == null ? "noarg" : origin;
+                cases.add(construct("construct-migration-" + name + "-" + suffix, data, origin, EMPTY));
+            }
+        });
+        // the unit tests' documents
+        SanitizerTest.INPUTS.forEach((id, text) -> {
+            for (String origin : List.of("theme", "custom", "nope")) {
+                cases.add(construct("construct-" + id + "-" + origin, SanitizerTest.json(text), origin, EMPTY));
+            }
+        });
+        cases.add(construct(
+                "construct-sanitize-registry", SanitizerTest.json(SanitizerTest.SANITIZE_INPUT), "theme", STYLES));
+        for (String text : List.of(
+                SpacingSizesTest.SCALE_WITH_SIZES,
+                SpacingSizesTest.SCALE_OF_ANOTHER_ORIGIN,
+                SpacingSizesTest.ODD_SCALE_WITH_SIZES)) {
+            int n = cases.size();
+            cases.add(construct("construct-spacing-" + n + "-theme", SanitizerTest.json(text), "theme", EMPTY));
+            cases.add(construct("construct-spacing-" + n + "-custom", SanitizerTest.json(text), "custom", EMPTY));
+        }
+        int scale = 0;
+        for (String text : SpacingSizesTest.SCALES.keySet()) {
+            ObjectNode in = NODES.objectNode();
+            in.set("scale", SanitizerTest.json(text));
+            cases.add(new ParityCases.ParityCase("spacing-unit-" + scale++, "spacing", in, EMPTY));
+        }
+        int viewport = 0;
+        for (String text : ViewportsTest.BREAKPOINTS.keySet()) {
+            ObjectNode data = NODES.objectNode().put("version", 3);
+            ObjectNode settings = data.putObject("settings");
+            settings.set("viewport", SanitizerTest.json(text));
+            settings.putObject("color").put("text", true);
+            cases.add(construct("construct-viewport-unit-" + viewport, data, "theme", EMPTY));
+            ObjectNode in = NODES.objectNode();
+            in.set("viewport", SanitizerTest.json(text));
+            cases.add(new ParityCases.ParityCase("viewport-unit-" + viewport++, "viewport_queries", in, EMPTY));
+        }
+        // the schema at every position: generated documents listing candidate keys
+        schemaDocuments().forEach((id, data) -> cases.add(construct("construct-schema-" + id, data, "theme", EMPTY)));
+        cases.add(construct(
+                "construct-schema-variation-of-a-block-with-states",
+                block("core/navigation-link", variations(Map.of("qv", generated(2)))),
+                "theme",
+                STYLES));
+        cases.add(construct(
+                "construct-schema-inner-block-with-states",
+                block(
+                        "core/button",
+                        variations(Map.of(
+                                "outline",
+                                NODES.objectNode()
+                                        .set("blocks", NODES.objectNode().set("core/navigation-link", generated(3)))))),
+                "theme",
+                STYLES));
+        // the own themes' files, read as the resolver reads them
+        for (String theme : TestThemes.OWN) {
+            Path dir = TestThemes.DIR.resolve(theme);
+            List<Path> files = new ArrayList<>();
+            if (java.nio.file.Files.exists(dir.resolve("theme.json"))) {
+                files.add(dir.resolve("theme.json"));
+            }
+            if (java.nio.file.Files.isDirectory(dir.resolve("styles"))) {
+                try (var list = java.nio.file.Files.list(dir.resolve("styles"))) {
+                    list.filter(f -> f.toString().endsWith(".json")).sorted().forEach(files::add);
+                }
+            }
+            for (Path file : files) {
+                cases.add(new ParityCases.ParityCase(
+                        "file-" + theme + "-" + file.getFileName(),
+                        "decode_file",
+                        NODES.objectNode().put("text", java.nio.file.Files.readString(file)),
+                        EMPTY));
+            }
+        }
+        // hand-written construction, spacing, viewport and file cases
+        for (JsonNode c :
+                OracleJson.MAPPER.readTree(CONSTRUCTION_CASES.toFile()).path("cases")) {
+            ObjectNode in = c.deepCopy();
+            String id = in.remove("id").asText();
+            String fn = in.remove("fn").asText();
+            ParityCases.Session session = in.remove("session").asText().equals("styles") ? STYLES : EMPTY;
+            cases.add(new ParityCases.ParityCase(id, fn, in, session));
+        }
+        // hostile input, constructed only (WordPress never finishes the stylesheet of the million steps)
+        cases.add(construct(
+                "construct-hostile-palettes",
+                ThemeJsonFiles.decode(HostileInputTest.palettes()).data(),
+                "theme",
+                PALETTES));
+        cases.add(construct(
+                "construct-hostile-million-steps", SanitizerTest.json(HostileInputTest.MILLION_STEPS), "theme", EMPTY));
+        cases.add(construct(
+                "construct-hostile-511-containers",
+                ThemeJsonFiles.decode(HostileInputTest.nestedCustom(511)).data(),
+                "theme",
+                EMPTY));
+        cases.add(new ParityCases.ParityCase(
+                "file-hostile-512-containers",
+                "decode_file",
+                NODES.objectNode().put("text", HostileInputTest.nestedCustom(512)),
+                EMPTY));
+        return cases;
+    }
+
+    /** Every unit the cases' spacing scales name, as text, with the units unit tests use. */
+    static List<String> units(List<ParityCases.ParityCase> cases) {
+        List<String> units = new ArrayList<>(List.of("rem", "px", "em", "vw", "vh", "%", "Rem Units"));
+        for (ParityCases.ParityCase c : cases) {
+            java.util.Deque<JsonNode> work = new java.util.ArrayDeque<>();
+            work.push(c.in());
+            while (!work.isEmpty()) {
+                JsonNode node = work.pop();
+                node.properties().forEach(e -> {
+                    if (e.getKey().equals("unit")
+                            && e.getValue().isValueNode()
+                            && !e.getValue().isNull()) {
+                        units.add(PhpArrays.toPhpString(e.getValue()));
+                    }
+                });
+                node.elements().forEachRemaining(v -> {
+                    if (v.isContainerNode()) {
+                        work.push(v);
+                    }
+                });
+            }
+        }
+        return units;
+    }
+
+    // generated schema documents
+
+    private static final String[] VARIATION_NAMES = {"outline", "fill", "qv", "nope"};
+
+    /** Style groups with some of their keys and unknown ones, at one position. */
+    private static ObjectNode leaf() {
+        ObjectNode d = NODES.objectNode();
+        Map<String, List<String>> groups = new java.util.LinkedHashMap<>();
+        groups.put("color", List.of("text", "background", "gradient", "zz"));
+        groups.put("spacing", List.of("margin", "padding", "blockGap", "zz"));
+        groups.put("typography", List.of("fontSize", "textShadow", "textIndent", "zz"));
+        groups.put("border", List.of("top", "radius", "zz"));
+        groups.put("zz", List.of("a", "zz"));
+        groups.forEach((group, keys) -> {
+            ObjectNode g = d.putObject(group);
+            keys.forEach(k -> g.put(k, "v"));
+        });
+        d.put("css", "c");
+        d.put("shadow", "s");
+        return d;
+    }
+
+    /** A style node of the given depth: every candidate key at every level. */
+    static ObjectNode generated(int depth) {
+        ObjectNode d = leaf();
+        if (depth == 0) {
+            return d;
+        }
+        ObjectNode elements = d.putObject("elements");
+        for (String e : List.of("link", "h1", "button", "zz")) {
+            elements.set(e, generated(depth - 1));
+        }
+        ObjectNode blocks = d.putObject("blocks");
+        for (String b : List.of("core/button", "core/navigation-link", "core/group", "core/nope")) {
+            blocks.set(b, generated(depth - 1));
+        }
+        ObjectNode variations = d.putObject("variations");
+        for (String v : VARIATION_NAMES) {
+            variations.set(v, generated(depth - 1));
+        }
+        for (String k :
+                List.of(":hover", ":focus-within", ":link", "@mobile", "@tablet", "@desktop", "-current", "zz")) {
+            d.set(k, generated(depth - 1));
+        }
+        return d;
+    }
+
+    private static ObjectNode block(String name, ObjectNode node) {
+        ObjectNode data = NODES.objectNode().put("version", 3);
+        data.putObject("styles").putObject("blocks").set(name, node);
+        return data;
+    }
+
+    private static ObjectNode variations(Map<String, JsonNode> byName) {
+        ObjectNode node = NODES.objectNode();
+        ObjectNode variations = node.putObject("variations");
+        byName.forEach(variations::set);
+        return node;
+    }
+
+    /** Every style group key WordPress may know, and unknown ones, as one style node. */
+    private static ObjectNode allStyleKeys() {
+        ObjectNode d = NODES.objectNode();
+        Map<String, List<String>> groups = new java.util.LinkedHashMap<>();
+        groups.put(
+                "background",
+                List.of(
+                        "backgroundImage",
+                        "backgroundPosition",
+                        "backgroundRepeat",
+                        "backgroundSize",
+                        "backgroundAttachment",
+                        "gradient",
+                        "backgroundClip",
+                        "zz"));
+        groups.put(
+                "border",
+                List.of("color", "radius", "style", "width", "top", "right", "bottom", "left", "radiusSizes", "zz"));
+        groups.put("color", List.of("background", "gradient", "text", "link", "zz"));
+        groups.put("dimensions", List.of("aspectRatio", "height", "minHeight", "minWidth", "width", "maxWidth", "zz"));
+        groups.put("filter", List.of("duotone", "blur", "zz"));
+        groups.put("outline", List.of("color", "offset", "style", "width", "zz"));
+        groups.put("spacing", List.of("margin", "padding", "blockGap", "gap", "zz"));
+        groups.put(
+                "typography",
+                List.of(
+                        "fontFamily",
+                        "fontSize",
+                        "fontStyle",
+                        "fontWeight",
+                        "letterSpacing",
+                        "lineHeight",
+                        "textAlign",
+                        "textColumns",
+                        "textDecoration",
+                        "textIndent",
+                        "textShadow",
+                        "textTransform",
+                        "writingMode",
+                        "fluid",
+                        "zz"));
+        groups.put("position", List.of("type", "zz"));
+        groups.put("layout", List.of("type", "zz"));
+        groups.forEach((group, keys) -> {
+            ObjectNode g = d.putObject(group);
+            keys.forEach(k -> g.put(k, "v"));
+        });
+        for (String k : List.of("shadow", "css", "zz")) {
+            d.put(k, "v");
+        }
+        return d;
+    }
+
+    static Map<String, JsonNode> schemaDocuments() {
+        Map<String, JsonNode> docs = new java.util.LinkedHashMap<>();
+        ObjectNode root = NODES.objectNode().put("version", 3);
+        root.set("styles", generated(3));
+        docs.put("root", root);
+        docs.put("button", block("core/button", generated(3)));
+        docs.put("navigation-link", block("core/navigation-link", generated(3)));
+        ObjectNode link = NODES.objectNode().put("version", 3);
+        link.putObject("styles").putObject("elements").set("link", generated(3));
+        docs.put("link", link);
+        docs.put("variation", block("core/button", variations(Map.of("outline", generated(3)))));
+        ObjectNode shared = NODES.objectNode().put("version", 3);
+        shared.putObject("styles").putObject("variations").set("outline", generated(2));
+        ((ObjectNode) shared.get("styles").get("variations")).set("zz", generated(1));
+        docs.put("shared", shared);
+        ObjectNode all = allStyleKeys();
+        ObjectNode positions = NODES.objectNode().put("version", 3);
+        ObjectNode styles = all.deepCopy();
+        positions.set("styles", styles);
+        ObjectNode elementLink = all.deepCopy();
+        elementLink.set(":hover", all.deepCopy());
+        elementLink.set("@mobile", all.deepCopy());
+        styles.putObject("elements").set("link", elementLink);
+        ((ObjectNode) styles.get("elements")).set("cite", all.deepCopy());
+        ObjectNode button = all.deepCopy();
+        button.set(":hover", all.deepCopy());
+        button.set("@mobile", all.deepCopy());
+        button.putObject("elements").set("link", all.deepCopy());
+        button.putObject("variations").set("outline", all.deepCopy());
+        ObjectNode navigation = all.deepCopy();
+        navigation.set("-current", all.deepCopy());
+        ObjectNode blocks = styles.putObject("blocks");
+        blocks.set("core/button", button);
+        blocks.set("core/navigation-link", navigation);
+        docs.put("style-keys", positions);
+        return docs;
     }
 }

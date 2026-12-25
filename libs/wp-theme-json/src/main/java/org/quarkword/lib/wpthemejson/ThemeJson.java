@@ -1,6 +1,7 @@
 package org.quarkword.lib.wpthemejson;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -12,11 +13,18 @@ public final class ThemeJson {
     private final ThemeJsonEnvironment environment;
     private final Origin origin;
     private final JsonNode data;
+    private final List<String> warnings;
 
-    ThemeJson(ThemeJsonEnvironment environment, Origin origin, JsonNode data) {
+    ThemeJson(ThemeJsonEnvironment environment, Origin origin, JsonNode data, List<String> warnings) {
         this.environment = Objects.requireNonNull(environment, "environment");
         this.origin = Objects.requireNonNull(origin, "origin");
         this.data = Objects.requireNonNull(data, "data");
+        this.warnings = List.copyOf(warnings);
+    }
+
+    /** What construction read as absent because of the environment's {@link UserDataLimits}; empty without caps. */
+    public List<String> warnings() {
+        return warnings;
     }
 
     /** The origin the document was built for. */

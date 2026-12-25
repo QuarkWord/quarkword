@@ -30,6 +30,13 @@
  *   php_round          {value, places}: round(value, places) as a typed value;
  *   decode             {text}: json_decode(text, true) as a typed tree and json_last_error_msg();
  *   stylesheet-global  wp_get_global_stylesheet(): {sha256, bytes, seconds, css}.
+ * Construction functions:
+ *   spacing            {scale}: WP_Theme_JSON's private compute_spacing_sizes(scale); or {base, incoming}: its private
+ *                      merge_spacing_sizes(base, incoming);
+ *   viewport_queries   {viewport}: WP_Theme_JSON::get_viewport_media_queries(viewport, ['include_desktop' => true]);
+ *   decode_file        {text}: the text as a theme's theme.json file (written under target/theme-json-files/), read as
+ *                      the resolver reads it and constructed for the theme origin: {data: get_raw_data(), warnings:
+ *                      [the case's notices with the file path written as <path>]}.
  * The typed tree writes an array as ["a", [[key, value]...]] with keys ["i", "<int>"] or ["s", "<string>"], an int as
  * ["i", "<digits>"], a float as ["f", "<16 hex digits of its IEEE 754 bits, big-endian>"], a string as ["s", text], a
  * boolean as ["b", value] and null as ["n"].
@@ -190,6 +197,41 @@ function qwtj_fn(array $c) {
                 'seconds' => microtime(true) - $t,
                 'css' => $css,
             );
+    }
+    return qwtj_fn_construction($c);
+}
+
+// construction
+
+/** Reads WP_Theme_JSON_Resolver's protected statics. */
+class QWTJ_Resolver extends WP_Theme_JSON_Resolver {
+    public static function read($path) {
+        return (new ReflectionMethod(WP_Theme_JSON_Resolver::class, 'read_json_file'))->invoke(null, $path);
+    }
+}
+
+function qwtj_fn_construction(array $c) {
+    switch ($c['fn']) {
+        case 'spacing':
+            return array_key_exists('scale', $c)
+                ? QWTJ_Theme_JSON::call('compute_spacing_sizes', array($c['scale']))
+                : QWTJ_Theme_JSON::call('merge_spacing_sizes', array($c['base'], $c['incoming']));
+        case 'viewport_queries':
+            return WP_Theme_JSON::get_viewport_media_queries($c['viewport'], array('include_desktop' => true));
+        case 'decode_file':
+            $dir = dirname(__DIR__, 3) . '/target/theme-json-files';
+            if (!is_dir($dir)) {
+                mkdir($dir, 0777, true);
+            }
+            $path = $dir . '/' . hash('sha256', $c['id']) . '.json';
+            file_put_contents($path, $c['text']);
+            $data = QWTJ_Resolver::read($path) ?: array();
+            $raw = (new WP_Theme_JSON($data, 'theme'))->get_raw_data();
+            $warnings = array();
+            foreach ($GLOBALS['qwtj_notices'][$c['id']] ?? array() as $notice) {
+                $warnings[] = str_replace($path, '<path>', $notice);
+            }
+            return array('data' => $raw, 'warnings' => $warnings);
     }
     throw new InvalidArgumentException('no driver function ' . $c['fn']);
 }

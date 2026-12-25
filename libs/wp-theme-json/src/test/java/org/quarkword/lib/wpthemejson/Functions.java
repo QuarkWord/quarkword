@@ -39,6 +39,40 @@ final class Functions {
             case "php_round" ->
                 typed(NODES.numberNode(PhpText.round(
                         in.path("value").doubleValue(), in.path("places").intValue())));
+            default -> construction(fn, in, environment);
+        };
+    }
+
+    // construction
+
+    /** The decode warning WordPress raises for a theme file, with the file path written as {@code <path>}. */
+    static final String FILE_WARNING =
+            "wp_trigger_error(wp_json_file_decode): Error when decoding a JSON file at path <path>: ";
+
+    private static JsonNode construction(String fn, ObjectNode in, ThemeJsonEnvironment environment) {
+        return switch (fn) {
+            case "spacing" ->
+                in.has("scale")
+                        ? SpacingSizes.compute(
+                                in.get("scale"),
+                                environment.sanitizeTitle(),
+                                environment.limits(),
+                                new java.util.ArrayList<>())
+                        : SpacingSizes.merge(in.path("base"), in.path("incoming"));
+            case "viewport_queries" -> {
+                ObjectNode out = NODES.objectNode();
+                Viewports.mediaQueries(in.path("viewport")).forEach(out::put);
+                yield out;
+            }
+            case "decode_file" -> {
+                ThemeJsonFiles.Decoded decoded =
+                        ThemeJsonFiles.decode(in.path("text").textValue());
+                ObjectNode out = NODES.objectNode();
+                out.set("data", environment.create(decoded.data(), Origin.THEME).rawData());
+                ArrayNode warnings = out.putArray("warnings");
+                decoded.warnings().forEach(w -> warnings.add(FILE_WARNING + w));
+                yield out;
+            }
             default -> throw new IllegalArgumentException("no library function for " + fn);
         };
     }
