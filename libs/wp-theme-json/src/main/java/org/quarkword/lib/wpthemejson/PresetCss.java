@@ -109,8 +109,8 @@ final class PresetCss {
     /**
      * {@code get_preset_classes}: per setting node with a selector, per preset kind with classes, per class, per slug
      * of the origins (each slug once, at its first position): {@code <class>{<property>: var(<variable>)
-     * !important;}}, the class alone on the root (and for an empty selector) and after {@code :where(<selector>)} on a
-     * block.
+     * !important;}}, the class alone on the root, on {@code body} (and for an empty selector) and after
+     * {@code :where(<selector>)} on a block.
      */
     static String classes(JsonNode data, List<StyleNode> settingNodes, Collection<Origin> origins) {
         StringBuilder out = new StringBuilder();
@@ -120,6 +120,7 @@ final class PresetCss {
             }
             JsonNode settings = PhpArrays.getPath(data, node.path().toArray(String[]::new));
             String selector = StyleNodes.ROOT_SETTINGS_SELECTOR.equals(node.selector())
+                            || StyleProperties.ROOT_SELECTOR.equals(node.selector())
                             || node.selector().isEmpty()
                     ? ""
                     : ":where(" + node.selector() + ")";

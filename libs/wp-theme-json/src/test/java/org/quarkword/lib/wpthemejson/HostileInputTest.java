@@ -37,6 +37,23 @@ class HostileInputTest {
         });
     }
 
+    /**
+     * {@link #bounded} for work whose output is much larger than its input (a long selector repeated in every rule, a
+     * scale of a million steps): at most 200 bytes per input or output character plus 10 MB.
+     */
+    static String boundedByOutput(String label, long size, Supplier<String> work) {
+        return assertTimeoutPreemptively(LIMIT, () -> {
+            var threads = (ThreadMXBean) ManagementFactory.getThreadMXBean();
+            long before = threads.getCurrentThreadAllocatedBytes();
+            String result = work.get();
+            long allocated = threads.getCurrentThreadAllocatedBytes() - before;
+            assertThat(allocated)
+                    .as("bytes allocated for %s (%d chars in, %d out)", label, size, result.length())
+                    .isLessThan(200L * (size + result.length()) + 10_000_000L);
+            return result;
+        });
+    }
+
     // PHP's json_decode
 
     @Test
@@ -395,5 +412,92 @@ class HostileInputTest {
                         NODES.objectNode().set("typography", NODES.objectNode().put("fluid", true)),
                         null));
         assertThat(result.value()).isPresent();
+    }
+
+    // layout, block and element rules, custom CSS and whole stylesheets
+
+    /** A document styling one block in every way the writer reaches: declarations, elements, pseudo, viewport, CSS. */
+    static String everyRule(String block) {
+        return "{\"version\":3,\"settings\":{\"spacing\":{\"blockGap\":true}},\"styles\":{\"blocks\":{\""
+                + block + "\":{\"color\":{\"text\":\"red\"},\"spacing\":{\"blockGap\":\"1px\"},\"css\":\"& a{b:c}\","
+                + "\"elements\":{\"link\":{\"color\":{\"text\":\"blue\"},\":hover\":{\"color\":{\"text\":\"navy\"}}}},"
+                + "\"@mobile\":{\"color\":{\"text\":\"lime\"}}}}}}";
+    }
+
+    @Test
+    void stylesheetIsBounded() throws Exception {
+        java.util.Set<StylesheetType> all = java.util.EnumSet.allOf(StylesheetType.class);
+        java.util.Set<Origin> origins = java.util.EnumSet.allOf(Origin.class);
+        StylesheetOptions options = StylesheetOptions.defaults();
+
+        // the hostile theme: values closing rules and style elements, a 3,000-colour palette on one block
+        String hostile = org.quarkword.testing.wporacle.OracleJson.MAPPER.writeValueAsString(TestThemes.hostile());
+        ThemeJsonEnvironment blocks = ThemeJsonEnvironment.of(
+                        List.of(
+                                new BlockTypeData("core/paragraph", null, null, List.of()),
+                                new BlockTypeData("core/group", null, null, List.of())),
+                        PhpSanitizeTitle.ascii())
+                .withLimits(UserDataLimits.none());
+        ThemeJson theme = blocks.create(ThemeJsonFiles.decode(hostile).data(), Origin.THEME);
+        String sheet = bounded("the hostile theme", hostile.length(), () -> theme.stylesheet(all, origins, options));
+        assertThat(sheet)
+                .contains("--wp--preset--color--evil: red;}body{display:none;")
+                .contains(":root :where(.wp-block-group){color: 1px};}")
+                .endsWith("</style><script>alert(3)</script>body{}");
+        // 3,000 variables and 9,000 classes
+        assertThat(sheet.split("--wp--preset--color--c", -1)).hasSize(12_001);
+
+        // a block whose selector list has 100,000 parts
+        String selector = ".a, ".repeat(99_999) + ".a";
+        ThemeJsonEnvironment wide = ThemeJsonEnvironment.of(
+                        List.of(new BlockTypeData(
+                                "qwtj/x",
+                                NODES.objectNode().put("root", selector),
+                                NODES.objectNode().put("layout", true),
+                                List.of())),
+                        PhpSanitizeTitle.ascii())
+                .withLimits(UserDataLimits.none());
+        ThemeJson styled = wide.create(SanitizerTest.json(everyRule("qwtj/x")), Origin.THEME);
+        String rules = boundedByOutput(
+                "a 100,000-part selector", selector.length(), () -> styled.stylesheet(all, origins, options));
+        assertThat(rules).contains(":root :where(.a a, .a a, ").contains(".a a:where(:not(.wp-element-button)):hover");
+
+        // a megabyte of block custom CSS with 50,000 nested rules
+        StringBuilder css = new StringBuilder();
+        for (int i = 0; css.length() < 1024 * 1024; i++) {
+            css.append(i % 2 == 0 ? "& .x{c:d}" : "&:hover::before{content:\"" + i % 10 + "\"}");
+        }
+        String custom = css.toString();
+        assertThat(custom.chars().filter(c -> c == '&').count()).isGreaterThan(50_000);
+        ObjectNode block = NODES.objectNode().put("version", 3);
+        block.putObject("styles").putObject("blocks").putObject("qwtj/y").put("css", custom);
+        ThemeJson withCss = ThemeJsonEnvironment.of(
+                        List.of(new BlockTypeData("qwtj/y", null, null, List.of())), PhpSanitizeTitle.ascii())
+                .withLimits(UserDataLimits.none())
+                .create(block, Origin.THEME);
+        String processed = boundedByOutput(
+                "a megabyte of custom CSS",
+                custom.length(),
+                () -> withCss.stylesheet(java.util.EnumSet.of(StylesheetType.STYLES), origins, options));
+        assertThat(processed).contains("::before{content:\"1\"}");
+        String small = bounded(
+                "a megabyte of custom CSS on one selector",
+                custom.length(),
+                () -> CustomCss.process(custom, ".wp-block-x"));
+        assertThat(small.split(":root :where\\(", -1).length - 1L)
+                .isEqualTo(custom.chars().filter(c -> c == '&').count());
+
+        // the stylesheet of a one million step spacing scale (WordPress does not finish it)
+        ThemeJsonEnvironment none =
+                ThemeJsonEnvironment.of(List.of(), PhpSanitizeTitle.ascii()).withLimits(UserDataLimits.none());
+        ThemeJson scale = none.create(SanitizerTest.json(MILLION_STEPS), Origin.THEME);
+        long start = System.nanoTime();
+        String variables = boundedByOutput(
+                "a one million step scale",
+                MILLION_STEPS.length(),
+                () -> scale.stylesheet(java.util.EnumSet.of(StylesheetType.VARIABLES), origins, options));
+        assertThat(variables.split("--wp--preset--spacing--", -1)).hasSize(500_006);
+        System.out.println(
+                "the variables of a one million step scale: " + (System.nanoTime() - start) / 1_000_000 + " ms");
     }
 }

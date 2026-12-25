@@ -69,6 +69,13 @@
  *   kebab              {text}: _wp_to_kebab_case;
  *   global_settings    wp_get_global_settings();
  *   properties         {args}: WP_Theme_JSON's compute_style_properties(...args) as {value, warnings}.
+ Layout, block rules and whole stylesheet functions:
+ *   layout_definitions wp_get_layout_definitions();
+ *   sheet              {merged | data, types, origins?, options?, excludeBlockNodes?, disableLayoutStyles?}: {css:
+ *                      get_stylesheet(types, origins, options), warnings}, with core's wp_filter_out_block_nodes and
+ *                      the disable-layout-styles theme support added for the call when asked;
+ *   global_stylesheet  {types?}: {css: wp_get_global_stylesheet(types), warnings} after wp_clean_theme_json_cache();
+ *   custom_css         {css, selector}: WP_Theme_JSON's protected process_blocks_custom_css(css, selector).
  * The typed tree writes an array as ["a", [[key, value]...]] with keys ["i", "<int>"] or ["s", "<string>"], an int as
  * ["i", "<digits>"], a float as ["f", "<16 hex digits of its IEEE 754 bits, big-endian>"], a string as ["s", text], a
  * boolean as ["b", value] and null as ["n"].
@@ -429,6 +436,47 @@ function qwtj_fn_styles(array $c) {
         case 'properties':
             $value = QWTJ_Theme_JSON::call('compute_style_properties', $c['args']);
             return array('value' => $value, 'warnings' => qwtj_messages($c));
+    }
+    return qwtj_fn_sheets($c);
+}
+
+// layout, block and element rules, custom CSS and whole stylesheets
+
+/** Calls WP_Theme_JSON's protected instance methods. */
+class QWTJ_Theme_JSON_Instance extends WP_Theme_JSON {
+    public static function call(WP_Theme_JSON $tree, $name, array $args) {
+        return (new ReflectionMethod(WP_Theme_JSON::class, $name))->invoke($tree, ...$args);
+    }
+}
+
+function qwtj_fn_sheets(array $c) {
+    switch ($c['fn']) {
+        case 'layout_definitions':
+            return wp_get_layout_definitions();
+        case 'sheet':
+            $tree = qwtj_document($c);
+            if (!empty($c['excludeBlockNodes'])) {
+                add_filter('wp_theme_json_get_style_nodes', 'wp_filter_out_block_nodes');
+            }
+            if (!empty($c['disableLayoutStyles'])) {
+                add_theme_support('disable-layout-styles');
+            }
+            try {
+                $css = $tree->get_stylesheet($c['types'], $c['origins'] ?? null, $c['options'] ?? array());
+            } finally {
+                remove_filter('wp_theme_json_get_style_nodes', 'wp_filter_out_block_nodes');
+                if (!empty($c['disableLayoutStyles'])) {
+                    remove_theme_support('disable-layout-styles');
+                }
+            }
+            return array('css' => $css, 'warnings' => qwtj_messages($c));
+        case 'global_stylesheet':
+            wp_clean_theme_json_cache();
+            $css = array_key_exists('types', $c) ? wp_get_global_stylesheet($c['types']) : wp_get_global_stylesheet();
+            return array('css' => $css, 'warnings' => qwtj_messages($c));
+        case 'custom_css':
+            return QWTJ_Theme_JSON_Instance::call(new WP_Theme_JSON(), 'process_blocks_custom_css',
+                array($c['css'], $c['selector']));
     }
     throw new InvalidArgumentException('no driver function ' . $c['fn']);
 }

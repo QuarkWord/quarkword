@@ -25,6 +25,7 @@ public final class ThemeJsonEnvironment {
     private final Map<String, BlockMetadata> metadata;
     private final List<BlockMetadata> metadataList;
     private final List<BlockTypeData> blockTypes;
+    private final Map<String, BlockTypeData> blockTypesByName;
     /**
      * The schemas of documents without block style variations, per set of viewport style keys, built when first
      * needed; at most three sets exist. A document with variations gets schemas of its own.
@@ -49,6 +50,7 @@ public final class ThemeJsonEnvironment {
             computed.put(block.name(), BlockMetadata.of(block, registeredStyles.getOrDefault(block.name(), List.of())));
         }
         this.blockTypes = List.copyOf(byName.values());
+        this.blockTypesByName = Collections.unmodifiableMap(byName);
         this.metadata = Collections.unmodifiableMap(computed);
         this.metadataList = List.copyOf(computed.values());
     }
@@ -130,6 +132,11 @@ public final class ThemeJsonEnvironment {
     /** The registered block types in registration order, one per name (its first position, its last data). */
     List<BlockTypeData> blockTypes() {
         return blockTypes;
+    }
+
+    /** The registered block type of the name, if it is registered. */
+    Optional<BlockTypeData> blockType(String name) {
+        return Optional.ofNullable(blockTypesByName.get(name));
     }
 
     /** WordPress's {@code sanitize_title} as the caller gave it. */

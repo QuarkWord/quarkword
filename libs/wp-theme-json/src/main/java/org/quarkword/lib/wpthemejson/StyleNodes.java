@@ -198,12 +198,17 @@ final class StyleNodes {
                 }
             }
             for (String pseudo : ELEMENT_PSEUDO.getOrDefault(element, List.of())) {
-                String pseudoSelector = Selectors.append(elementSelector, pseudo);
+                // the pseudo selector is built only for a pseudo class the tree styles (a selector may be long)
+                String pseudoSelector = null;
                 if (PhpArrays.isSet(PhpArrays.getPath(node, "elements", element, pseudo))) {
+                    pseudoSelector = Selectors.append(elementSelector, pseudo);
                     nodes.add(node(elementPath, pseudoSelector, null, null, null));
                 }
                 for (String viewport : viewports) {
                     if (PhpArrays.isSet(PhpArrays.getPath(node, viewport, "elements", element, pseudo))) {
+                        if (pseudoSelector == null) {
+                            pseudoSelector = Selectors.append(elementSelector, pseudo);
+                        }
                         nodes.add(node(
                                 append(path, viewport, "elements", element),
                                 pseudoSelector,

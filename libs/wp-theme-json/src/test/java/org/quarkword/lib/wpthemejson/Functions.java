@@ -364,7 +364,7 @@ final class Functions {
             case "kebab" -> NODES.textNode(StyleEngine.toKebabCase(PhpArrays.toPhpString(in.path("text"))));
             case "properties" -> properties(in);
             case "protected" -> protectedCall(in.path("name").asText(), in.path("args"));
-            default -> throw new IllegalArgumentException("no library function for " + fn);
+            default -> sheets(fn, in, environment);
         };
     }
 
@@ -483,36 +483,7 @@ final class Functions {
 
     private static JsonNode stylesheet(ObjectNode in, ThemeJsonEnvironment environment)
             throws IOException, InterruptedException {
-        ThemeJson document = document(in, environment);
-        List<Origin> origins = VALID_ORIGINS;
-        if (in.has("origins")) {
-            origins = new ArrayList<>();
-            for (JsonNode o : in.get("origins")) {
-                origins.add(Origin.of(o.asText()));
-            }
-        }
-        List<String> types = new ArrayList<>();
-        in.path("types").forEach(t -> types.add(t.asText()));
-        List<String> warnings = new ArrayList<>();
-        StringBuilder css = new StringBuilder();
-        List<StyleNode> settingNodes = document.settingNodes();
-        if (types.contains("variables")) {
-            css.append(
-                    PresetCss.variables(document.tree(), settingNodes, origins, siteSettings(in, document), warnings));
-        }
-        if (types.contains("presets")) {
-            css.append(PresetCss.classes(document.tree(), settingNodes, origins));
-        }
-        for (String type : types) {
-            if (!type.equals("variables") && !type.equals("presets")) {
-                throw new IllegalArgumentException("no library side for the stylesheet type " + type);
-            }
-        }
-        ObjectNode out = NODES.objectNode();
-        out.put("css", css.toString());
-        ArrayNode list = out.putArray("warnings");
-        warnings.forEach(list::add);
-        return out;
+        return sheet(in, environment);
     }
 
     private static JsonNode properties(ObjectNode in) {
@@ -587,6 +558,114 @@ final class Functions {
     private static JsonNode answer(JsonNode value, List<String> warnings) {
         ObjectNode out = NODES.objectNode();
         out.set("value", value);
+        ArrayNode list = out.putArray("warnings");
+        warnings.forEach(list::add);
+        return out;
+    }
+
+    // layout, block and element rules, custom CSS and whole stylesheets
+
+    private static JsonNode sheets(String fn, ObjectNode in, ThemeJsonEnvironment environment)
+            throws IOException, InterruptedException {
+        return switch (fn) {
+            case "layout_definitions" -> LayoutDefinitions.asJson();
+            case "sheet" -> sheet(in, environment);
+            case "global_stylesheet" -> globalStylesheet(in, environment);
+            case "global_settings" -> merged(in, environment, Origin.CUSTOM).settings();
+            case "custom_css" ->
+                NODES.textNode(CustomCss.process(
+                        in.path("css").asText(), in.path("selector").asText()));
+            default -> throw new IllegalArgumentException("no library function for " + fn);
+        };
+    }
+
+    /** The types of a case by WordPress's names. */
+    static java.util.Set<StylesheetType> types(JsonNode names) {
+        java.util.Set<StylesheetType> out = java.util.EnumSet.noneOf(StylesheetType.class);
+        for (JsonNode name : names) {
+            for (StylesheetType type : StylesheetType.values()) {
+                if (type.key().equals(name.asText())) {
+                    out.add(type);
+                }
+            }
+        }
+        return out;
+    }
+
+    /** The case's {@code get_stylesheet} options, filter and theme support as the library's options. */
+    static StylesheetOptions options(ObjectNode in, JsonNode siteSettings) {
+        JsonNode o = in.path("options");
+        return StylesheetOptions.defaults()
+                .withScope(o.path("scope").isTextual() ? o.path("scope").textValue() : null)
+                .withRootSelector(
+                        o.path("root_selector").isTextual()
+                                ? o.path("root_selector").textValue()
+                                : null)
+                .withIncludeBlockStyleVariations(
+                        o.path("include_block_style_variations").asBoolean(false))
+                .withSkipRootLayoutStyles(o.path("skip_root_layout_styles").asBoolean(false))
+                .withBaseLayoutStyles(o.path("base_layout_styles").asBoolean(false))
+                .withExcludeBlockNodes(in.path("excludeBlockNodes").asBoolean(false))
+                .withDisableLayoutStyles(in.path("disableLayoutStyles").asBoolean(false))
+                .withSiteSettings(siteSettings);
+    }
+
+    private static JsonNode sheet(ObjectNode in, ThemeJsonEnvironment environment)
+            throws IOException, InterruptedException {
+        ThemeJson document = document(in, environment);
+        java.util.Set<Origin> origins = new java.util.LinkedHashSet<>(VALID_ORIGINS);
+        if (in.has("origins")) {
+            origins.clear();
+            for (JsonNode o : in.get("origins")) {
+                origins.add(Origin.of(o.asText()));
+            }
+        }
+        List<String> warnings = new ArrayList<>();
+        String css = document.stylesheet(
+                types(in.path("types")), origins, options(in, siteSettings(in, document)), warnings);
+        ObjectNode out = NODES.objectNode();
+        out.put("css", css);
+        ArrayNode list = out.putArray("warnings");
+        warnings.forEach(list::add);
+        return out;
+    }
+
+    /**
+     * {@code wp_get_global_stylesheet(types)} as a caller composes it from the library: the merged data of the case's
+     * theme context with the theme's file URIs resolved; no types are variables, styles and presets; the variables in
+     * their own call, then the other types; the default, theme and custom presets; the base layout rules only for a
+     * theme that is neither a block theme nor has theme.json; no layout rules when the theme disables them.
+     */
+    private static JsonNode globalStylesheet(ObjectNode in, ThemeJsonEnvironment environment)
+            throws IOException, InterruptedException {
+        ThemeJson merged = ThemeFileUris.resolve(merged(in, environment, Origin.CUSTOM), uris(in));
+        java.util.Set<StylesheetType> types = in.has("types")
+                ? types(in.get("types"))
+                : java.util.EnumSet.of(StylesheetType.VARIABLES, StylesheetType.STYLES, StylesheetType.PRESETS);
+        if (in.has("types") && types.isEmpty() && in.get("types").isEmpty()) {
+            types = java.util.EnumSet.of(StylesheetType.VARIABLES, StylesheetType.STYLES, StylesheetType.PRESETS);
+        }
+        java.util.Set<Origin> origins = java.util.EnumSet.of(Origin.DEFAULT, Origin.THEME, Origin.CUSTOM);
+        Path child = GeneratedThemes.dir(in.path("stylesheet").asText());
+        Path parent = parentDir(in);
+        boolean hasThemeJson = Files.isRegularFile(child.resolve("theme.json"))
+                || (parent != null && Files.isRegularFile(parent.resolve("theme.json")));
+        boolean blockTheme = Files.isRegularFile(child.resolve("templates/index.html"))
+                || (parent != null && Files.isRegularFile(parent.resolve("templates/index.html")));
+        StylesheetOptions options = StylesheetOptions.defaults()
+                .withBaseLayoutStyles(!blockTheme && !hasThemeJson)
+                .withDisableLayoutStyles(
+                        !PhpArrays.isEmpty(in.path("supportValues").path("disable-layout-styles")));
+        List<String> warnings = new ArrayList<>();
+        StringBuilder css = new StringBuilder();
+        if (types.remove(StylesheetType.VARIABLES)) {
+            css.append(merged.stylesheet(java.util.EnumSet.of(StylesheetType.VARIABLES), origins, options, warnings));
+        }
+        if (!types.isEmpty()) {
+            css.append(merged.stylesheet(types, origins, options, warnings));
+        }
+        ObjectNode out = NODES.objectNode();
+        out.put("css", css.toString());
         ArrayNode list = out.putArray("warnings");
         warnings.forEach(list::add);
         return out;

@@ -97,6 +97,34 @@ public final class ThemeJson {
         return StyleNodes.settingNodes(data, environment);
     }
 
+    /**
+     * {@code get_stylesheet($types, $origins, $options)}: the asked types in WordPress's order whatever the order of
+     * the set: the preset and custom variables of every settings node, the root layout rules and every style node's
+     * rules, the preset classes, then the root {@code styles.css} as it is. The preset origins print in the iteration
+     * order of {@code origins} ({@link Origin#values()} is WordPress's default).
+     */
+    public String stylesheet(Set<StylesheetType> types, Set<Origin> origins, StylesheetOptions options) {
+        Objects.requireNonNull(types, "types");
+        Objects.requireNonNull(origins, "origins");
+        Objects.requireNonNull(options, "options");
+        return Stylesheets.write(this, types, origins, options, new ArrayList<>());
+    }
+
+    /** The stylesheet with WordPress's notices raised while writing it. */
+    String stylesheet(
+            Set<StylesheetType> types, Set<Origin> origins, StylesheetOptions options, List<String> warnings) {
+        return Stylesheets.write(this, types, origins, options, warnings);
+    }
+
+    /**
+     * {@code get_styles_for_block}: the rules of one style node of this document with the default options (the
+     * document's settings as the site's); {@code ""} for a node without a selector.
+     */
+    public String stylesForBlock(StyleNode node) {
+        Objects.requireNonNull(node, "node");
+        return BlockRules.forNode(this, node, StylesheetOptions.defaults(), settings(), new ArrayList<>());
+    }
+
     ThemeJsonEnvironment environment() {
         return environment;
     }
