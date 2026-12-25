@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>org.quarkword.testing</groupId>
+    <artifactId>quarkword-testing-parent</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+  </parent>
+
+  <artifactId>quarkword-test-wp-default-theme</artifactId>
+
+  <name>QuarkWord :: testing :: WordPress default theme</name>
+  <description>WordPress 7.1.3's default block theme for tests, converted at build time from the SHA-256 pinned WordPress release archive into target/ (GPLv2 or later, see NOTICE): its files copied and its pattern files converted to QuarkWord pattern files, under META-INF/quarkword/themes/twentytwentyfive/, so that an application with this jar on its class path installs the theme. Only the build step and the expected sums of its output are in the sources. Test scope only, never deployed.</description>
+
+  <properties>
+    <automatic.module.name>org.quarkword.testing.wpdefaulttheme</automatic.module.name>
+    <!-- empty: .cache/wp-source of the project root, as for the parity tests -->
+    <wpSourceDir></wpSourceDir>
+  </properties>
+
+  <dependencies>
+    <!-- the extractor, which holds the conversion -->
+    <dependency>
+      <groupId>org.quarkword.testing</groupId>
+      <artifactId>quarkword-test-wp-core-blocks</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.quarkword.testing</groupId>
+      <artifactId>quarkword-test-wp-oracle</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <!-- the converted Qute patterns are parsed and rendered by Qute itself in the tests -->
+    <dependency>
+      <groupId>io.quarkus.qute</groupId>
+      <artifactId>qute-core</artifactId>
+      <version>${quarkus.platform.version}</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <!-- Converts the default theme of the pinned WordPress release archive (downloaded once into the source cache and
+           SHA-256 checked) into target/classes, and fails unless every converted file has its expected sum. No Jandex
+           index: the theme module makes any jar holding META-INF/quarkword/themes an application archive. -->
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>exec-maven-plugin</artifactId>
+        <version>3.6.4</version>
+        <executions>
+          <execution>
+            <id>convert-default-theme</id>
+            <phase>process-classes</phase>
+            <goals>
+              <goal>java</goal>
+            </goals>
+            <configuration>
+              <mainClass>org.quarkword.testing.wpdefaulttheme.build.ExtractDefaultTheme</mainClass>
+              <!-- The root and the source cache travel as arguments, not system properties: exec:java runs in the
+                   Maven JVM, and under a parallel build (-T) another plugin's restore of the system properties can
+                   remove a property set here before the class reads it. -->
+              <arguments>
+                <argument>${project.basedir}/src/main/resources/org/quarkword/testing/wpdefaulttheme/wp-default-theme-7.1.3.sha256</argument>
+                <argument>${project.build.outputDirectory}</argument>
+                <argument>--root=${maven.multiModuleProjectDirectory}</argument>
+                <argument>--source-dir=${wpSourceDir}</argument>
+              </arguments>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

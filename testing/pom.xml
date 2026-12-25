@@ -24,6 +24,7 @@
     <module>wp-oracle</module>
     <module>wp-scenario</module>
     <module>wp-core-blocks</module>
+    <module>wp-default-theme</module>
     <module>wp-rest-parity</module>
     <module>wp-render-parity</module>
     <module>media-image-contract</module>
