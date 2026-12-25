@@ -133,6 +133,8 @@ jobs:
             libs/php-date/target/surefire-reports/TEST-org.quarkword.lib.phpdate.PhpDateParityTest.xml \
             libs/php-url/target/surefire-reports/TEST-org.quarkword.lib.phpurl.PhpUrlParityTest.xml \
             testing/wp-core-blocks/target/surefire-reports/TEST-org.quarkword.testing.wpcoreblocks.CoreAssetPhpParityTest.xml \
+            testing/wp-core-blocks/target/surefire-reports/TEST-org.quarkword.testing.wpcoreblocks.DefaultThemePhpParityTest.xml \
+            testing/wp-default-theme/target/surefire-reports/TEST-org.quarkword.testing.wpdefaulttheme.DefaultThemeJarTest.xml \
             testing/wp-render-parity/target/surefire-reports/TEST-org.quarkword.testing.wprenderparity.WordPressRenderSiteDbTest.xml \
             testing/wp-render-parity/target/surefire-reports/TEST-org.quarkword.testing.wprenderparity.RenderFixturesInstallDbTest.xml \
             integration-tests/core-blocks/target/surefire-reports/TEST-org.quarkword.it.coreblocks.RenderParityDbTest.xml \
