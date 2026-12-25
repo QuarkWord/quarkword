@@ -2,7 +2,9 @@
 
 Installed themes for QuarkWord sites, read as WordPress reads them, the template WordPress would choose for each
 front-end request, and the page WordPress prints from it: the document, its head, the body and the footer. A theme is
-a directory with a `style.css` whose header comment names it, packaged in a jar or kept in a directory on disk.
+a directory with a `style.css` whose header comment names it, packaged in a jar or kept in a directory on disk. Its
+Qute files print the page through the Qute API, and its patterns, pattern categories and block styles are registered
+for each site it is active on.
 
 ## Installation
 
@@ -14,8 +16,9 @@ a directory with a `style.css` whose header comment names it, packaged in a jar 
 ```
 
 The extension brings `quarkword-core`, `quarkword-persistence`, `quarkword-front` (the front-end request a template
-is chosen for), `quarkword-blocks-render` (the block-hooks pass over templates, and the template-part files it reads
-through this module), `quarkword-posts` and `quarkword-taxonomy` (the stored templates and template parts),
+is chosen for), `quarkword-blocks-render` (the block-hooks pass over templates and patterns, the template-part files
+it reads through this module, the template tags the Qute API prints, and the blocks module's pattern registry),
+`quarkword-posts` and `quarkword-taxonomy` (the stored templates and template parts),
 `quarkword-lib-wp-kses` (the header sanitising and the escaping of printed values), `quarkword-lib-wp-formatting` (the
 texturized description and title), `quarkword-lib-wp-html` (the skip link), `quarkword-lib-php-url`, the Quarkus HTTP
 layer and Qute (`quarkus-qute`), which renders a theme's Qute files. The core blocks module (`quarkword-core-blocks`)
@@ -33,6 +36,8 @@ src/main/resources/META-INF/quarkword/themes/
     theme.json                optional: WordPress's theme.json, kept as written
     qute/index.html           Qute templates, each standing for the PHP template of its name (qute/single.html
                               for single.php), page templates with a header among them
+    qute/document.html        optional: the document around a Qute template (its head, body and footer)
+    patterns/hero.html        block patterns, the header in a leading comment (hero.qute.html: written in Qute)
     templates/index.html      a block theme's templates (or block-templates/)
     parts/header.html         a block theme's template parts (or block-template-parts/)
     assets/...                style sheets, scripts, fonts and images, served as they are
@@ -217,6 +222,14 @@ CSS comes with it. A style's `inlineStyle` is added to the block type's own styl
 `core/list`) and printed with it, so it prints, once, exactly when a block of that type renders on the page, whatever
 its style class, on a block theme's canvas and a classic theme's page alike (in a classic theme's head among the
 content's styles after `wp-block-library`). The text is printed as written, as `wp_add_inline_style` prints it.
+The block style variations of a theme's partials (the `theme.json` files under `styles/`) are not registered yet
+(blocks-render D48): they come with the theme styles module.
+
+In WordPress a child's `functions.php` may define a function its parent guards with `function_exists`, and so
+replace what the parent registers there. QuarkWord runs no theme PHP, so both declarations register what they list,
+the child's first: a block style or pattern category the parent declares under a name the child declared takes the
+parent's value, as when both themes' `functions.php` register it. A child takes a parent's support away only with
+`removeSupports`.
 
 QuarkWord runs no theme PHP, so a theme cannot register a binding source of its own; it declares, by name, one that
 QuarkWord implements for it. `twentytwentyfive/format` (label `Post format name`), what WordPress's default theme
@@ -759,6 +772,10 @@ template renders where the shell first prints `{body}` (a repeated `{body}` prin
 footer is marked started once the template is done, or when the pass ends if the shell never prints `{body}`. A
 shell that prints `{head}` or `{footer}` twice prints the same markup twice (D18).
 
+WordPress's other classic template tags have no counterpart in the API yet: `the_posts_pagination()`,
+`get_search_form()`, `the_archive_title()`, `get_template_part()`, the comments templates and `the_date()`. A theme
+file cannot include another either (`{#include}` fails the parse, "Qute in themes"); its shell is the one shared part.
+
 ### Patterns
 
 A theme's patterns are the `.html` files under its `patterns` folder, at any depth, except in a folder named `CVS`,
@@ -815,7 +832,7 @@ fails the parse: write `{ ` with a space or wrap it in `{|…|}`.
 
 The registry (`BlockPatternRegistry`, so the REST routes `/wp/v2/block-patterns/patterns` and the pattern block) holds,
 for the current site's active theme, as WordPress registers them:
-1. the core patterns, when an application registers them;
+1. the core patterns, with the core blocks module and its core data, while the theme supports `core-block-patterns`;
 2. the active theme's pattern files, then its parent's, each theme's in WordPress's order: by name within each folder,
    byte by byte, a folder's files where the folder's name sorts (`sub/a.html` before `sub-a.html`); a slug already
    registered is skipped, so the first file of a slug in a theme wins, a child's file hides its parent's file
@@ -1223,3 +1240,4 @@ These are read when the application starts:
 | D16 | A pattern file without a `Slug`, or whose `Title` is missing or empty, stops the build, naming the file; WordPress skips it with a notice. A broken theme never reaches a running application (as D2). |
 | D17 | A theme's patterns are `patterns/**/*.html` files, the header in a leading HTML comment, and `patterns/**/*.qute.html` files, the header in a leading Qute comment and the markup rendered for each site; WordPress reads only `patterns/**/*.php` files, runs them, and ignores `.html` files. QuarkWord never runs PHP. |
 | D18 | A shell that prints `{head}` twice prints the whole head twice; WordPress's second `wp_head()` prints only the callbacks that print on every call (the title, the robots meta, the REST, canonical and short links), not the styles it printed already. A shell that prints `{body}` twice prints the template's text twice, rendered once; WordPress runs a template it includes twice again. A page with two heads or two bodies is broken markup in both; QuarkWord keeps one assembled head and one rendered body. |
+| D19 | (no longer a difference: reserved and never used) |
