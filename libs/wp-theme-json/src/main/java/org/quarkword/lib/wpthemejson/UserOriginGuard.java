@@ -17,12 +17,14 @@ import java.util.Objects;
  * as stored, and its content filter lets through a value whose first part is safe, so a colour such as
  * {@code red;}body{display:none} adds a page-wide rule. The guard removes every user-origin value whose text holds
  * {@code ;}, <code>{</code>, <code>}</code> or {@code </}, except custom CSS ({@code css}), which is CSS by design and
- * is removed only when it holds {@code </}. Font texts, which WordPress prints unescaped, are also removed when they
- * could break out of their place: a font source (printed inside {@code url('...')}) or the family name printed in
- * {@code @font-face} (the first comma-separated part of {@code fontFamily}, its quotes trimmed) holding {@code '},
- * {@code )}, {@code "} or a backslash, and a family's {@code fontFamily} or any other face descriptor with an
- * unclosed quote or a backslash. Quoted names such as {@code "Qw Sans", serif} are kept. Documents of the other
- * origins are returned unchanged: theme files are trusted, as in WordPress.
+ * is removed only when it holds {@code </}. One {@code ;} at the end of a value (after trailing whitespace) only ends
+ * the declaration it is printed in and is tolerated; the value is kept as stored. Font texts, which WordPress prints
+ * unescaped, are also removed when they could break out of their place: a font source (printed inside
+ * {@code url('...')}) or the family name printed in {@code @font-face} (the first comma-separated part of
+ * {@code fontFamily}, its quotes trimmed) holding {@code '}, {@code )}, {@code "} or a backslash, and a family's
+ * {@code fontFamily} or any other face descriptor with an unclosed quote or a backslash. Quoted names such as
+ * {@code "Qw Sans", serif} are kept. Documents of the other origins are returned unchanged: theme files are trusted, as
+ * in WordPress.
  */
 public final class UserOriginGuard {
 
@@ -77,7 +79,27 @@ public final class UserOriginGuard {
      */
     private static boolean removed(Map.Entry<String, JsonNode> entry, boolean cssFields) {
         String text = entry.getValue().textValue();
-        return cssFields && CSS.equals(entry.getKey()) ? text.contains(CLOSING_TAG) : injects(text);
+        return cssFields && CSS.equals(entry.getKey()) ? text.contains(CLOSING_TAG) : injectsValue(text);
+    }
+
+    /**
+     * Whether a text value could end a declaration, a rule or the style element it is printed in. One {@code ;} at
+     * its end (after trailing whitespace) only ends the declaration it is already in, as WordPress prints it, so it is
+     * tolerated; the value itself is kept as stored.
+     */
+    static boolean injectsValue(String text) {
+        int end = text.length();
+        while (end > 0 && isTrailingSpace(text.charAt(end - 1))) {
+            end--;
+        }
+        if (end > 0 && text.charAt(end - 1) == ';') {
+            end--;
+        }
+        return injects(text.substring(0, end));
+    }
+
+    private static boolean isTrailingSpace(char c) {
+        return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f' || c == '\u000b';
     }
 
     /** True for a text that could end a declaration, a rule or the style element it is printed in. */
@@ -247,7 +269,7 @@ public final class UserOriginGuard {
         work.push(tree);
         while (!work.isEmpty()) {
             JsonNode node = work.pop();
-            if (node.isTextual() && injects(node.textValue())) {
+            if (node.isTextual() && injectsValue(node.textValue())) {
                 return true;
             }
             if (node.isObject()) {
@@ -290,7 +312,7 @@ public final class UserOriginGuard {
             } else if (node.isArray()) {
                 ArrayNode items = (ArrayNode) node;
                 for (int i = items.size() - 1; i >= 0; i--) {
-                    if (items.get(i).isTextual() && injects(items.get(i).textValue())) {
+                    if (items.get(i).isTextual() && injectsValue(items.get(i).textValue())) {
                         items.remove(i);
                     }
                 }

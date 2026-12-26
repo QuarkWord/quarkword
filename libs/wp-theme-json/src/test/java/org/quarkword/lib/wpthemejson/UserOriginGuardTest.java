@@ -21,6 +21,21 @@ class UserOriginGuardTest {
     }
 
     @Test
+    void aValueEndingInOneSemicolonIsKeptAsStored() {
+        ThemeJson guarded = UserOriginGuard.apply(user("{\"version\":3,\"isGlobalStylesUserThemeJSON\":true,"
+                + "\"styles\":{\"elements\":{\"h1\":{\"typography\":{\"letterSpacing\":\"-0.96px;\"}},"
+                + "\"h2\":{\"typography\":{\"letterSpacing\":\"-0.96px ;\"}},"
+                + "\"h3\":{\"typography\":{\"letterSpacing\":\"a;b\"}},"
+                + "\"h4\":{\"typography\":{\"letterSpacing\":\"x;;\"}}}},"
+                + "\"settings\":{\"custom\":{\"k;\":\"1px\",\"ok\":\"2px;\"}}}"));
+        assertThat(Functions.comparable(guarded.rawData()))
+                .isEqualTo("{\"version\":3,\"styles\":{\"elements\":{\"h1\":{\"typography\":{\"letterSpacing\":"
+                        + "\"-0.96px;\"}},\"h2\":{\"typography\":{\"letterSpacing\":\"-0.96px ;\"}},\"h3\":"
+                        + "{\"typography\":[]},\"h4\":{\"typography\":[]}}},\"settings\":{\"custom\":{\"ok\":"
+                        + "\"2px;\"}}}");
+    }
+
+    @Test
     void dropsOnlyUserOriginInjection() {
         // WordPress's filter stores the colour, the text colour, the block gap and the link colour that inject CSS
         String stored = GlobalStylesFilter.filter(ENVIRONMENT, InsecurePropertiesTest.hostileContent(), false)
