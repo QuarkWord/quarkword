@@ -254,7 +254,9 @@ for each, and an application or a theme module replaces one by declaring its own
   between spacing and dimensions).
 - `FluidTypography` is `wp_get_typography_font_size_value`, `wp_get_typography_value_and_unit` and
   `wp_get_computed_fluid_typography_value` on the request's global settings; the typography supports and the
-  block-level presets call it for every font size they print.
+  block-level presets call it for every font size they print. The default bean hands the request's settings to the
+  theme.json library's `FluidTypography` (`libs/wp-theme-json`), which computes the sizes, and logs WordPress's
+  notices at debug level with the preset's slug. A list or an object as a preset's `size` gives no value.
 - `ViewportMediaQueries` is `WP_Theme_JSON::get_viewport_media_queries`: the theme's `settings.viewport` breakpoints
   (or 480px and 782px) as the media queries the responsive layouts, block visibility and block states use.
 - `RegisteredBlockStyles` is `WP_Block_Styles_Registry`: the layout support asks it whether a block's `is-style-*`
@@ -1168,7 +1170,8 @@ shortest digits that read back the same and no fraction on an integral value (`2
 `[]`, keys in their order. `tryEncode` is empty where PHP's `json_encode` gives `false`: a value 512 containers deep,
 NaN or an infinity; `fromValues` then hashes the empty string, as WordPress hashes `false`.
 `tryEncode(node, hexTag, unescapedSlashes)` adds PHP's `JSON_HEX_TAG` (`<` and `>` as `\u003C` and `\u003E`) and
-`JSON_UNESCAPED_SLASHES` (`/` as it is), the flags of the core archives block's dropdown script.
+`JSON_UNESCAPED_SLASHES` (`/` as it is), the flags of the core archives block's dropdown script. The writer is the
+theme.json library's `PhpJson` (`libs/wp-theme-json`), which its global styles content filter uses too.
 
 `RenderScope.assets()` collects, besides the style, script and module handles blocks enqueue (a style handle only when
 the `StyleRegistry` knows it or an `addInlineStyle` of the request registered it), the inline CSS of style

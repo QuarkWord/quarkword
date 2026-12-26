@@ -90,6 +90,12 @@
       <artifactId>quarkword-lib-wp-kses</artifactId>
       <version>${project.version}</version>
     </dependency>
+    <!-- PHP's json_encode and fluid typography. -->
+    <dependency>
+      <groupId>org.quarkword.lib</groupId>
+      <artifactId>quarkword-lib-wp-theme-json</artifactId>
+      <version>${project.version}</version>
+    </dependency>
     <dependency>
       <groupId>org.quarkword.lib</groupId>
       <artifactId>quarkword-lib-php-serialize</artifactId>
