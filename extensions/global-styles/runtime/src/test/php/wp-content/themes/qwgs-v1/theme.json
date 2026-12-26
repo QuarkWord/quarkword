@@ -1,0 +1,37 @@
+{
+	"version": 1,
+	"settings": {
+		"border": {
+			"customRadius": true
+		},
+		"spacing": {
+			"customPadding": true,
+			"customMargin": true
+		},
+		"typography": {
+			"customLineHeight": true,
+			"fontSizes": [
+				{
+					"slug": "qw-v1",
+					"size": "15px",
+					"name": "QW V1"
+				}
+			]
+		},
+		"blocks": {
+			"core/group": {
+				"border": {
+					"customRadius": false
+				},
+				"spacing": {
+					"customPadding": false
+				}
+			}
+		}
+	},
+	"styles": {
+		"color": {
+			"text": "#333333"
+		}
+	}
+}

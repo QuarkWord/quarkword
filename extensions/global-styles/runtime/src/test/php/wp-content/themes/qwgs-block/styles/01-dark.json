@@ -1,0 +1,36 @@
+{
+	"version": 3,
+	"title": "QWGS Dark",
+	"settings": {
+		"color": {
+			"palette": [
+				{
+					"slug": "qw-ink",
+					"color": "#f4f4f0",
+					"name": "QW Ink"
+				},
+				{
+					"slug": "qw-paper",
+					"color": "#141416",
+					"name": "QW Paper"
+				}
+			]
+		}
+	},
+	"styles": {
+		"color": {
+			"background": "var:preset|color|qw-paper"
+		},
+		"blocks": {
+			"core/group": {
+				"variations": {
+					"qwgs-card": {
+						"color": {
+							"background": "#262629"
+						}
+					}
+				}
+			}
+		}
+	}
+}

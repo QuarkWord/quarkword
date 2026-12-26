@@ -1,0 +1,11 @@
+{
+	"title": "QWGS Noversion",
+	"blockTypes": [
+		"core/columns"
+	],
+	"styles": {
+		"color": {
+			"background": "#eeeeee"
+		}
+	}
+}

@@ -1,0 +1,15 @@
+{
+	"version": 3,
+	"title": "QWGS Blue",
+	"settings": {
+		"color": {
+			"palette": [
+				{
+					"slug": "qw-accent",
+					"color": "#1d4ed8",
+					"name": "QW Accent"
+				}
+			]
+		}
+	}
+}

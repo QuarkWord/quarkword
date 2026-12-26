@@ -1,0 +1,93 @@
+package org.quarkword.globalstyles.runtime;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.Test;
+import org.quarkword.core.PostId;
+import org.quarkword.core.SiteId;
+import org.quarkword.lib.wpthemejson.UserDataLimits;
+import org.quarkword.posts.SanitizeTitle;
+
+/** What the resolution log writes, and how often. */
+class ResolutionLogTest {
+
+    private static final ThemeBundle BLOCK = ThemeBundleTest.bundle(ThemeBundleTest.own("qwgs-block"));
+    private static final String CONTENT_MARK = "qw-secret-content-mark";
+
+    private static SiteResolution invalid(long id, String modified) {
+        return SiteResolution.of(
+                BLOCK,
+                Optional.of(new SiteResolution.UserPost(
+                        PostId.of(id), "{\"" + CONTENT_MARK + "\":", Instant.parse(modified))),
+                true);
+    }
+
+    @Test
+    void aThemeIsLoggedOnceAndASiteOncePerPostVersion() {
+        List<String> lines = new ArrayList<>();
+        ResolutionLog log = new ResolutionLog(lines::add);
+
+        log.bundle(BLOCK);
+        log.bundle(BLOCK);
+        assertThat(lines)
+                .containsExactly(
+                        "Theme qwgs-block: Error when decoding a JSON file at path themes/qwgs-block/styles/bad.json:"
+                                + " Syntax error",
+                        "Theme qwgs-block: The file themes/qwgs-block/styles/sections/noversion.json has no"
+                                + " \"version\" and is read as holding no data");
+
+        lines.clear();
+        SiteId site = new SiteId(3);
+        log.site(site, invalid(9, "2026-01-01T00:00:00Z"));
+        log.site(site, invalid(9, "2026-01-01T00:00:00Z"));
+        assertThat(lines)
+                .containsExactly("Site 3, theme qwgs-block: Error when decoding a theme.json schema for user data."
+                        + " Syntax error");
+        log.site(site, invalid(9, "2026-01-02T00:00:00Z"));
+        log.site(new SiteId(4), invalid(9, "2026-01-01T00:00:00Z"));
+        assertThat(lines).hasSize(3).noneMatch(line -> line.contains(CONTENT_MARK));
+
+        // a site with nothing of its own to say logs nothing: its theme's warnings were logged with the theme
+        lines.clear();
+        log.site(new SiteId(5), SiteResolution.of(BLOCK, Optional.empty(), true));
+        assertThat(lines).isEmpty();
+    }
+
+    @Test
+    void aSiteLeavesOutTheLinesItsThemeLogged() {
+        // a spacing scale cap of one step reads core's scale as absent: a theme warning every merged document repeats
+        ThemeBundle capped = ThemeBundle.build(
+                ThemeBundleTest.own("qwgs-child"),
+                CoreData.blockTypeData(),
+                Optional.of(CoreData.themeJson()),
+                SanitizeTitle::of,
+                new UserDataLimits(1L));
+        assertThat(capped.warnings()).isNotEmpty();
+        SiteResolution site = SiteResolution.of(
+                capped,
+                Optional.of(new SiteResolution.UserPost(
+                        PostId.of(9), "{\"" + CONTENT_MARK + "\":", Instant.parse("2026-01-01T00:00:00Z"))),
+                true);
+        assertThat(site.warnings()).containsAll(capped.warnings());
+        List<String> lines = new ArrayList<>();
+        new ResolutionLog(lines::add).site(new SiteId(3), site);
+        assertThat(lines)
+                .containsExactly("Site 3, theme qwgs-child: Error when decoding a theme.json schema for user data."
+                        + " Syntax error");
+    }
+
+    @Test
+    void pastTheBoundNothingMoreIsLogged() {
+        List<String> lines = new ArrayList<>();
+        ResolutionLog log = new ResolutionLog(lines::add);
+        SiteResolution resolution = invalid(9, "2026-01-01T00:00:00Z");
+        for (int i = 1; i <= ResolutionLog.WARNED_LIMIT + 5; i++) {
+            log.site(new SiteId(i), resolution);
+        }
+        assertThat(lines).hasSize(10_000);
+    }
+}

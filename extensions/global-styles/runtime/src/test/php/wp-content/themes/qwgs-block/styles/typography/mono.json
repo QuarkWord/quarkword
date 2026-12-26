@@ -1,0 +1,21 @@
+{
+	"version": 3,
+	"title": "QWGS Mono",
+	"slug": "qwgs-mono",
+	"settings": {
+		"typography": {
+			"fontFamilies": [
+				{
+					"slug": "qw-mono",
+					"name": "QW Mono",
+					"fontFamily": "ui-monospace, monospace"
+				}
+			]
+		}
+	},
+	"styles": {
+		"typography": {
+			"fontFamily": "var:preset|font-family|qw-mono"
+		}
+	}
+}

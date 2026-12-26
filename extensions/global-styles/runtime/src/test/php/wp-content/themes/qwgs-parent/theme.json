@@ -1,0 +1,40 @@
+{
+	"version": 3,
+	"settings": {
+		"color": {
+			"palette": [
+				{
+					"slug": "qw-base",
+					"color": "#ffffff",
+					"name": "QW Base"
+				},
+				{
+					"slug": "qw-text",
+					"color": "#202020",
+					"name": "QW Text"
+				}
+			]
+		},
+		"spacing": {
+			"units": [
+				"px",
+				"em"
+			]
+		}
+	},
+	"styles": {
+		"color": {
+			"text": "var:preset|color|qw-text"
+		},
+		"typography": {
+			"fontSize": "17px"
+		},
+		"variations": {
+			"qwgs-parent-card": {
+				"border": {
+					"radius": "4px"
+				}
+			}
+		}
+	}
+}

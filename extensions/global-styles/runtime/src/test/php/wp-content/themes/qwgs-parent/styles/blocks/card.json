@@ -1,0 +1,13 @@
+{
+	"version": 3,
+	"title": "QWGS Parent Card",
+	"blockTypes": [
+		"core/group"
+	],
+	"styles": {
+		"border": {
+			"width": "2px",
+			"style": "dashed"
+		}
+	}
+}

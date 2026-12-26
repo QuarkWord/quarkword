@@ -1,0 +1,19 @@
+{
+	"version": 3,
+	"title": "QWGS Card",
+	"blockTypes": [
+		"core/group"
+	],
+	"styles": {
+		"border": {
+			"width": "1px",
+			"style": "solid",
+			"color": "#d4d0c4"
+		},
+		"spacing": {
+			"padding": {
+				"top": "1rem"
+			}
+		}
+	}
+}

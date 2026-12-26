@@ -1,0 +1,14 @@
+{
+	"version": 3,
+	"title": "QWGS Child Card",
+	"blockTypes": [
+		"core/group",
+		"core/column"
+	],
+	"styles": {
+		"border": {
+			"width": "3px",
+			"style": "dotted"
+		}
+	}
+}

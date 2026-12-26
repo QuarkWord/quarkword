@@ -1,0 +1,112 @@
+{
+	"version": 3,
+	"settings": {
+		"appearanceTools": true,
+		"useRootPaddingAwareAlignments": true,
+		"color": {
+			"palette": [
+				{
+					"slug": "qw-ink",
+					"color": "#1b1b1f",
+					"name": "QW Ink"
+				},
+				{
+					"slug": "qw-paper",
+					"color": "#fbfaf6",
+					"name": "QW Paper"
+				},
+				{
+					"slug": "qw-accent",
+					"color": "#c2410c",
+					"name": "QW Accent"
+				}
+			]
+		},
+		"typography": {
+			"fluid": true,
+			"fontSizes": [
+				{
+					"slug": "qw-small",
+					"size": "0.875rem",
+					"name": "QW Small",
+					"fluid": false
+				},
+				{
+					"slug": "qw-large",
+					"size": "2.25rem",
+					"name": "QW Large",
+					"fluid": {
+						"min": "1.5rem",
+						"max": "2.25rem"
+					}
+				}
+			]
+		},
+		"layout": {
+			"contentSize": "640px",
+			"wideSize": "1120px"
+		},
+		"spacing": {
+			"units": [
+				"px",
+				"rem",
+				"%"
+			]
+		},
+		"custom": {
+			"qw-line": {
+				"base": "1.45",
+				"tight": "1.15"
+			}
+		},
+		"blocks": {
+			"core/button": {
+				"border": {
+					"radius": false
+				},
+				"color": {
+					"palette": [
+						{
+							"slug": "qw-button",
+							"color": "#0f3d3e",
+							"name": "QW Button"
+						}
+					]
+				}
+			}
+		}
+	},
+	"styles": {
+		"color": {
+			"background": "var:preset|color|qw-paper",
+			"text": "var:preset|color|qw-ink"
+		},
+		"spacing": {
+			"blockGap": "1.3rem"
+		},
+		"elements": {
+			"link": {
+				"color": {
+					"text": "var:preset|color|qw-accent"
+				}
+			}
+		},
+		"blocks": {
+			"core/group": {
+				"color": {
+					"background": "#f2efe6"
+				}
+			}
+		},
+		"variations": {
+			"qwgs-card": {
+				"border": {
+					"radius": "9px"
+				},
+				"color": {
+					"text": "#2a2a2a"
+				}
+			}
+		}
+	}
+}

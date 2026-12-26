@@ -1,0 +1,19 @@
+{
+	"version": 3,
+	"settings": {
+		"color": {
+			"palette": [
+				{
+					"slug": "qw-accent",
+					"color": "#2563eb",
+					"name": "QW Accent"
+				}
+			]
+		}
+	},
+	"styles": {
+		"typography": {
+			"lineHeight": "1.6"
+		}
+	}
+}

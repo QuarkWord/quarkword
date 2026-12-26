@@ -1,0 +1,19 @@
+{
+	"version": 3,
+	"settings": {
+		"color": {
+			"palette": [
+				{
+					"slug": "qw-kid",
+					"color": "#0e7490",
+					"name": "QW Kid"
+				}
+			]
+		}
+	},
+	"styles": {
+		"color": {
+			"background": "#f0fdfa"
+		}
+	}
+}
