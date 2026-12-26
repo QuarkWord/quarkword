@@ -37,6 +37,8 @@ import org.quarkword.core.runtime.RequestRemovedHooks;
 import org.quarkword.core.runtime.SiteBinding;
 import org.quarkword.core.runtime.SiteResolution;
 import org.quarkword.core.runtime.SyntheticThemeConfig;
+import org.quarkword.core.theme.BlockTemplatesView;
+import org.quarkword.core.theme.GlobalStylesData;
 import org.quarkword.core.theme.TemplateNames;
 import org.quarkword.core.theme.ThemeMods;
 import org.quarkword.core.theme.Themes;
@@ -78,6 +80,8 @@ class CoreProcessor {
         return UnremovableBeanBuildItem.beanTypes(
                 Themes.class,
                 ThemeMods.class,
+                GlobalStylesData.class,
+                BlockTemplatesView.class,
                 SiteBinding.class,
                 SiteResolution.class,
                 SiteContext.class,
