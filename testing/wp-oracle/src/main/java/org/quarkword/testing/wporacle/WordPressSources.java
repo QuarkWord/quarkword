@@ -49,6 +49,17 @@ public final class WordPressSources {
     /** Per-file limit for a release archive, which is tens of megabytes. */
     static final Duration ARCHIVE_TIMEOUT = Duration.ofMinutes(5);
 
+    /** Attempts per file when the server answers 5xx or the connection fails. */
+    static final int ATTEMPTS = 5;
+
+    /**
+     * System property with the wait before the second attempt, in milliseconds; each later wait doubles it. A test
+     * shortens it to keep the retries fast.
+     */
+    static final String RETRY_DELAY_PROPERTY = "wpSourceRetryDelayMillis";
+
+    static final long DEFAULT_RETRY_DELAY_MILLIS = 1000;
+
     static final String MARKER = ".verified";
     static final String LOCK = ".lock";
 
@@ -174,7 +185,7 @@ public final class WordPressSources {
                 String expected = pins.get(path);
                 Path target = dir.resolve(path);
                 if (!Files.isRegularFile(target) || !expected.equals(sha256(target))) {
-                    download(client, uriOf.apply(path), target, deadline, perFile, path, expected);
+                    downloadWithRetry(client, uriOf.apply(path), target, deadline, perFile, path, expected);
                 }
                 marker.append(expected).append("  ").append(path).append('\n');
             }
@@ -183,6 +194,58 @@ public final class WordPressSources {
         }
         Files.writeString(dir.resolve(MARKER), marker);
         return dir;
+    }
+
+    /**
+     * Downloads one file, trying again after 1, 2, 4 and 8 s (see {@link #RETRY_DELAY_PROPERTY}) when the server
+     * answers 5xx or the connection fails or times out. A 4xx answer or a checksum mismatch fails at once.
+     */
+    private static void downloadWithRetry(
+            HttpClient client, URI uri, Path target, Instant deadline, Duration perFile, String path, String expected)
+            throws IOException, InterruptedException {
+        long delay = retryDelayMillis();
+        for (int attempt = 1; ; attempt++) {
+            try {
+                download(client, uri, target, deadline, perFile, path, expected);
+                return;
+            } catch (TransientDownloadException e) {
+                boolean pastDeadline = Instant.now().plusMillis(delay).isAfter(deadline);
+                if (attempt >= ATTEMPTS || pastDeadline) {
+                    throw new IOException(
+                            e.getMessage() + " (gave up after " + attempt + " attempt" + (attempt == 1 ? "" : "s")
+                                    + ")",
+                            e.getCause());
+                }
+                Thread.sleep(delay);
+                delay *= 2;
+            }
+        }
+    }
+
+    static long retryDelayMillis() {
+        String value = System.getProperty(RETRY_DELAY_PROPERTY);
+        if (value == null || value.isBlank()) {
+            return DEFAULT_RETRY_DELAY_MILLIS;
+        }
+        try {
+            long millis = Long.parseLong(value.strip());
+            if (millis >= 0) {
+                return millis;
+            }
+        } catch (NumberFormatException e) {
+            // reported below
+        }
+        throw new IllegalArgumentException(
+                RETRY_DELAY_PROPERTY + " must be a whole number of milliseconds >= 0: " + value);
+    }
+
+    /** A failure that another attempt may not repeat: a 5xx answer, a broken connection or a timeout. */
+    private static final class TransientDownloadException extends IOException {
+        private static final long serialVersionUID = 1L;
+
+        TransientDownloadException(String message, Throwable cause) {
+            super(message, cause);
+        }
     }
 
     private static void download(
@@ -210,14 +273,24 @@ public final class WordPressSources {
         } catch (TimeoutException e) {
             pending.cancel(true);
             Files.deleteIfExists(partial);
-            throw new IOException("timed out after " + timeout.toSeconds() + " s downloading " + uri);
+            throw new TransientDownloadException(
+                    "timed out after " + timeout.toSeconds() + " s downloading " + uri, null);
         } catch (ExecutionException e) {
             Files.deleteIfExists(partial);
-            throw new IOException("cannot download " + uri + ": " + e.getCause(), e.getCause());
+            String message = "cannot download " + uri + ": " + e.getCause();
+            if (e.getCause() instanceof IOException) {
+                throw new TransientDownloadException(message, e.getCause());
+            }
+            throw new IOException(message, e.getCause());
         }
-        if (response.statusCode() != 200) {
+        int status = response.statusCode();
+        if (status != 200) {
             Files.deleteIfExists(partial);
-            throw new IOException("HTTP " + response.statusCode() + " for " + uri);
+            String message = "HTTP " + status + " for " + uri;
+            if (status >= 500 && status <= 599) {
+                throw new TransientDownloadException(message, null);
+            }
+            throw new IOException(message);
         }
         String actual = sha256(partial);
         if (!expected.equals(actual)) {
