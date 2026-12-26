@@ -9,3 +9,5 @@ merge-d4-* merge D4 WordPress stops on odd presets, array slugs and a spacing sc
 user-data-insecure-d4-* insecure D4 WordPress stops on a preset item that is a string; the item is read as absent
 none none D1 the user-origin guard drops values WordPress prints; no oracle case applies it
 none none D2 the caps on user data are off in parity runs; no oracle case reaches them
+fonts-d4-* font_faces D4 WordPress stops on a face that is not an array; the face is read as absent
+fonts-settings-d4-* fonts_from_settings D4 WordPress stops on a list or object family name, scalar faces or a scalar face, a list source entry or text typography; read as absent

@@ -44,6 +44,7 @@ class ThemeJsonParityTest {
         cases.addAll(originCases());
         cases.addAll(styleCases());
         cases.addAll(userDataCases());
+        cases.addAll(fontCases());
 
         Map<String, ParityCases.Answer> answers = ParityCases.run(cases);
         PhpSanitizeTitle titles = PhpSanitizeTitle.fromPhp(EMPTY, units(cases));
@@ -1114,5 +1115,115 @@ class ThemeJsonParityTest {
             n++;
         }
         return cases;
+    }
+
+    // font faces: wp-fonts-local
+
+    /** The own theme with fonts: a child of {@code qwtj-parent} holding one of the font files its theme.json names. */
+    static final String FONTS_THEME = "qwtj-child-fonts";
+
+    /** The functions asked of every theme context. */
+    private static final List<String> FONT_FUNCTIONS =
+            List.of("font_faces", "fonts_from_theme_json", "variation_font_faces", "fonts_from_variations");
+
+    /**
+     * The font cases: every {@code fonts} entry of {@code font-cases.json} printed on the empty theme (and one on a
+     * classic theme), every {@code settings} entry read for the own child theme with fonts, and the fonts printed and
+     * read for whole theme contexts: own themes (with fonts, without, classic), the default theme, the child theme with
+     * each user content of the file and with its own style variation as the user's styles, and the default theme with
+     * each of its full style variations as the user's styles.
+     */
+    static List<ParityCases.ParityCase> fontCases() throws java.io.IOException {
+        JsonNode all = FontFacesTest.CASES;
+        List<ParityCases.ParityCase> cases = new ArrayList<>();
+        all.path("fonts").properties().forEach(e -> {
+            ObjectNode in = NODES.objectNode();
+            in.set("fonts", e.getValue());
+            cases.add(parityCase("fonts-" + e.getKey(), "font_faces", in));
+        });
+        ObjectNode classic = NODES.objectNode();
+        classic.set("fonts", all.path("fonts").path("declaration-order"));
+        cases.add(new ParityCases.ParityCase(
+                "fonts-classic-given", "font_faces", classic, ParityCases.Session.of("qwtj-classic")));
+        ParityCases.Session child = ParityCases.Session.of(FONTS_THEME).withTemplate("qwtj-parent");
+        all.path("settings").properties().forEach(e -> {
+            ObjectNode in = fontArgs(FONTS_THEME, "qwtj-parent", null);
+            in.set("settings", e.getValue());
+            cases.add(new ParityCases.ParityCase("fonts-settings-" + e.getKey(), "fonts_from_settings", in, child));
+        });
+        Map<String, String[]> themes = new LinkedHashMap<>();
+        themes.put(FONTS_THEME, new String[] {FONTS_THEME, "qwtj-parent"});
+        themes.put("qwtj-child", new String[] {"qwtj-child", "qwtj-parent"});
+        for (String theme : List.of("qwtj-parent", "qwtj-full", "qwtj-classic", "qwtj-empty", DEFAULT_THEME)) {
+            themes.put(theme, new String[] {theme, theme});
+        }
+        for (Map.Entry<String, String[]> t : themes.entrySet()) {
+            String[] names = t.getValue();
+            ParityCases.Session session = names[0].equals(names[1])
+                    ? ParityCases.Session.of(names[0])
+                    : ParityCases.Session.of(names[0]).withTemplate(names[1]);
+            for (String fn : FONT_FUNCTIONS) {
+                cases.add(new ParityCases.ParityCase(
+                        "fonts-theme-" + t.getKey() + "-" + fn, fn, fontArgs(names[0], names[1], null), session));
+            }
+        }
+        Map<String, String> contents = new LinkedHashMap<>();
+        all.path("userContents")
+                .properties()
+                .forEach(e -> contents.put(e.getKey(), e.getValue().asText()));
+        contents.put(
+                "own-variation",
+                StylesheetParityTest.variationContent(TestThemes.DIR.resolve(FONTS_THEME + "/styles/qw-warm.json")));
+        for (Map.Entry<String, String> c : contents.entrySet()) {
+            for (String fn : List.of("font_faces", "fonts_from_theme_json")) {
+                cases.add(new ParityCases.ParityCase(
+                        "fonts-user-" + c.getKey() + "-" + fn,
+                        fn,
+                        fontArgs(FONTS_THEME, "qwtj-parent", c.getValue()),
+                        child.withUserContent(c.getValue())));
+            }
+        }
+        for (Map.Entry<String, String> v : defaultThemeVariations().entrySet()) {
+            for (String fn : List.of("font_faces", "fonts_from_theme_json")) {
+                cases.add(new ParityCases.ParityCase(
+                        "fonts-default-theme-" + v.getKey() + "-" + fn,
+                        fn,
+                        fontArgs(DEFAULT_THEME, DEFAULT_THEME, v.getValue()),
+                        ParityCases.Session.of(DEFAULT_THEME).withUserContent(v.getValue())));
+            }
+        }
+        return cases;
+    }
+
+    /** The arguments the library's side reads a theme context from. */
+    static ObjectNode fontArgs(String stylesheet, String template, String userContent) {
+        return NODES.objectNode()
+                .put("stylesheet", stylesheet)
+                .put("template", template)
+                .put("userContent", userContent);
+    }
+
+    /**
+     * The default theme's full style variations (the JSON files directly in its {@code styles} folder, by name) as the
+     * user's styles, read from the release tree.
+     */
+    static Map<String, String> defaultThemeVariations() throws java.io.IOException {
+        Path styles;
+        try {
+            styles = GeneratedThemes.dir(DEFAULT_THEME).resolve("styles");
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new java.io.IOException(e);
+        }
+        Map<String, String> out = new LinkedHashMap<>();
+        try (java.util.stream.Stream<Path> files = java.nio.file.Files.list(styles)) {
+            for (Path file : files.filter(f -> f.getFileName().toString().endsWith(".json"))
+                    .sorted()
+                    .toList()) {
+                String name = file.getFileName().toString();
+                out.put(name.substring(0, name.length() - 5), StylesheetParityTest.variationContent(file));
+            }
+        }
+        return out;
     }
 }

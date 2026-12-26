@@ -674,4 +674,55 @@ class HostileInputTest {
         assertThat(bounded("encoding a 100,000-level tree", size, () -> PhpJsonWriter.encode(built)))
                 .isEmpty();
     }
+
+    // font faces
+
+    /**
+     * A font family with 10,000 faces (each with theme file, remote and data sources, variation settings and an
+     * unknown key), a face whose source is a megabyte of one URL, and a family name of 100,000 tag openers: read from
+     * the settings, written and wrapped in the element within the bounds; every theme file reference is resolved once.
+     */
+    @Test
+    void fontFacesAreBounded() {
+        ObjectNode settings = NODES.objectNode();
+        ArrayNode families =
+                settings.putObject("typography").putObject("fontFamilies").putArray("theme");
+        ArrayNode faces =
+                families.addObject().put("fontFamily", "\"Qw Many\", serif").putArray("fontFace");
+        for (int i = 0; i < 10_000; i++) {
+            ObjectNode face = faces.addObject().put("fontWeight", Integer.toString(100 + i % 9 * 100));
+            face.putArray("src")
+                    .add("file:./assets/fonts/qw-" + i + ".woff2")
+                    .add("https://fonts.example/qw-" + i + ".woff?v=" + i)
+                    .add("data:font/woff2;base64,AAAA")
+                    .add("file:./assets/fonts/qw-" + i + ".ttf");
+            face.putObject("fontVariationSettings").put("wght", i).put("wdth", 100);
+            face.put("notAProperty", "x");
+        }
+        families.addObject()
+                .put("fontFamily", "QwLong")
+                .putArray("fontFace")
+                .addObject()
+                .put("src", "https://fonts.example/" + "a".repeat(1_000_000) + ".woff2");
+        families.addObject()
+                .put("fontFamily", "<".repeat(100_000))
+                .putArray("fontFace")
+                .addObject()
+                .put("src", "https://fonts.example/qw.woff2");
+        int size = settings.toString().length();
+        assertThat(size).isGreaterThan(2_000_000);
+        int[] calls = {0};
+        List<JsonNode> read = bounded(
+                "10,000 faces read",
+                size,
+                () -> FontFamilies.fromSettings(settings, rest -> {
+                    calls[0]++;
+                    return "http://example.org/wp-content/themes/qwtj-child-fonts/" + rest;
+                }));
+        assertThat(calls[0]).isEqualTo(20_000);
+        assertThat(read).hasSize(3);
+        String element = boundedByOutput("10,000 faces written", size, () -> FontFaces.element(read));
+        assertThat(element.split("@font-face\\{", -1)).hasSize(10_003);
+        assertThat(element).startsWith("<style class=\"wp-fonts-local\">\n").endsWith("\n</style>\n");
+    }
 }

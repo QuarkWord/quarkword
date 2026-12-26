@@ -152,4 +152,74 @@ class UserOriginGuardTest {
         ThemeJson theme = Functions.themeOrigin(typed, environment, true);
         assertThat(UserOriginGuard.apply(theme)).isSameAs(theme);
     }
+
+    /** Font families whose names and sources hold a quote or a closing parenthesis, as the user's styles hold them. */
+    private static final String FONT_CONTENT = "{\"version\":3,\"isGlobalStylesUserThemeJSON\":true,\"settings\":"
+            + "{\"typography\":{\"fontFamilies\":[{\"slug\":\"qw-a\",\"name\":\"Qw's A\",\"fontFamily\":\"QwA\","
+            + "\"fontFace\":[{\"src\":\"https://f.example/a'b.woff2\"},{\"src\":[\"https://f.example/ok.woff2\","
+            + "\"https://f.example/x).woff2\",\"file:./c'.ttf\"]}]},{\"slug\":\"qw-b\",\"name\":\"Qw B\","
+            + "\"fontFamily\":\"Qw)B\",\"fontFace\":[{\"src\":\"https://f.example/b.woff2\"}]}]}}}";
+
+    private static final java.util.function.UnaryOperator<String> URIS = rest -> "http://example.org/t/" + rest;
+
+    @Test
+    void userFontTextsBreakingOutOfTheirPlaceAreDropped() {
+        ThemeJson guarded = UserOriginGuard.apply(user(FONT_CONTENT));
+        String raw = Functions.comparable(guarded.rawData().path("settings"));
+        assertThat(raw)
+                .doesNotContain("'", ")")
+                .contains("{\"slug\":\"qw-a\",\"fontFamily\":\"QwA\",\"fontFace\":[[],{\"src\":"
+                        + "[\"https://f.example/ok.woff2\"]}]}")
+                .contains("{\"slug\":\"qw-b\",\"name\":\"Qw B\",\"fontFace\"");
+        FontFaces.Result faces = FontFaces.write(FontFamilies.fromSettings(guarded.settings(), URIS));
+        assertThat(FontFaces.element(faces))
+                .isEqualTo("<style class=\"wp-fonts-local\">\n@font-face{font-family:QwA;font-style:normal;"
+                        + "font-weight:400;font-display:fallback;"
+                        + "src:url('https://f.example/ok.woff2') format('woff2');}\n</style>\n");
+        assertThat(faces.warnings()).containsExactly(FontFaces.SRC_WARNING);
+        // a double quote opens a CSS string, a backslash escapes the closing quote: dropped the same way
+        assertThat(guardedSrc("https://f.example/q\".woff2")).isEmpty();
+        assertThat(guardedSrc("https://f.example/q\\.woff2")).isEmpty();
+        assertThat(guardedSrc("https://f.example/q.woff2")).containsExactly("https://f.example/q.woff2");
+    }
+
+    /** The sources left of one user font face with the given source. */
+    private static List<String> guardedSrc(String src) {
+        ObjectNode content = NODES.objectNode().put("version", 3).put("isGlobalStylesUserThemeJSON", true);
+        content.putObject("settings")
+                .putObject("typography")
+                .putArray("fontFamilies")
+                .addObject()
+                .put("slug", "q")
+                .put("fontFamily", "Q")
+                .putArray("fontFace")
+                .addObject()
+                .putArray("src")
+                .add(src);
+        List<String> out = new java.util.ArrayList<>();
+        UserOriginGuard.apply(user(content.toString()))
+                .settings()
+                .path("typography")
+                .path("fontFamilies")
+                .path("custom")
+                .path(0)
+                .path("fontFace")
+                .path(0)
+                .path("src")
+                .forEach(s -> out.add(s.asText()));
+        return out;
+    }
+
+    @Test
+    void themeFontTextsKeepTheirBytes() {
+        ThemeJson theme = ENVIRONMENT.create(
+                SheetFixtures.json(FONT_CONTENT.replace(",\"isGlobalStylesUserThemeJSON\":true", "")), Origin.THEME);
+        assertThat(UserOriginGuard.apply(theme)).isSameAs(theme);
+        String element = FontFaces.element(FontFamilies.fromSettings(theme.settings(), URIS));
+        assertThat(element)
+                .contains("src:url('https://f.example/a'b.woff2') format('woff2');")
+                .contains("src:url('https://f.example/x).woff2') format('woff2'), "
+                        + "url('http://example.org/t/c'.ttf') format('truetype');")
+                .contains("@font-face{font-family:Qw)B;");
+    }
 }

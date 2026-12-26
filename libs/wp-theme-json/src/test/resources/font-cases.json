@@ -1,0 +1,1398 @@
+{
+	"fonts": {
+		"declaration-order": [
+			[
+				{
+					"src": "https://cdn.example/qw.woff2",
+					"font-family": "Qw Sans",
+					"unicode-range": "U+0-FF",
+					"font-weight": "500",
+					"notAProperty": "x",
+					"ascent-override": "90%"
+				}
+			]
+		],
+		"keys-order": [
+			[
+				{
+					"font-display": "swap",
+					"src": "https://cdn.example/qw.woff2",
+					"font-weight": "300",
+					"font-family": "K",
+					"font-style": "italic"
+				}
+			]
+		],
+		"font-display": [
+			[
+				{
+					"src": "https://cdn.example/qw.woff2",
+					"font-family": "QwMono",
+					"font-display": "bogus"
+				},
+				{
+					"src": "https://cdn.example/qw.woff2",
+					"font-family": "QwMono",
+					"font-display": "swap"
+				},
+				{
+					"src": "https://cdn.example/qw.woff2",
+					"font-family": "QwMono",
+					"font-display": "SWAP"
+				}
+			]
+		],
+		"empty-values": [
+			[
+				{
+					"src": "https://cdn.example/qw.woff2",
+					"font-family": "QwMono",
+					"font-weight": 0,
+					"size-adjust": "0",
+					"font-stretch": "",
+					"font-style": "",
+					"font-variant": false,
+					"line-gap-override": null
+				}
+			]
+		],
+		"empty-values-other": [
+			[
+				{
+					"src": "a.woff2",
+					"font-family": "A",
+					"font-style": "0",
+					"font-weight": "0",
+					"font-display": "auto",
+					"unicode-range": 0,
+					"font-variant": [],
+					"font-feature-settings": " "
+				}
+			]
+		],
+		"quotes": [
+			[
+				{
+					"src": "https://cdn.example/qw.woff2",
+					"font-family": "Qw Sans"
+				},
+				{
+					"src": "https://cdn.example/qw.woff2",
+					"font-family": "\"Qw Sans\""
+				},
+				{
+					"src": "https://cdn.example/qw.woff2",
+					"font-family": "'Qw Sans'"
+				},
+				{
+					"src": "https://cdn.example/qw.woff2",
+					"font-family": "Qw\tSans"
+				},
+				{
+					"src": "https://cdn.example/qw.woff2",
+					"font-family": " "
+				}
+			]
+		],
+		"family-whitespace": [
+			[
+				{
+					"src": "a.woff2",
+					"font-family": " A "
+				},
+				{
+					"src": "a.woff2",
+					"font-family": "A B'"
+				}
+			]
+		],
+		"family-line-feed": [
+			[
+				{
+					"font-family": "A\nB",
+					"src": "https://cdn.example/qw.woff2"
+				}
+			]
+		],
+		"variation-settings": [
+			[
+				{
+					"src": "https://cdn.example/qw.woff2",
+					"font-family": "A",
+					"font-variation-settings": {
+						"wght": 400,
+						"wdth": 100
+					}
+				},
+				{
+					"src": "https://cdn.example/qw.woff2",
+					"font-family": "B",
+					"font-variation-settings": "'wght' 400"
+				},
+				{
+					"src": "https://cdn.example/qw.woff2",
+					"font-family": "C",
+					"font-variation-settings": []
+				},
+				{
+					"src": "https://cdn.example/qw.woff2",
+					"font-family": "D",
+					"font-variation-settings": [
+						"a",
+						"b"
+					]
+				},
+				{
+					"src": "https://cdn.example/qw.woff2",
+					"font-family": "E",
+					"font-variation-settings": {
+						"x": [
+							1
+						]
+					}
+				}
+			]
+		],
+		"array-values": [
+			[
+				{
+					"src": "https://cdn.example/qw.woff2",
+					"font-family": "A",
+					"font-feature-settings": [
+						"a"
+					],
+					"font-style": {
+						"x": 1
+					},
+					"font-display": [
+						"swap"
+					]
+				}
+			]
+		],
+		"scalar-values": [
+			[
+				{
+					"src": "https://cdn.example/qw.woff2",
+					"font-family": "A",
+					"unicode-range": true,
+					"size-adjust": 1.5,
+					"ascent-override": 1e+20,
+					"descent-override": -0.0,
+					"font-stretch": 0.0
+				}
+			]
+		],
+		"weight-text": [
+			[
+				{
+					"src": "a.woff2",
+					"font-family": "A",
+					"font-weight": "bold"
+				},
+				{
+					"src": "a.woff2",
+					"font-family": "A",
+					"font-weight": -1
+				}
+			]
+		],
+		"weight-types": [
+			[
+				{
+					"src": "https://cdn.example/qw.woff2",
+					"font-family": "A",
+					"font-weight": 400.5
+				},
+				{
+					"src": "https://cdn.example/qw.woff2",
+					"font-family": "B",
+					"font-weight": true
+				},
+				{
+					"src": "https://cdn.example/qw.woff2",
+					"font-family": "C",
+					"font-weight": null
+				},
+				{
+					"src": "https://cdn.example/qw.woff2",
+					"font-family": "D",
+					"font-weight": [
+						400
+					]
+				},
+				{
+					"src": "https://cdn.example/qw.woff2",
+					"font-family": "E",
+					"font-weight": 700
+				}
+			]
+		],
+		"family-types": [
+			[
+				{
+					"src": "https://cdn.example/qw.woff2",
+					"font-family": ""
+				},
+				{
+					"src": "https://cdn.example/qw.woff2"
+				},
+				{
+					"src": "https://cdn.example/qw.woff2",
+					"font-family": 5
+				},
+				{
+					"src": "https://cdn.example/qw.woff2",
+					"font-family": "0"
+				},
+				{
+					"src": "https://cdn.example/qw.woff2",
+					"font-family": "ok"
+				}
+			]
+		],
+		"src-types": [
+			[
+				{
+					"font-family": "A"
+				},
+				{
+					"font-family": "B",
+					"src": ""
+				},
+				{
+					"font-family": "C",
+					"src": [
+						""
+					]
+				},
+				{
+					"font-family": "D",
+					"src": [
+						1
+					]
+				},
+				{
+					"font-family": "E",
+					"src": 5
+				},
+				{
+					"font-family": "F",
+					"src": [
+						"x.woff",
+						null
+					]
+				},
+				{
+					"font-family": "G",
+					"src": {
+						"k": "https://cdn.example/qw.ttf"
+					}
+				},
+				{
+					"font-family": "H",
+					"src": "0"
+				},
+				{
+					"font-family": "I",
+					"src": [
+						"0"
+					]
+				},
+				{
+					"font-family": "J",
+					"src": true
+				}
+			]
+		],
+		"src-array-entry": [
+			[
+				{
+					"src": [
+						"a.woff2",
+						[
+							"b"
+						]
+					],
+					"font-family": "A"
+				}
+			]
+		],
+		"src-order": [
+			[
+				{
+					"font-family": "QwMono",
+					"src": [
+						"https://cdn.example/qwa.otf",
+						"https://cdn.example/qw.eot",
+						"data:font/woff2;base64,AAAA",
+						"https://cdn.example/qw.ttf",
+						"https://cdn.example/qw1.woff",
+						"https://cdn.example/qw2.woff",
+						" data:x",
+						"https://cdn.example/qw.woff2?v=2",
+						"https://cdn.example/qw.WOFF2",
+						"https://cdn.example/qw/x.woff2/",
+						"https://cdn.example/qw.woff2#f",
+						"https://cdn.example/qw.tar.woff2",
+						".woff2",
+						"noext",
+						"https://cdn.example/qw.svg",
+						"data:y"
+					]
+				}
+			]
+		],
+		"src-query-only": [
+			[
+				{
+					"font-family": "QwMono",
+					"src": [
+						"https://cdn.example/qw.woff2?v=2"
+					]
+				}
+			]
+		],
+		"src-keyed": [
+			[
+				{
+					"src": {
+						"z": "a.woff2",
+						"y": "data:q"
+					},
+					"font-family": "A"
+				}
+			]
+		],
+		"src-data-trim": [
+			[
+				{
+					"font-family": "A",
+					"src": [
+						"  data:z ",
+						"\tdata:q"
+					]
+				}
+			]
+		],
+		"pathinfo": [
+			[
+				{
+					"src": [
+						"a.woff2/"
+					],
+					"font-family": "P0"
+				},
+				{
+					"src": [
+						"a.woff2//"
+					],
+					"font-family": "P1"
+				},
+				{
+					"src": [
+						"/a.woff2"
+					],
+					"font-family": "P2"
+				},
+				{
+					"src": [
+						"a/.woff2"
+					],
+					"font-family": "P3"
+				},
+				{
+					"src": [
+						"a.b/c"
+					],
+					"font-family": "P4"
+				},
+				{
+					"src": [
+						"a.woff2/b"
+					],
+					"font-family": "P5"
+				},
+				{
+					"src": [
+						"x.woff2."
+					],
+					"font-family": "P6"
+				},
+				{
+					"src": [
+						"."
+					],
+					"font-family": "P7"
+				},
+				{
+					"src": [
+						".."
+					],
+					"font-family": "P8"
+				},
+				{
+					"src": [
+						"/"
+					],
+					"font-family": "P9"
+				},
+				{
+					"src": [
+						"a\\b.ttf"
+					],
+					"font-family": "P10"
+				},
+				{
+					"src": [
+						"a.ttf\\"
+					],
+					"font-family": "P11"
+				},
+				{
+					"src": [
+						"a.\u00e9woff"
+					],
+					"font-family": "P12"
+				},
+				{
+					"src": [
+						"dir.woff2/file"
+					],
+					"font-family": "P13"
+				},
+				{
+					"src": [
+						"a..woff"
+					],
+					"font-family": "P14"
+				},
+				{
+					"src": [
+						"data"
+					],
+					"font-family": "P15"
+				},
+				{
+					"src": [
+						"DATA:x"
+					],
+					"font-family": "P16"
+				},
+				{
+					"src": [
+						"data:"
+					],
+					"font-family": "P17"
+				},
+				{
+					"src": [
+						"data :x"
+					],
+					"font-family": "P18"
+				},
+				{
+					"src": [
+						" .woff2"
+					],
+					"font-family": "P19"
+				}
+			]
+		],
+		"strip-tags": [
+			[
+				{
+					"src": "https://cdn.example/qw.woff2",
+					"font-family": "Qw</style><script>x()</script>"
+				},
+				{
+					"src": [
+						"https://cdn.example/qw</style>.woff2",
+						"https://cdn.example/qw.woff"
+					],
+					"font-family": "B"
+				},
+				{
+					"src": "https://cdn.example/qw.woff2",
+					"font-family": "C<D"
+				},
+				{
+					"src": "https://cdn.example/qw.woff2",
+					"font-family": "E"
+				}
+			]
+		],
+		"strip-to-nothing": [
+			[
+				{
+					"src": "<x",
+					"font-family": "<y"
+				}
+			]
+		],
+		"none-survive": [
+			[
+				{
+					"font-family": "A"
+				}
+			]
+		],
+		"family-not-array": [
+			"str",
+			5,
+			[
+				{
+					"src": "https://cdn.example/qw.woff2",
+					"font-family": "ok"
+				}
+			]
+		],
+		"fonts-keyed": {
+			"x": [
+				{
+					"src": "a.woff2",
+					"font-family": "A"
+				}
+			],
+			"y": {
+				"k": {
+					"src": "b.woff2",
+					"font-family": "B"
+				}
+			}
+		},
+		"d4-face-not-array": [
+			[
+				"str"
+			]
+		],
+		"three-sources": [
+			[
+				{
+					"font-family": "QwMono",
+					"src": [
+						"http://example.org/wp-content/themes/qwtj-child-fonts/assets/fonts/qwmono.otf",
+						"https://cdn.example/qwmono.woff",
+						"data:font/woff2;base64,AAAA"
+					]
+				}
+			]
+		],
+		"d4-face-number": [
+			[
+				5
+			]
+		]
+	},
+	"settings": {
+		"basic": {
+			"typography": {
+				"fontFamilies": {
+					"theme": [
+						{
+							"slug": "a",
+							"fontFamily": "\"Qw Sans\", sans-serif",
+							"fontFace": [
+								{
+									"src": [
+										"file:./assets/a.woff2",
+										"https://x/y.ttf",
+										"data:a"
+									],
+									"fontWeight": "400",
+									"fontStyle": "normal",
+									"fontDisplay": "swap",
+									"unicodeRange": "U+0",
+									"fontVariationSettings": {
+										"wght": 1
+									},
+									"notAProperty": 1
+								}
+							]
+						}
+					]
+				}
+			}
+		},
+		"face-family": {
+			"typography": {
+				"fontFamilies": {
+					"theme": [
+						{
+							"fontFamily": "Outer",
+							"fontFace": [
+								{
+									"fontFamily": "Inner",
+									"src": "file:./b.woff2"
+								},
+								{
+									"font-family": "Kebab",
+									"src": "x.woff"
+								},
+								{
+									"fontFamily": "Inner2",
+									"font-family": "Kebab2",
+									"src": "x.woff"
+								}
+							]
+						}
+					]
+				}
+			}
+		},
+		"face-family-other-cases": {
+			"typography": {
+				"fontFamilies": {
+					"theme": [
+						{
+							"fontFamily": "F",
+							"fontFace": [
+								{
+									"FontFamily": "G",
+									"src": "a"
+								},
+								{
+									"font_family": "G",
+									"src": "a"
+								}
+							]
+						}
+					]
+				}
+			}
+		},
+		"src-shapes": {
+			"typography": {
+				"fontFamilies": {
+					"theme": [
+						{
+							"fontFamily": "A",
+							"fontFace": [
+								{
+									"src": ""
+								},
+								{
+									"src": 5
+								},
+								{
+									"src": null
+								},
+								{
+									"src": {
+										"k": "file:./c.woff2",
+										"j": "d"
+									}
+								},
+								{},
+								{
+									"src": [
+										"file:./file:./e.woff2",
+										"x file:./f",
+										"FILE:./g",
+										"file:.//h.woff2",
+										"file:./",
+										"file:./0"
+									]
+								}
+							]
+						}
+					]
+				}
+			}
+		},
+		"src-null-in-list": {
+			"typography": {
+				"fontFamilies": {
+					"theme": [
+						{
+							"fontFamily": "F",
+							"fontFace": [
+								{
+									"src": [
+										"file:./a.woff2",
+										null,
+										true,
+										1.5
+									]
+								}
+							]
+						}
+					]
+				}
+			}
+		},
+		"src-object": {
+			"typography": {
+				"fontFamilies": {
+					"theme": [
+						{
+							"fontFamily": "F",
+							"fontFace": [
+								{
+									"src": {
+										"a": "file:./x.woff2"
+									}
+								}
+							]
+						}
+					]
+				}
+			}
+		},
+		"src-scalars": {
+			"typography": {
+				"fontFamilies": {
+					"theme": [
+						{
+							"fontFamily": "F",
+							"fontFace": [
+								{
+									"src": true
+								},
+								{
+									"src": false
+								},
+								{
+									"src": 0
+								},
+								{
+									"src": "0"
+								},
+								{
+									"src": "file:./"
+								},
+								{
+									"src": {}
+								}
+							]
+						}
+					]
+				}
+			}
+		},
+		"src-other-cases": {
+			"typography": {
+				"fontFamilies": {
+					"theme": [
+						{
+							"fontFamily": "F",
+							"fontFace": [
+								{
+									"Src": "file:./x.woff2",
+									"src": "file:./y.woff2"
+								},
+								{
+									"src": "file:./y.woff2",
+									"Src": "file:./x.woff2"
+								},
+								{
+									"Src": "file:./x.woff2"
+								}
+							]
+						}
+					]
+				}
+			}
+		},
+		"uri-characters": {
+			"typography": {
+				"fontFamilies": {
+					"theme": [
+						{
+							"fontFamily": "F",
+							"fontFace": [
+								{
+									"src": [
+										"file:./a b'c.woff2",
+										"file:./../x.woff2",
+										"file:./?q=1",
+										"file://./x",
+										"file:./ //x",
+										"file:.///abs"
+									]
+								}
+							]
+						}
+					]
+				}
+			}
+		},
+		"kebab": {
+			"typography": {
+				"fontFamilies": {
+					"theme": [
+						{
+							"fontFamily": "A",
+							"fontFace": [
+								{
+									"src": "a",
+									"XFoo": 1,
+									"fooBarBaz": 2,
+									"font_weight": 3,
+									"fontWEIGHT": 4,
+									"a1B": 5,
+									"0": 6,
+									"-x": 7
+								}
+							]
+						}
+					]
+				}
+			}
+		},
+		"kebab-odd": {
+			"typography": {
+				"fontFamilies": {
+					"theme": [
+						{
+							"fontFamily": "F",
+							"fontFace": [
+								{
+									"src": "a",
+									"": 1,
+									"ABC": 2,
+									"aBC": 3,
+									"a_b": 4,
+									"a b": 5,
+									"--x--": 6,
+									"\u00e9A": 7,
+									"x1Y2": 8,
+									"fontWeight1": 9
+								}
+							]
+						}
+					]
+				}
+			}
+		},
+		"kebab-collisions": {
+			"typography": {
+				"fontFamilies": {
+					"theme": [
+						{
+							"fontFamily": "A",
+							"fontFace": [
+								{
+									"font-weight": "1",
+									"fontWeight": "2",
+									"src": "a"
+								},
+								{
+									"fontWeight": "2",
+									"font-weight": "1",
+									"src": "a"
+								}
+							]
+						}
+					]
+				}
+			}
+		},
+		"integer-keys": {
+			"typography": {
+				"fontFamilies": {
+					"theme": [
+						{
+							"fontFamily": "F",
+							"fontFace": [
+								{
+									"src": "a",
+									"0": "z",
+									"-1": "y",
+									"1": "x",
+									"01": "w"
+								}
+							]
+						}
+					]
+				}
+			}
+		},
+		"origin-not-array": {
+			"typography": {
+				"fontFamilies": {
+					"default": "x",
+					"theme": [
+						{
+							"fontFamily": "F",
+							"fontFace": [
+								{
+									"src": "a.woff2"
+								}
+							]
+						}
+					],
+					"custom": 5
+				}
+			}
+		},
+		"families-text": {
+			"typography": {
+				"fontFamilies": "x"
+			}
+		},
+		"families-list": {
+			"typography": {
+				"fontFamilies": [
+					[
+						{
+							"fontFamily": "F",
+							"fontFace": [
+								{
+									"src": "a.woff2"
+								}
+							]
+						}
+					]
+				]
+			}
+		},
+		"d4-typography-text": {
+			"typography": "x"
+		},
+		"d4-src-entry-list": {
+			"typography": {
+				"fontFamilies": {
+					"theme": [
+						{
+							"fontFamily": "F",
+							"fontFace": [
+								{
+									"src": [
+										"file:./a.woff2",
+										[
+											"x"
+										]
+									]
+								}
+							]
+						}
+					]
+				}
+			}
+		},
+		"names": {
+			"typography": {
+				"fontFamilies": {
+					"theme": [
+						{
+							"fontFamily": "'Qw Mono'",
+							"fontFace": [
+								{
+									"src": "a.woff2"
+								}
+							]
+						},
+						{
+							"fontFamily": " Qw Serif , x",
+							"fontFace": [
+								{
+									"src": "a.woff2"
+								}
+							]
+						},
+						{
+							"fontFamily": "\"\"",
+							"fontFace": [
+								{
+									"src": "a.woff2"
+								}
+							]
+						},
+						{
+							"fontFamily": ",x",
+							"fontFace": [
+								{
+									"src": "a.woff2"
+								}
+							]
+						},
+						{
+							"fontFamily": 5,
+							"fontFace": [
+								{
+									"src": "a.woff2"
+								}
+							]
+						},
+						{
+							"fontFamily": true,
+							"fontFace": [
+								{
+									"src": "a.woff2"
+								}
+							]
+						},
+						{
+							"fontFamily": 1.5,
+							"fontFace": [
+								{
+									"src": "a.woff2"
+								}
+							]
+						},
+						{
+							"fontFamily": "",
+							"fontFace": [
+								{
+									"src": "a.woff2"
+								}
+							]
+						},
+						{
+							"fontFamily": "0",
+							"fontFace": [
+								{
+									"src": "a.woff2"
+								}
+							]
+						},
+						{
+							"fontFamily": "  ",
+							"fontFace": [
+								{
+									"src": "a.woff2"
+								}
+							]
+						},
+						{
+							"fontFamily": "\"'a'\"",
+							"fontFace": [
+								{
+									"src": "a.woff2"
+								}
+							]
+						},
+						{
+							"fontFamily": "a,b,c",
+							"fontFace": [
+								{
+									"src": "a.woff2"
+								}
+							]
+						},
+						{
+							"fontFamily": "\"",
+							"fontFace": [
+								{
+									"src": "a.woff2"
+								}
+							]
+						},
+						{
+							"fontFamily": "\tA",
+							"fontFace": [
+								{
+									"src": "a.woff2"
+								}
+							]
+						}
+					]
+				}
+			}
+		},
+		"names-zero": {
+			"typography": {
+				"fontFamilies": {
+					"theme": [
+						{
+							"fontFamily": "'0', serif",
+							"fontFace": [
+								{
+									"src": "a.woff2"
+								}
+							]
+						},
+						{
+							"fontFamily": "\"0\"",
+							"fontFace": [
+								{
+									"src": "a.woff2"
+								}
+							]
+						},
+						{
+							"fontFamily": "00",
+							"fontFace": [
+								{
+									"src": "a.woff2"
+								}
+							]
+						}
+					]
+				}
+			}
+		},
+		"d4-name-list": {
+			"typography": {
+				"fontFamilies": {
+					"theme": [
+						{
+							"fontFamily": [
+								"x"
+							],
+							"fontFace": [
+								{
+									"src": "a.woff2"
+								}
+							]
+						}
+					]
+				}
+			}
+		},
+		"d4-name-object": {
+			"typography": {
+				"fontFamilies": {
+					"theme": [
+						{
+							"fontFamily": {
+								"a": "b"
+							},
+							"fontFace": [
+								{
+									"src": "a.woff2"
+								}
+							]
+						}
+					]
+				}
+			}
+		},
+		"faces": {
+			"typography": {
+				"fontFamilies": {
+					"theme": [
+						{
+							"fontFamily": "F",
+							"fontFace": []
+						},
+						{
+							"fontFamily": "F",
+							"fontFace": {
+								"x": {
+									"src": "a.woff2"
+								},
+								"y": {
+									"src": "a.woff2"
+								}
+							}
+						},
+						{
+							"fontFamily": "F",
+							"fontFace": "0"
+						},
+						{
+							"fontFamily": "F",
+							"fontFace": null
+						},
+						{
+							"fontFamily": "F",
+							"fontFace": [
+								null
+							]
+						},
+						{
+							"fontFamily": "F",
+							"fontFace": [
+								false
+							]
+						},
+						{
+							"fontFamily": "F",
+							"fontFace": [
+								[
+									1,
+									2
+								]
+							]
+						}
+					]
+				}
+			}
+		},
+		"d4-faces-text": {
+			"typography": {
+				"fontFamilies": {
+					"theme": [
+						{
+							"fontFamily": "F",
+							"fontFace": "str"
+						}
+					]
+				}
+			}
+		},
+		"d4-faces-number": {
+			"typography": {
+				"fontFamilies": {
+					"theme": [
+						{
+							"fontFamily": "F",
+							"fontFace": 5
+						}
+					]
+				}
+			}
+		},
+		"d4-faces-true": {
+			"typography": {
+				"fontFamilies": {
+					"theme": [
+						{
+							"fontFamily": "F",
+							"fontFace": true
+						}
+					]
+				}
+			}
+		},
+		"d4-face-text": {
+			"typography": {
+				"fontFamilies": {
+					"theme": [
+						{
+							"fontFamily": "F",
+							"fontFace": [
+								"s"
+							]
+						}
+					]
+				}
+			}
+		},
+		"d4-face-number": {
+			"typography": {
+				"fontFamilies": {
+					"theme": [
+						{
+							"fontFamily": "F",
+							"fontFace": [
+								5
+							]
+						}
+					]
+				}
+			}
+		},
+		"d4-face-empty-text": {
+			"typography": {
+				"fontFamilies": {
+					"theme": [
+						{
+							"fontFamily": "F",
+							"fontFace": [
+								""
+							]
+						}
+					]
+				}
+			}
+		},
+		"definitions": {
+			"typography": {
+				"fontFamilies": {
+					"theme": [
+						"str",
+						5,
+						null,
+						[
+							"a"
+						],
+						false,
+						{
+							"fontFamily": "F",
+							"fontFace": [
+								{
+									"src": "a.woff2"
+								}
+							]
+						}
+					]
+				}
+			}
+		},
+		"origins-order": {
+			"typography": {
+				"fontFamilies": {
+					"default": [
+						{
+							"slug": "qw-a",
+							"fontFamily": "QwA",
+							"fontFace": [
+								{
+									"src": "https://fonts.example/qw-a.woff2"
+								}
+							]
+						}
+					],
+					"theme": [
+						{
+							"slug": "qw-b",
+							"fontFamily": "\"Qw B\", serif",
+							"fontFace": [
+								{
+									"src": "file:./assets/fonts/qw-b.woff2"
+								}
+							]
+						},
+						{
+							"slug": "qw-a",
+							"fontFamily": "QwA",
+							"fontFace": [
+								{
+									"src": "file:./assets/fonts/qw-a.woff2",
+									"fontWeight": "700"
+								}
+							]
+						}
+					],
+					"custom": [
+						{
+							"slug": "qw-a",
+							"fontFamily": "QwA",
+							"fontFace": [
+								{
+									"src": "https://fonts.example/qw-a.woff2",
+									"fontStyle": "italic"
+								}
+							]
+						}
+					]
+				}
+			}
+		},
+		"resolver": {
+			"typography": {
+				"fontFamilies": {
+					"theme": [
+						{
+							"fontFamily": "file:./x, serif",
+							"fontFace": [
+								{
+									"src": [
+										"file:./a.woff2",
+										"https://x/file:./b.woff2",
+										"data:file:./",
+										"javascript:alert(1)",
+										"file:./c.ttf?x=</style>",
+										"FILE:./d.woff"
+									],
+									"fontStyle": "file:./e",
+									"fontVariationSettings": {
+										"file:./f": "file:./g"
+									}
+								}
+							]
+						}
+					]
+				}
+			}
+		}
+	},
+	"userContents": {
+		"custom-keyed": "{\"version\":3,\"isGlobalStylesUserThemeJSON\":true,\"settings\":{\"typography\":{\"fontFamilies\":{\"custom\":[{\"slug\":\"qw-sans\",\"name\":\"Qw Sans\",\"fontFamily\":\"\\\"Qw Sans\\\", sans-serif\",\"fontFace\":[{\"fontFamily\":\"Qw Sans\",\"src\":\"https://fonts.example/qw-sans.woff2\",\"fontWeight\":\"400\"}]},{\"slug\":\"qw-up\",\"name\":\"Qw Up\",\"fontFamily\":\"QwUp\",\"fontFace\":[{\"src\":[\"file:./assets/fonts/qw-sans.woff2\",\"file:./assets/fonts/qw-up.woff\"]}]},{\"slug\":\"evil\",\"name\":\"Evil\",\"fontFamily\":\"Qw</style><script>x()</script>\",\"fontFace\":[{\"src\":[\"javascript:alert(1)//.woff2\",\"https://x/</style>.woff2\",\"https://x/a.ttf\"]}]}]}}}}",
+		"custom-list": "{\"version\":3,\"isGlobalStylesUserThemeJSON\":true,\"settings\":{\"typography\":{\"fontFamilies\":[{\"slug\":\"qw-sans\",\"name\":\"Qw Sans\",\"fontFamily\":\"\\\"Qw Sans\\\", sans-serif\",\"fontFace\":[{\"fontFamily\":\"Qw Sans\",\"src\":\"https://fonts.example/qw-sans.woff2\",\"fontWeight\":\"400\"}]},{\"slug\":\"qw-up\",\"name\":\"Qw Up\",\"fontFamily\":\"QwUp\",\"fontFace\":[{\"src\":[\"file:./assets/fonts/qw-sans.woff2\",\"file:./assets/fonts/qw-up.woff\"]}]},{\"slug\":\"evil\",\"name\":\"Evil\",\"fontFamily\":\"Qw</style><script>x()</script>\",\"fontFace\":[{\"src\":[\"javascript:alert(1)//.woff2\",\"https://x/</style>.woff2\",\"https://x/a.ttf\"]}]}]}}}",
+		"theme-and-custom": "{\"version\":3,\"isGlobalStylesUserThemeJSON\":true,\"settings\":{\"typography\":{\"fontFamilies\":{\"theme\":[{\"slug\":\"qw-up\",\"name\":\"Qw Up\",\"fontFamily\":\"QwUp\",\"fontFace\":[{\"src\":[\"file:./assets/fonts/qw-sans.woff2\",\"file:./assets/fonts/qw-up.woff\"]}]}],\"custom\":[{\"slug\":\"qw-sans\",\"name\":\"Qw Sans\",\"fontFamily\":\"\\\"Qw Sans\\\", sans-serif\",\"fontFace\":[{\"fontFamily\":\"Qw Sans\",\"src\":\"https://fonts.example/qw-sans.woff2\",\"fontWeight\":\"400\"}]}]}}}}"
+	}
+}

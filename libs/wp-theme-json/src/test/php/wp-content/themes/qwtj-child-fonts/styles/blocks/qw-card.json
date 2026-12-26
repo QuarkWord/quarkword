@@ -1,0 +1,32 @@
+{
+	"version": 3,
+	"title": "QW Card",
+	"slug": "qw-card",
+	"blockTypes": [
+		"core/group"
+	],
+	"settings": {
+		"typography": {
+			"fontFamilies": [
+				{
+					"slug": "qw-card",
+					"name": "Qw Card",
+					"fontFamily": "QwCard",
+					"fontFace": [
+						{
+							"fontFamily": "QwCard",
+							"src": [
+								"https://fonts.example/qw-card.woff2"
+							]
+						}
+					]
+				}
+			]
+		}
+	},
+	"styles": {
+		"color": {
+			"background": "#f5f0e8"
+		}
+	}
+}

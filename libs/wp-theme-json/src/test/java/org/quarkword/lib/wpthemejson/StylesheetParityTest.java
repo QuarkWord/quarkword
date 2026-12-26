@@ -91,7 +91,7 @@ class StylesheetParityTest {
     }
 
     /** The user post content WordPress stores for a style variation file: its settings and styles, flagged. */
-    private static String variationContent(Path file) throws IOException {
+    static String variationContent(Path file) throws IOException {
         JsonNode variation = OracleJson.MAPPER.readTree(file.toFile());
         ObjectNode content = JsonNodeFactory.instance.objectNode();
         content.put("version", 3);
@@ -605,5 +605,97 @@ class StylesheetParityTest {
                         .path("css")
                         .asText()))
                 .isEqualTo(HOSTILE_FILTERED_SHEET_SHA256);
+    }
+
+    // font faces
+
+    /**
+     * The default theme with each of its full style variations as the user's styles: the library's
+     * {@code wp-fonts-local} element is WordPress's, and its faces follow the files: every face of the theme's
+     * families, then every face of the variation's, with no de-duplication, so a family both name prints twice.
+     */
+    @Test
+    @EnabledIfSystemProperty(named = "wp.version", matches = ".+")
+    void hb23VariationFontsFollowThemeFonts() throws Exception {
+        Path tree = ReleaseTree.ensure();
+        Path theme = tree.resolve("wp-content/themes/" + ThemeJsonParityTest.DEFAULT_THEME);
+        List<String> themeFaces = faceFamilies(
+                OracleJson.MAPPER.readTree(theme.resolve("theme.json").toFile()));
+        Map<String, String> variations = ThemeJsonParityTest.defaultThemeVariations();
+        assertThat(variations).hasSize(8);
+        List<ParityCases.ParityCase> cases = new ArrayList<>();
+        for (Map.Entry<String, String> v : variations.entrySet()) {
+            cases.add(new ParityCases.ParityCase(
+                    v.getKey(),
+                    "font_faces",
+                    ThemeJsonParityTest.fontArgs(
+                            ThemeJsonParityTest.DEFAULT_THEME, ThemeJsonParityTest.DEFAULT_THEME, v.getValue()),
+                    ParityCases.Session.of(ThemeJsonParityTest.DEFAULT_THEME).withUserContent(v.getValue())));
+        }
+        Map<String, ParityCases.Answer> answers = ParityCases.run(cases);
+        int repeated = 0;
+        for (ParityCases.ParityCase c : cases) {
+            ThemeJsonEnvironment environment = ParityCases.environment(c.session(), PhpSanitizeTitle.ascii())
+                    .withLimits(UserDataLimits.none());
+            String wordpress = answers.get(c.id()).value().path("css").asText();
+            assertThat(Functions.ours("font_faces", c.in(), environment)
+                            .path("css")
+                            .asText())
+                    .as(c.id())
+                    .isEqualTo(wordpress);
+            List<String> expected = new ArrayList<>(themeFaces);
+            expected.addAll(faceFamilies(OracleJson.MAPPER.readTree(
+                    theme.resolve("styles/" + c.id() + ".json").toFile())));
+            String[] parts = wordpress.split("@font-face\\{font-family:", -1);
+            List<String> printed = new ArrayList<>();
+            for (int i = 1; i < parts.length; i++) {
+                printed.add(parts[i].substring(0, parts[i].indexOf(';')).replace("\"", ""));
+            }
+            assertThat(printed).as(c.id()).hasSize(expected.size());
+            for (int i = 0; i < expected.size(); i++) {
+                assertThat(expected.get(i)).as(c.id() + " face " + i).startsWith(printed.get(i));
+            }
+            if (expected.subList(themeFaces.size(), expected.size()).stream().anyMatch(themeFaces::contains)) {
+                repeated++;
+            }
+        }
+        assertThat(repeated).as("variations repeating a theme family").isPositive();
+    }
+
+    /** Each face's family as written in a file's settings ({@code fontFamily} without quotes), in order. */
+    private static List<String> faceFamilies(JsonNode file) {
+        List<String> out = new ArrayList<>();
+        for (JsonNode family : file.path("settings").path("typography").path("fontFamilies")) {
+            for (int i = 0; i < family.path("fontFace").size(); i++) {
+                out.add(family.path("fontFamily").asText().replace("\"", "").replace("'", ""));
+            }
+        }
+        return out;
+    }
+
+    /**
+     * The block editor's second element for the default theme: every face of every theme-scope style variation file,
+     * 192 in all, as WordPress prints them.
+     */
+    @Test
+    @EnabledIfSystemProperty(named = "wp.version", matches = ".+")
+    void hb24EditorPrintsEveryVariationsFonts() throws Exception {
+        ReleaseTree.ensure();
+        ParityCases.Session session = ParityCases.Session.of(ThemeJsonParityTest.DEFAULT_THEME);
+        ObjectNode in = ThemeJsonParityTest.fontArgs(
+                ThemeJsonParityTest.DEFAULT_THEME, ThemeJsonParityTest.DEFAULT_THEME, null);
+        String wordpress = ParityCases.run(
+                        List.of(new ParityCases.ParityCase("variations", "variation_font_faces", in, session)))
+                .get("variations")
+                .value()
+                .path("css")
+                .asText();
+        assertThat(wordpress.split("@font-face\\{", -1)).hasSize(193);
+        ThemeJsonEnvironment environment =
+                ParityCases.environment(session, PhpSanitizeTitle.ascii()).withLimits(UserDataLimits.none());
+        assertThat(Functions.ours("variation_font_faces", in, environment)
+                        .path("css")
+                        .asText())
+                .isEqualTo(wordpress);
     }
 }

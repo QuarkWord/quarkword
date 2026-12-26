@@ -1,0 +1,63 @@
+{
+	"version": 3,
+	"settings": {
+		"typography": {
+			"fontFamilies": [
+				{
+					"slug": "qw-sans",
+					"name": "Qw Sans",
+					"fontFamily": "\"Qw Sans\", sans-serif",
+					"fontFace": [
+						{
+							"fontFamily": "Qw Sans",
+							"fontStyle": "normal",
+							"fontWeight": "300 700",
+							"fontDisplay": "swap",
+							"src": [
+								"file:./assets/fonts/qw-sans.woff2",
+								"file:./assets/fonts/qw-sans.ttf"
+							],
+							"unicodeRange": "U+0000-00FF"
+						},
+						{
+							"fontFamily": "Qw Sans",
+							"fontStyle": "italic",
+							"fontWeight": 400,
+							"src": "file:./assets/fonts/qw-sans-italic.woff2"
+						}
+					]
+				},
+				{
+					"slug": "qw-mono",
+					"name": "Qw Mono",
+					"fontFamily": "QwMono, monospace",
+					"fontFace": [
+						{
+							"fontFamily": "QwMono",
+							"src": [
+								"https://cdn.example/qwmono.woff2?v=2",
+								"https://cdn.example/qwmono.woff",
+								"data:font/woff2;base64,AAAA",
+								"file:./assets/fonts/qwmono.otf"
+							],
+							"fontWeight": 0,
+							"fontDisplay": "bogus",
+							"sizeAdjust": "0",
+							"fontStretch": "",
+							"fontVariationSettings": {
+								"wght": 400,
+								"wdth": 100
+							},
+							"notAProperty": "x"
+						}
+					]
+				},
+				{
+					"slug": "system",
+					"name": "System",
+					"fontFamily": "system-ui, sans-serif"
+				}
+			]
+		}
+	}
+}

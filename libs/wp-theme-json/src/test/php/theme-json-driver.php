@@ -93,6 +93,13 @@
  *   kses_filter        {content, editCss}: {value: wp_filter_global_styles_post of the slashed content, unslashed
  *                      (false where the filter answers false), editCss};
  *   safe_decl          {property, value}: WP_Theme_JSON's protected is_safe_css_declaration(property, value).
+ Font face functions (the printing ones and fonts_from_theme_json after wp_clean_theme_json_cache()):
+ *   font_faces         {fonts?}: {css: what wp_print_font_faces(fonts) prints (no fonts: the call without arguments),
+ *                      warnings: the case's notices except the resolver's};
+ *   variation_font_faces  {css: what wp_print_font_faces_from_style_variations() prints, warnings};
+ *   fonts_from_theme_json  WP_Font_Face_Resolver::get_fonts_from_theme_json();
+ *   fonts_from_variations  WP_Font_Face_Resolver::get_fonts_from_style_variations();
+ *   fonts_from_settings    {settings}: WP_Font_Face_Resolver's private parse_settings(settings).
  * The typed tree writes an array as ["a", [[key, value]...]] with keys ["i", "<int>"] or ["s", "<string>"], an int as
  * ["i", "<digits>"], a float as ["f", "<16 hex digits of its IEEE 754 bits, big-endian>"], a string as ["s", text], a
  * boolean as ["b", value] and null as ["n"].
@@ -587,6 +594,38 @@ function qwtj_fn_user_data(array $c) {
             }
         case 'safe_decl':
             return QWTJ_Theme_JSON::call('is_safe_css_declaration', array($c['property'], $c['value']));
+    }
+    return qwtj_fn_fonts($c);
+}
+
+// font faces: wp-fonts-local
+
+function qwtj_fn_fonts(array $c) {
+    switch ($c['fn']) {
+        case 'font_faces':
+        case 'variation_font_faces':
+            wp_clean_theme_json_cache();
+            ob_start();
+            try {
+                if ('variation_font_faces' === $c['fn']) {
+                    wp_print_font_faces_from_style_variations();
+                } elseif (array_key_exists('fonts', $c)) {
+                    wp_print_font_faces($c['fonts']);
+                } else {
+                    wp_print_font_faces();
+                }
+            } finally {
+                $css = ob_get_clean();
+            }
+            return array('css' => $css, 'warnings' => qwtj_caller_messages($c));
+        case 'fonts_from_theme_json':
+            wp_clean_theme_json_cache();
+            return WP_Font_Face_Resolver::get_fonts_from_theme_json();
+        case 'fonts_from_variations':
+            return WP_Font_Face_Resolver::get_fonts_from_style_variations();
+        case 'fonts_from_settings':
+            return (new ReflectionMethod(WP_Font_Face_Resolver::class, 'parse_settings'))
+                ->invoke(null, $c['settings']);
     }
     throw new InvalidArgumentException('no driver function ' . $c['fn']);
 }

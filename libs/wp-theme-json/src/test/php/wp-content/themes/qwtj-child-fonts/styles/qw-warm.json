@@ -1,0 +1,50 @@
+{
+	"version": 3,
+	"title": "QW Warm",
+	"settings": {
+		"typography": {
+			"fontFamilies": [
+				{
+					"slug": "qw-serif",
+					"name": "Qw Serif",
+					"fontFamily": "\"Qw Serif\", serif",
+					"fontFace": [
+						{
+							"fontFamily": "Qw Serif",
+							"fontStyle": "italic",
+							"fontWeight": "400",
+							"src": [
+								"file:./assets/fonts/qw-serif-italic.woff2"
+							]
+						},
+						{
+							"fontFamily": "Qw Serif",
+							"fontWeight": "400 900",
+							"src": [
+								"file:./assets/fonts/qw-serif.woff2"
+							]
+						}
+					]
+				},
+				{
+					"slug": "qw-sans",
+					"name": "Qw Sans",
+					"fontFamily": "\"Qw Sans\", sans-serif",
+					"fontFace": [
+						{
+							"fontFamily": "Qw Sans",
+							"src": [
+								"file:./assets/fonts/qw-sans.woff2"
+							]
+						}
+					]
+				}
+			]
+		}
+	},
+	"styles": {
+		"typography": {
+			"fontFamily": "var:preset|font-family|qw-serif"
+		}
+	}
+}

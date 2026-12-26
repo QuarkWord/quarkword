@@ -46,10 +46,11 @@ final class TestThemes {
             "qwtj-rootpad-str",
             "qwtj-refs",
             "qwtj-classic",
-            "qwtj-classic-json");
+            "qwtj-classic-json",
+            "qwtj-child-fonts");
 
     /** The child themes; their parent is {@code qwtj-parent}. */
-    static final Set<String> CHILDREN = Set.of("qwtj-child", "qwtj-child-nojson", "qwtj-child-v2");
+    static final Set<String> CHILDREN = Set.of("qwtj-child", "qwtj-child-nojson", "qwtj-child-v2", "qwtj-child-fonts");
 
     /** The classic themes: an {@code index.php} presence file instead of block templates. */
     static final Set<String> CLASSIC = Set.of("qwtj-classic", "qwtj-classic-json");

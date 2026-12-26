@@ -321,7 +321,7 @@ final class Functions {
     }
 
     /** {@code get_theme_file_uri} for the case's own theme: the child's file when it has it, else the parent's. */
-    private static java.util.function.UnaryOperator<String> uris(ObjectNode in) {
+    static java.util.function.UnaryOperator<String> uris(ObjectNode in) {
         String stylesheet = in.path("stylesheet").asText();
         String template = in.path("template").asText(stylesheet);
         return rest -> {
@@ -755,9 +755,66 @@ final class Functions {
                 return NODES.booleanNode(InsecureProperties.isSafeDeclaration(
                         PhpArrays.toPhpString(in.path("property")), PhpArrays.toPhpString(in.path("value"))));
             }
-            default -> throw new IllegalArgumentException("no library function for " + fn);
+            default -> {
+                return fonts(fn, in, environment);
+            }
         }
         out.put("editCss", editCss);
+        return out;
+    }
+
+    // font faces: wp-fonts-local
+
+    /**
+     * The font face functions: {@code font_faces} prints the given {@code fonts} (when not empty) or the case's theme
+     * context's fonts ({@code stylesheet}, {@code template}, {@code userContent}), {@code variation_font_faces} the
+     * theme's style variations' fonts, each as {@code {css, warnings}}; {@code fonts_from_theme_json},
+     * {@code fonts_from_variations} and {@code fonts_from_settings} give the families.
+     */
+    private static JsonNode fonts(String fn, ObjectNode in, ThemeJsonEnvironment environment) {
+        try {
+            return switch (fn) {
+                case "font_faces" -> {
+                    JsonNode given = in.path("fonts");
+                    yield faces(
+                            PhpArrays.isEmpty(given) ? fontsFromThemeJson(in, environment) : PhpArrays.values(given));
+                }
+                case "variation_font_faces" -> faces(fontsFromVariations(in, environment));
+                case "fonts_from_theme_json" -> families(fontsFromThemeJson(in, environment));
+                case "fonts_from_variations" -> families(fontsFromVariations(in, environment));
+                case "fonts_from_settings" -> families(FontFamilies.fromSettings(in.path("settings"), uris(in)));
+                default -> throw new IllegalArgumentException("no library function for " + fn);
+            };
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static List<JsonNode> fontsFromThemeJson(ObjectNode in, ThemeJsonEnvironment environment)
+            throws IOException, InterruptedException {
+        return FontFamilies.fromSettings(merged(in, environment, Origin.CUSTOM).settings(), uris(in));
+    }
+
+    private static List<JsonNode> fontsFromVariations(ObjectNode in, ThemeJsonEnvironment environment)
+            throws IOException, InterruptedException {
+        return FontFamilies.fromVariations(styleVariations(in, environment), uris(in));
+    }
+
+    private static JsonNode faces(List<JsonNode> families) {
+        FontFaces.Result faces = FontFaces.write(families);
+        ObjectNode out = NODES.objectNode();
+        out.put("css", FontFaces.element(faces));
+        ArrayNode warnings = out.putArray("warnings");
+        faces.warnings().forEach(warnings::add);
+        return out;
+    }
+
+    private static JsonNode families(List<JsonNode> families) {
+        ArrayNode out = NODES.arrayNode();
+        families.forEach(out::add);
         return out;
     }
 
