@@ -129,6 +129,8 @@ jobs:
             libs/wp-style-engine/target/surefire-reports/TEST-org.quarkword.lib.wpstyleengine.StyleEngineParityTest.xml \
             libs/wp-theme-json/target/surefire-reports/TEST-org.quarkword.lib.wpthemejson.ThemeJsonParityTest.xml \
             libs/wp-theme-json/target/surefire-reports/TEST-org.quarkword.lib.wpthemejson.StylesheetParityTest.xml \
+            extensions/global-styles/runtime/target/surefire-reports/TEST-org.quarkword.globalstyles.runtime.GlobalStylesParityTest.xml \
+            extensions/global-styles/runtime/target/surefire-reports/TEST-org.quarkword.globalstyles.runtime.BlockTypesParityTest.xml \
             libs/wp-html/target/surefire-reports/TEST-org.quarkword.lib.wphtml.HtmlTagProcessorParityTest.xml \
             libs/wp-rest-schema/target/surefire-reports/TEST-org.quarkword.lib.wprestschema.RestSchemaParityTest.xml \
             extensions/blocks-render/runtime/target/surefire-reports/TEST-org.quarkword.blocksrender.runtime.BlocksRenderParityTest.xml \
