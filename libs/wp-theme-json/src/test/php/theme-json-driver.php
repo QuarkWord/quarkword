@@ -87,6 +87,12 @@
  *   editor_styles      the styles entries of get_block_editor_settings() for the site editor whose isGlobalStyles is
  *                      true: {entries, warnings};
  *   resolve_vars       wp_get_global_styles() with the resolve-variables transform.
+ User data safety functions (editCss grants edit_css through a user_has_cap filter for the call only):
+ *   insecure           {data, origin?, editCss}: {value: WP_Theme_JSON::remove_insecure_properties(data, origin),
+ *                      editCss: current_user_can('edit_css') during the call};
+ *   kses_filter        {content, editCss}: {value: wp_filter_global_styles_post of the slashed content, unslashed
+ *                      (false where the filter answers false), editCss};
+ *   safe_decl          {property, value}: WP_Theme_JSON's protected is_safe_css_declaration(property, value).
  * The typed tree writes an array as ["a", [[key, value]...]] with keys ["i", "<int>"] or ["s", "<string>"], an int as
  * ["i", "<digits>"], a float as ["f", "<16 hex digits of its IEEE 754 bits, big-endian>"], a string as ["s", text], a
  * boolean as ["b", value] and null as ["n"].
@@ -547,6 +553,40 @@ function qwtj_fn_callers(array $c) {
         case 'resolve_vars':
             wp_clean_theme_json_cache();
             return wp_get_global_styles(array(), array('transforms' => array('resolve-variables')));
+    }
+    return qwtj_fn_user_data($c);
+}
+
+// user data safety: remove_insecure_properties, the global styles kses filter, is_safe_css_declaration
+
+/** Grants edit_css (and the unfiltered_html it maps to) to whoever is asked, while installed. */
+function qwtj_grant_edit_css(array $caps) {
+    $caps['edit_css'] = true;
+    $caps['unfiltered_html'] = true;
+    return $caps;
+}
+
+function qwtj_fn_user_data(array $c) {
+    switch ($c['fn']) {
+        case 'insecure':
+        case 'kses_filter':
+            if (!empty($c['editCss'])) {
+                add_filter('user_has_cap', 'qwtj_grant_edit_css');
+            }
+            try {
+                if ('insecure' === $c['fn']) {
+                    $value = array_key_exists('origin', $c)
+                        ? WP_Theme_JSON::remove_insecure_properties($c['data'], $c['origin'])
+                        : WP_Theme_JSON::remove_insecure_properties($c['data']);
+                } else {
+                    $value = wp_unslash(wp_filter_global_styles_post(wp_slash($c['content'])));
+                }
+                return array('value' => $value, 'editCss' => current_user_can('edit_css'));
+            } finally {
+                remove_filter('user_has_cap', 'qwtj_grant_edit_css');
+            }
+        case 'safe_decl':
+            return QWTJ_Theme_JSON::call('is_safe_css_declaration', array($c['property'], $c['value']));
     }
     throw new InvalidArgumentException('no driver function ' . $c['fn']);
 }

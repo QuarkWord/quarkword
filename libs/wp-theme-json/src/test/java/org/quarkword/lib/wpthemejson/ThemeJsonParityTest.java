@@ -43,6 +43,7 @@ class ThemeJsonParityTest {
         cases.addAll(mergeCases());
         cases.addAll(originCases());
         cases.addAll(styleCases());
+        cases.addAll(userDataCases());
 
         Map<String, ParityCases.Answer> answers = ParityCases.run(cases);
         PhpSanitizeTitle titles = PhpSanitizeTitle.fromPhp(EMPTY, units(cases));
@@ -1048,6 +1049,69 @@ class ThemeJsonParityTest {
                 cases.add(new ParityCases.ParityCase(
                         c.id() + "-sheet-" + types.replace(' ', '-'), "stylesheet", in, c.session()));
             }
+        }
+        return cases;
+    }
+
+    // user data safety: remove_insecure_properties, the global styles kses filter, is_safe_css_declaration
+
+    static final Path USER_DATA_CASES = Path.of("src/test/resources/user-data-cases.json");
+
+    /**
+     * The user data cases of {@code user-data-cases.json} and the hostile user styles: {@code insecure} on every
+     * document with and without {@code edit_css}, on the empty theme and on the default theme (whose fluid font sizes
+     * the font size presets are checked with); {@code safe_decl} on the declaration table; {@code kses_filter} on
+     * every content, the hostile user styles' too.
+     */
+    static List<ParityCases.ParityCase> userDataCases() throws java.io.IOException {
+        JsonNode all = OracleJson.MAPPER.readTree(USER_DATA_CASES.toFile());
+        ParityCases.Session defaultTheme = ParityCases.Session.of(DEFAULT_THEME);
+        List<ObjectNode> documents = new ArrayList<>();
+        int n = 0;
+        for (JsonNode c : all.path("insecure")) {
+            ObjectNode in = NODES.objectNode();
+            in.put("id", c.has("id") ? c.get("id").asText() : Integer.toString(n++));
+            in.set("data", c.path("data"));
+            if (c.has("origin")) {
+                in.set("origin", c.get("origin"));
+            }
+            documents.add(in);
+        }
+        for (boolean withVersion : new boolean[] {true, false}) {
+            for (String origin : List.of("custom", "theme")) {
+                ObjectNode in = NODES.objectNode().put("id", "hostile-" + withVersion + "-" + origin);
+                in.set("data", InsecurePropertiesTest.hostileUser(withVersion));
+                documents.add(in.put("origin", origin));
+            }
+        }
+        List<ParityCases.ParityCase> cases = new ArrayList<>();
+        for (ObjectNode document : documents) {
+            for (ParityCases.Session session : List.of(EMPTY, defaultTheme)) {
+                for (boolean editCss : new boolean[] {false, true}) {
+                    ObjectNode in = document.deepCopy();
+                    String id = "user-data-insecure-" + in.remove("id").asText() + "-" + editCss
+                            + (session == EMPTY ? "" : "-default-theme");
+                    cases.add(new ParityCases.ParityCase(id, "insecure", in.put("editCss", editCss), session));
+                }
+            }
+        }
+        n = 0;
+        for (JsonNode d : all.path("safeDeclarations")) {
+            ObjectNode in = NODES.objectNode();
+            in.set("property", d.get(0));
+            in.set("value", d.get(1));
+            cases.add(parityCase("user-data-safe-" + n++, "safe_decl", in));
+        }
+        List<String> contents = new ArrayList<>();
+        all.path("filter").forEach(c -> contents.add(c.asText()));
+        contents.add(InsecurePropertiesTest.hostileContent());
+        n = 0;
+        for (String content : contents) {
+            for (boolean editCss : new boolean[] {false, true}) {
+                ObjectNode in = NODES.objectNode().put("content", content).put("editCss", editCss);
+                cases.add(parityCase("user-data-filter-" + n + "-" + editCss, "kses_filter", in));
+            }
+            n++;
         }
         return cases;
     }

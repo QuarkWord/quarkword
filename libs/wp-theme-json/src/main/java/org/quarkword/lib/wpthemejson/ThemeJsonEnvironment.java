@@ -112,11 +112,7 @@ public final class ThemeJsonEnvironment {
         // migration returns a new object: the steps below change only that copy
         ObjectNode document = (ObjectNode) ThemeJsonSchema.migrate(data, origin);
         Sanitizer.unwrapSharedVariations(document, metadataList);
-        ObjectNode sanitized = Sanitizer.sanitize(
-                document,
-                (keys, names) -> names.isEmpty()
-                        ? schemas.computeIfAbsent(keys, k -> Sanitizer.schemas(metadataList, k, Map.of()))
-                        : Sanitizer.schemas(metadataList, keys, names));
+        ObjectNode sanitized = sanitize(document);
         Sanitizer.optInAppearanceTools(sanitized);
         Sanitizer.keyPresetsByOrigin(sanitized, origin);
         List<String> warnings = new ArrayList<>();
@@ -127,6 +123,19 @@ public final class ThemeJsonEnvironment {
     /** {@code new WP_Theme_JSON()}: an empty document of the latest schema, origin theme. */
     public ThemeJson empty() {
         return create(PhpArrays.NODES.objectNode().put("version", ThemeJsonSchema.LATEST), Origin.THEME);
+    }
+
+    /**
+     * The constructor's schema filter alone ({@code sanitize}): the document filtered against the schema of this
+     * environment's blocks, with {@code var:} values rewritten and the viewport breakpoints checked. Returns a new
+     * document.
+     */
+    ObjectNode sanitize(ObjectNode document) {
+        return Sanitizer.sanitize(
+                document,
+                (keys, names) -> names.isEmpty()
+                        ? schemas.computeIfAbsent(keys, k -> Sanitizer.schemas(metadataList, k, Map.of()))
+                        : Sanitizer.schemas(metadataList, keys, names));
     }
 
     /** The registered block types in registration order, one per name (its first position, its last data). */

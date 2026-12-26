@@ -592,4 +592,86 @@ class HostileInputTest {
                         () -> GlobalStylesheet.inlineItem(tags, new java.util.ArrayList<>())))
                 .hasSize(tags.length() - "<style></style>".length());
     }
+
+    // user data safety: the content filter, remove_insecure_properties, the user-origin guard and the caps
+
+    @Test
+    void userDataSafetyIsBounded() {
+        ThemeJsonEnvironment environment = InsecurePropertiesTest.ENVIRONMENT;
+        // about 1.7 MB of user styles: 3,000-colour palettes at the root and on three blocks, a 505-level custom tree,
+        // a megabyte of custom CSS with 50,000 nesting selectors and a deep block style variation
+        ObjectNode content = NODES.objectNode().put("version", 3).put("isGlobalStylesUserThemeJSON", true);
+        ObjectNode settings = content.putObject("settings");
+        ObjectNode blockSettings = NODES.objectNode();
+        for (String at : List.of("", "core/group", "core/button", "core/paragraph")) {
+            ObjectNode node = at.isEmpty() ? settings : blockSettings.putObject(at);
+            ArrayNode palette = node.putObject("color").putObject("palette").putArray("custom");
+            for (int i = 0; i < 3_000; i++) {
+                palette.addObject()
+                        .put("slug", "c" + i)
+                        .put("color", i % 2 == 0 ? "red;}body{x:y" : "url(javascript:alert(" + i + "))")
+                        .put("name", "C" + i);
+            }
+        }
+        settings.set("blocks", blockSettings);
+        ObjectNode deep = settings.putObject("custom");
+        for (int i = 0; i < 504; i++) {
+            deep = deep.putObject("a");
+        }
+        ObjectNode styles = content.putObject("styles");
+        styles.put("css", "& b{color:red}".repeat(50_000) + "x".repeat(300_000));
+        ObjectNode outline = styles.putObject("blocks")
+                .putObject("core/button")
+                .putObject("variations")
+                .putObject("outline");
+        for (String viewport : List.of("@mobile", "@tablet")) {
+            outline.putObject(viewport)
+                    .putObject("blocks")
+                    .putObject("core/group")
+                    .putObject("elements")
+                    .putObject("link")
+                    .putObject("color")
+                    .put("text", "red;}x{y:z");
+        }
+        String text = content.toString();
+        assertThat(text.length()).isGreaterThan(1_000_000);
+        for (boolean editCss : new boolean[] {false, true}) {
+            String stored = bounded(
+                            "1.7 MB of user styles through the content filter",
+                            text.length(),
+                            () -> GlobalStylesFilter.filter(environment, text, editCss))
+                    .orElseThrow();
+            assertThat(stored).contains("red;}body{x:y").doesNotContain("javascript");
+            ThemeJson user = bounded(
+                    "the stored user styles read",
+                    stored.length(),
+                    () -> UserContent.read(environment, stored).data());
+            ThemeJson guarded = bounded("the guard on them", stored.length(), () -> UserOriginGuard.apply(user));
+            assertThat(guarded.rawData().toString()).doesNotContain("red;}");
+            assertThat(bounded(
+                            "the caps on them",
+                            text.length(),
+                            () -> UserDataLimits.defaults().check(SheetFixtures.json(text))))
+                    .contains("the user's styles nest more than 64 arrays at settings.custom" + ".a".repeat(62));
+        }
+
+        // a tree built in code 100,000 levels deep (600,000 characters as JSON text): removed, refused by the caps,
+        // not encodable
+        int size = 600_000;
+        ObjectNode built = NODES.objectNode().put("version", 3);
+        ObjectNode node = built.putObject("settings").putObject("custom");
+        for (int i = 0; i < 100_000; i++) {
+            node = node.putObject("k");
+        }
+        assertThat(bounded(
+                                "a 100,000-level tree",
+                                size,
+                                () -> InsecureProperties.remove(environment, built, Origin.CUSTOM, true))
+                        .toString())
+                .isEqualTo("{\"version\":3}");
+        assertThat(bounded("caps on a 100,000-level tree", size, () -> new UserDataLimits(0, 64).check(built)))
+                .isPresent();
+        assertThat(bounded("encoding a 100,000-level tree", size, () -> PhpJsonWriter.encode(built)))
+                .isEmpty();
+    }
 }

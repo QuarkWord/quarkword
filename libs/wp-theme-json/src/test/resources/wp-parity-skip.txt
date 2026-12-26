@@ -6,3 +6,6 @@ construct-styles-shared-scalar-* construct D4 WordPress stops on non-array share
 construct-d4-* construct D4 WordPress stops on a spacing scale that is not an array; the scale is left as it is
 spacing-d4-* spacing D4 WordPress stops on an array unit, a string size or an array slug; read as none
 merge-d4-* merge D4 WordPress stops on odd presets, array slugs and a spacing scale that is not an array; read as absent
+user-data-insecure-d4-* insecure D4 WordPress stops on a preset item that is a string; the item is read as absent
+none none D1 the user-origin guard drops values WordPress prints; no oracle case applies it
+none none D2 the caps on user data are off in parity runs; no oracle case reaches them

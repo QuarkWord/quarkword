@@ -527,4 +527,83 @@ class StylesheetParityTest {
             }
         }
     }
+
+    // user data safety
+
+    /** The SHA-256 of the default theme's global stylesheet with the filtered hostile user styles, as recorded. */
+    static final String HOSTILE_FILTERED_SHEET_SHA256 =
+            "0ed5677c89d938aff9ca2affbba7e833357c08e909003db62e93ba1ed4a79917";
+
+    /**
+     * The hostile user styles saved through WordPress's content filter, by an author and by a user who may edit CSS:
+     * the library's stored content equals WordPress's, and the default theme's global stylesheet with that content as
+     * the user's styles equals WordPress's, the default call, each type alone and the settings. The author's stylesheet
+     * has the SHA-256 recorded when the behaviour was read with a database.
+     */
+    @Test
+    @EnabledIfSystemProperty(named = "wp.version", matches = ".+")
+    void filteredUserStylesMatchWordPress() throws Exception {
+        ReleaseTree.ensure();
+        String content = InsecurePropertiesTest.hostileContent();
+        List<ParityCases.ParityCase> filters = new ArrayList<>();
+        for (boolean editCss : new boolean[] {false, true}) {
+            ObjectNode in = NODES.objectNode().put("content", content).put("editCss", editCss);
+            filters.add(new ParityCases.ParityCase("stored-" + editCss, "kses_filter", in, ThemeJsonParityTest.EMPTY));
+        }
+        Map<String, ParityCases.Answer> stored = ParityCases.run(filters);
+        ThemeJsonEnvironment empty = ParityCases.environment(ThemeJsonParityTest.EMPTY, PhpSanitizeTitle.ascii())
+                .withLimits(UserDataLimits.none());
+        List<ParityCases.ParityCase> cases = new ArrayList<>();
+        Map<String, ObjectNode> args = new LinkedHashMap<>();
+        Map<String, ParityCases.Session> sessions = new LinkedHashMap<>();
+        for (boolean editCss : new boolean[] {false, true}) {
+            String wordpress =
+                    stored.get("stored-" + editCss).value().path("value").asText();
+            assertThat(GlobalStylesFilter.filter(empty, content, editCss))
+                    .as("stored with edit_css " + editCss)
+                    .contains(wordpress);
+            String id = "u-hostile-kses-" + editCss;
+            ParityCases.Session session =
+                    ParityCases.Session.of(ThemeJsonParityTest.DEFAULT_THEME).withUserContent(wordpress);
+            ObjectNode in = NODES.objectNode();
+            in.put("stylesheet", session.theme());
+            in.put("template", session.theme());
+            in.put("userContent", wordpress);
+            args.put(id, in);
+            sessions.put(id, session);
+            cases.add(new ParityCases.ParityCase(id + "-supports", "supports_settings", in, session));
+            cases.add(new ParityCases.ParityCase(id + "-default", "global_stylesheet", in, session));
+            for (String type : TYPES) {
+                ObjectNode typed = in.deepCopy();
+                typed.putArray("types").add(type);
+                cases.add(new ParityCases.ParityCase(id + "-" + type, "global_stylesheet", typed, session));
+            }
+            cases.add(new ParityCases.ParityCase(id + "-settings", "global_settings", in, session));
+        }
+        assertThat(ParityCases.sha256(
+                        stored.get("stored-false").value().path("value").asText()))
+                .isEqualTo(UserDataSafetyTest.HOSTILE_STORED_SHA256);
+        Map<String, ParityCases.Answer> answers = ParityCases.run(cases);
+        List<String> differences = new ArrayList<>();
+        for (Map.Entry<String, ObjectNode> e : args.entrySet()) {
+            String id = e.getKey();
+            ThemeJsonEnvironment environment = ParityCases.environment(sessions.get(id), PhpSanitizeTitle.ascii())
+                    .withLimits(UserDataLimits.none());
+            ObjectNode in = e.getValue().deepCopy();
+            in.set("supportValues", answers.get(id + "-supports").value().path("support"));
+            compare(differences, id + "-default", Functions.ours("global_stylesheet", in, environment), answers);
+            for (String type : TYPES) {
+                ObjectNode typed = in.deepCopy();
+                typed.putArray("types").add(type);
+                compare(differences, id + "-" + type, Functions.ours("global_stylesheet", typed, environment), answers);
+            }
+            compareJson(differences, id + "-settings", Functions.ours("global_settings", in, environment), answers);
+        }
+        assertThat(differences).isEmpty();
+        assertThat(ParityCases.sha256(answers.get("u-hostile-kses-false-default")
+                        .value()
+                        .path("css")
+                        .asText()))
+                .isEqualTo(HOSTILE_FILTERED_SHEET_SHA256);
+    }
 }

@@ -652,7 +652,7 @@ final class Functions {
             case "duotone_page" -> page(in, environment, true);
             case "editor_styles" -> editorStyles(in, environment);
             case "resolve_vars" -> Variables.resolveStyles(merged(in, environment, Origin.CUSTOM));
-            default -> throw new IllegalArgumentException("no library function for " + fn);
+            default -> userData(fn, in, environment);
         };
     }
 
@@ -726,6 +726,38 @@ final class Functions {
         }
         ArrayNode warnings = out.putArray("warnings");
         entries.warnings().forEach(warnings::add);
+        return out;
+    }
+
+    // user data safety: remove_insecure_properties, the global styles kses filter, is_safe_css_declaration
+
+    /**
+     * {@code insecure} and {@code kses_filter} as {@code {value, editCss}} ({@code false} for content the filter
+     * empties); {@code safe_decl} as a boolean. The property and value of {@code safe_decl} are read as PHP's string
+     * cast reads them.
+     */
+    private static JsonNode userData(String fn, ObjectNode in, ThemeJsonEnvironment environment) {
+        boolean editCss = in.path("editCss").asBoolean(false);
+        ObjectNode out = NODES.objectNode();
+        switch (fn) {
+            case "insecure" -> {
+                Origin origin = in.has("origin") ? Origin.of(in.get("origin").asText()) : Origin.THEME;
+                out.set("value", InsecureProperties.remove(environment, in.path("data"), origin, editCss));
+            }
+            case "kses_filter" ->
+                out.set(
+                        "value",
+                        GlobalStylesFilter.filter(
+                                        environment, in.path("content").textValue(), editCss)
+                                .<JsonNode>map(NODES::textNode)
+                                .orElse(NODES.booleanNode(false)));
+            case "safe_decl" -> {
+                return NODES.booleanNode(InsecureProperties.isSafeDeclaration(
+                        PhpArrays.toPhpString(in.path("property")), PhpArrays.toPhpString(in.path("value"))));
+            }
+            default -> throw new IllegalArgumentException("no library function for " + fn);
+        }
+        out.put("editCss", editCss);
         return out;
     }
 
