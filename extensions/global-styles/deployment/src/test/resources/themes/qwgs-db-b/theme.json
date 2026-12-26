@@ -1,0 +1,14 @@
+{
+	"version": 3,
+	"settings": {
+		"color": {
+			"palette": [
+				{
+					"slug": "qwdb-slate",
+					"color": "#3b4252",
+					"name": "QWDB Slate"
+				}
+			]
+		}
+	}
+}

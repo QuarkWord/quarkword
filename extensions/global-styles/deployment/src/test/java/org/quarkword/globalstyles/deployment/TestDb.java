@@ -18,4 +18,14 @@ public final class TestDb {
         }
         return kind;
     }
+
+    /** The placeholder for a JSON text parameter of plain JDBC: PostgreSQL needs a cast into its json type. */
+    public static String json() {
+        return kind().equals("postgresql") ? "cast(? as json)" : "?";
+    }
+
+    /** The current time as each database writes it into a timestamp column (UTC on MySQL). */
+    public static String now() {
+        return kind().equals("postgresql") ? "now()" : "utc_timestamp(6)";
+    }
 }

@@ -1,0 +1,19 @@
+{
+	"version": 3,
+	"settings": {
+		"color": {
+			"palette": [
+				{
+					"slug": "qwdb-sand",
+					"color": "#e9dcc3",
+					"name": "QWDB Sand"
+				},
+				{
+					"slug": "qwdb-moss",
+					"color": "#4a5d23",
+					"name": "QWDB Moss"
+				}
+			]
+		}
+	}
+}

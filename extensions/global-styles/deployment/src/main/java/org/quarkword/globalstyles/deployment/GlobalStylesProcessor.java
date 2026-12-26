@@ -10,6 +10,9 @@ import org.quarkword.globalstyles.ThemeSourceFiles;
 import org.quarkword.globalstyles.runtime.CoreThemeJson;
 import org.quarkword.globalstyles.runtime.DefaultThemeSourceFiles;
 import org.quarkword.globalstyles.runtime.GlobalStylesConfig;
+import org.quarkword.globalstyles.runtime.SeededPostReplacement;
+import org.quarkword.globalstyles.runtime.UserPostSeed;
+import org.quarkword.globalstyles.runtime.UserStylesPosts;
 
 class GlobalStylesProcessor {
 
@@ -29,7 +32,12 @@ class GlobalStylesProcessor {
     @BuildStep
     UnremovableBeanBuildItem unremovable() {
         return UnremovableBeanBuildItem.beanTypes(
-                ThemeSourceFiles.class, DefaultThemeSourceFiles.class, CoreThemeJson.class);
+                ThemeSourceFiles.class,
+                DefaultThemeSourceFiles.class,
+                CoreThemeJson.class,
+                UserStylesPosts.class,
+                UserPostSeed.class,
+                SeededPostReplacement.class);
     }
 
     /** The core theme.json, read at run time: a native image holds it when the core data is on the class path. */

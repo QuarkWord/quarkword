@@ -1,6 +1,7 @@
 package org.quarkword.globalstyles.deployment;
 
 import io.quarkus.test.QuarkusExtensionTest;
+import java.util.List;
 
 /**
  * Test applications with the global styles module (and so the posts, taxonomy, blocks and blocks-render modules) on
@@ -9,11 +10,49 @@ import io.quarkus.test.QuarkusExtensionTest;
  */
 public final class GlobalStylesApp {
 
+    /** The files of the test themes {@link FolderThemeSourceFiles} reads, below {@code themes/}. */
+    static final List<String> THEME_FILES = List.of(
+            "qwgs-db-a/style.css",
+            "qwgs-db-a/theme.json",
+            "qwgs-db-a/templates/index.html",
+            "qwgs-db-b/style.css",
+            "qwgs-db-b/quarkword-theme.json",
+            "qwgs-db-b/theme.json",
+            "qwgs-db-b/templates/index.html",
+            "qwgs-db-classic/style.css",
+            "qwgs-db-classic/qute/index.html",
+            "qwgs-db-kid/style.css");
+
     private GlobalStylesApp() {}
 
     public static QuarkusExtensionTest with(Class<?>... classes) {
+        return app(false, classes);
+    }
+
+    /**
+     * As {@link #with}, with the test themes ({@link FolderThemeSourceFiles}) and the JDBC, identity and race helpers.
+     */
+    public static QuarkusExtensionTest withThemes(Class<?>... classes) {
+        return app(true, classes);
+    }
+
+    private static QuarkusExtensionTest app(boolean themes, Class<?>... classes) {
         return new QuarkusExtensionTest()
-                .withApplicationRoot(jar -> jar.addClasses(classes).addClasses(TestDb.class, GlobalStylesApp.class))
+                .withApplicationRoot(jar -> {
+                    jar.addClasses(classes).addClasses(TestDb.class, GlobalStylesApp.class);
+                    if (themes) {
+                        jar.addClasses(
+                                FolderThemeSourceFiles.class,
+                                TestData.class,
+                                Jdbc.class,
+                                Identities.class,
+                                Races.class,
+                                Eventually.class);
+                        for (String file : THEME_FILES) {
+                            jar.addAsResource("themes/" + file);
+                        }
+                    }
+                })
                 .overrideConfigKey("quarkus.datasource.\"quarkword\".db-kind", TestDb.kind())
                 .overrideConfigKey("quarkus.datasource.devservices.enabled", "false")
                 .overrideConfigKey("quarkus.keycloak.devservices.enabled", "false")
