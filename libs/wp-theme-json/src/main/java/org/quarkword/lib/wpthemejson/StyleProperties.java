@@ -153,10 +153,10 @@ final class StyleProperties {
                     value = PhpArrays.NODES.textNode("cover");
                 }
                 if ("background-position".equals(name)) {
+                    // an empty position ("0" included) is centred for a contained image and dropped otherwise
                     JsonNode size = PhpArrays.getPath(styles, "background", "backgroundSize");
-                    if (size.isTextual() && "contain".equals(size.textValue())) {
-                        value = PhpArrays.NODES.textNode("50% 50%");
-                    }
+                    boolean contain = size.isTextual() && "contain".equals(size.textValue());
+                    value = PhpArrays.NODES.textNode(contain ? "50% 50%" : "");
                 }
             }
             if ((PhpArrays.isEmpty(value) && !SpacingSizes.isNumeric(value)) || PhpArrays.isArray(value)) {

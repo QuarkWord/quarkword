@@ -179,6 +179,36 @@ class BlockMetadataTest {
     }
 
     @Test
+    void ha29ScalarRootAndDuotoneSelectorsReadAsTheirText() throws Exception {
+        assertThat(metadata("{\"name\": \"qwtj/n\", \"selectors\": {\"root\": 5}}")
+                        .selector())
+                .isEqualTo("5");
+        assertThat(metadata("{\"name\": \"qwtj/n\", \"selectors\": {\"root\": 1.5}}")
+                        .selector())
+                .isEqualTo("1.5");
+        assertThat(metadata("{\"name\": \"qwtj/n\", \"selectors\": {\"root\": true}}")
+                        .selector())
+                .isEqualTo("1");
+        assertThat(metadata("{\"name\": \"qwtj/n\", \"selectors\": {\"root\": false}}")
+                        .selector())
+                .isEmpty();
+        assertThat(metadata("{\"name\": \"qwtj/n\", \"selectors\": {\"root\": null}}")
+                        .selector())
+                .isEqualTo(".wp-block-qwtj-n");
+        // WordPress stops on a list: read as absent
+        assertThat(metadata("{\"name\": \"qwtj/n\", \"selectors\": {\"root\": [\".a\"]}}")
+                        .selector())
+                .isEqualTo(".wp-block-qwtj-n");
+        String duotone = "{\"name\": \"qwtj/d\", \"selectors\": {\"root\": \".q\"}, \"supports\": {\"color\":"
+                + " {\"__experimentalDuotone\": %s}}}";
+        assertThat(metadata(duotone.formatted("5")).duotone()).isEqualTo(".q 5");
+        assertThat(metadata(duotone.formatted("true")).duotone()).isEqualTo(".q 1");
+        assertThat(metadata(duotone.formatted("false")).duotone()).isNull();
+        assertThat(metadata(duotone.formatted("0")).duotone()).isNull();
+        assertThat(metadata(duotone.formatted("[\"img\"]")).duotone()).isNull();
+    }
+
+    @Test
     void variationSelectorsFromBlockJsonThenTheRegistry() throws Exception {
         BlockTypeData type = new BlockTypeData("qwtj/plain", null, null, List.of("one", "two"));
         BlockMetadata m = ThemeJsonEnvironment.of(List.of(type), PhpSanitizeTitle.ascii())

@@ -185,6 +185,27 @@ class RulesetsTest {
                         "body",
                         true)))
                 .containsExactly("background-image: url('a.png')", "background-size: contain");
+        // an empty position ("0" too) of an uploaded image is dropped unless the image is contained
+        assertThat(texts(compute(
+                        "{\"background\":{\"backgroundImage\":{\"url\":\"a.png\",\"id\":5},"
+                                + "\"backgroundPosition\":\"0\"}}",
+                        "{}",
+                        ".x",
+                        true)))
+                .containsExactly("background-image: url('a.png')", "background-size: cover");
+        assertThat(texts(compute(
+                        "{\"background\":{\"backgroundImage\":{\"url\":\"a.png\",\"id\":5},"
+                                + "\"backgroundPosition\":\"0\"}}",
+                        "{}",
+                        "body",
+                        true)))
+                .containsExactly("background-image: url('a.png')", "background-position: 0");
+        assertThat(texts(compute(
+                        "{\"background\":{\"backgroundImage\":{\"url\":\"a.png\"},\"backgroundPosition\":\"0\"}}",
+                        "{}",
+                        ".x",
+                        true)))
+                .containsExactly("background-image: url('a.png')", "background-position: 0");
     }
 
     /** An environment registering the block the own theme styles, without any of WordPress's block data. */

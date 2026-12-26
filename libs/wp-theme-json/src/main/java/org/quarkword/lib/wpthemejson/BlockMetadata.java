@@ -128,9 +128,10 @@ public record BlockMetadata(
         if (hasSelectors && declaredDuotone.isTextual() && !PhpArrays.isEmpty(declaredDuotone)) {
             duotone = declaredDuotone.textValue();
         } else {
+            // a number or true is the selector's text, as PHP's string functions read it
             JsonNode old = PhpArrays.get(PhpArrays.get(supports, "color"), "__experimentalDuotone");
-            if (old.isTextual() && !PhpArrays.isEmpty(old)) {
-                duotone = Selectors.scope(root, old.textValue());
+            if (old.isValueNode() && !PhpArrays.isEmpty(old)) {
+                duotone = Selectors.scope(root, PhpArrays.toPhpString(old));
             }
         }
 
@@ -154,13 +155,14 @@ public record BlockMetadata(
     }
 
     /**
-     * {@code wp_get_block_css_selector}: {@code selectors.root}, else a string {@code supports.__experimentalSelector},
-     * else {@code .wp-block-} and the name with {@code core/} removed and {@code /} as {@code -}.
+     * {@code wp_get_block_css_selector}: {@code selectors.root} (a number or boolean as its text), else a string
+     * {@code supports.__experimentalSelector}, else {@code .wp-block-} and the name with {@code core/} removed and
+     * {@code /} as {@code -}.
      */
     private static String rootSelector(String name, JsonNode declared, JsonNode supports, boolean hasSelectors) {
         JsonNode root = PhpArrays.get(declared, "root");
-        if (hasSelectors && root.isTextual()) {
-            return root.textValue();
+        if (hasSelectors && root.isValueNode() && !root.isNull()) {
+            return PhpArrays.toPhpString(root);
         }
         JsonNode old = PhpArrays.get(supports, "__experimentalSelector");
         if (old.isTextual()) {

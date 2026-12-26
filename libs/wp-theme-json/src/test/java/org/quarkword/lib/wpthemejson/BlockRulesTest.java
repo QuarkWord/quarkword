@@ -5,7 +5,12 @@ import static org.quarkword.lib.wpthemejson.SheetFixtures.blockStyles;
 import static org.quarkword.lib.wpthemejson.SheetFixtures.document;
 import static org.quarkword.lib.wpthemejson.SheetFixtures.styles;
 
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /** The rules of the root, element and block nodes. */
@@ -64,6 +69,31 @@ class BlockRulesTest {
                 .isEqualTo(":root :where(.s){margin-top: 1px;}:root :where(.s .c){color: red;}"
                         + ":root :where(.s .fs){font-size: 12px;}:root :where(.s .t){line-height: 2;}"
                         + ":root :where(.s-css){a:b}");
+    }
+
+    @Test
+    void ha53ScalarFeatureSelectorsAreArrayKeys() {
+        Map<String, String> keys = new LinkedHashMap<>();
+        keys.put("5", "5");
+        keys.put("1.5", "1");
+        keys.put("true", "1");
+        keys.put("false", "0");
+        keys.put("1e20", "7766279631452241920");
+        keys.put("-1e20", "-7766279631452241920");
+        keys.forEach((selector, key) -> {
+            ObjectNode data = (ObjectNode) SanitizerTest.json("{\"typography\":{\"fontSize\":\"2px\"}}");
+            Map<String, List<Rulesets.Declaration>> rules = BlockRules.featureDeclarations(
+                    SanitizerTest.json(
+                            "{\"root\":\".q\",\"typography\":{\"root\":\".t\",\"fontSize\":" + selector + "}}"),
+                    data,
+                    "qwtj/q",
+                    JsonNodeFactory.instance.objectNode(),
+                    JsonNodeFactory.instance.objectNode(),
+                    new ArrayList<>());
+            assertThat(rules.keySet()).as(selector).containsExactly(key, ".t");
+            assertThat(Rulesets.toRuleset(":root :where(" + key + ")", rules.get(key)))
+                    .isEqualTo(":root :where(" + key + "){font-size: 2px;}");
+        });
     }
 
     @Test

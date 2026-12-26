@@ -492,10 +492,24 @@ final class BlockRules {
         out.computeIfAbsent(key, k -> new ArrayList<>()).addAll(declarations);
     }
 
-    /** A selector as a PHP array key: text and numbers as text; {@code null} for an array (PHP stops there). */
+    /**
+     * A selector as a PHP array key: text as it is, an integer as its digits, a float cut to its integer part (beyond
+     * 64 bits wrapped modulo 2^64 as a signed value, not finite as {@code 0}), a boolean as {@code 1} or {@code 0};
+     * {@code null} for an array (PHP stops there).
+     */
     private static String selectorKey(JsonNode selector) {
         if (PhpArrays.isArray(selector)) {
             return null;
+        }
+        if (selector.isBoolean()) {
+            return selector.booleanValue() ? "1" : "0";
+        }
+        if (selector.isNumber() && !(selector.isIntegralNumber() && selector.canConvertToLong())) {
+            double value = selector.doubleValue();
+            if (!Double.isFinite(value)) {
+                return "0";
+            }
+            return PhpText.number(new java.math.BigDecimal(value).toBigInteger().longValue());
         }
         return PhpArrays.toPhpString(selector);
     }
