@@ -195,15 +195,16 @@ that page does not see.
 
 `ThemeTermPosts` reads the posts a theme owns through its `wp_theme` term, on the current site, whoever asks: no
 capability is checked and only ids, slugs, names and dates come back, as WordPress's template loader reads them.
-`newestPublished` gives the newest published post of a type (the global styles of a theme). `templates(type, themes,
-slugs, limit)` is the database half of WordPress's `get_block_templates` for a list of slugs: the published posts of
-the type under one of the theme names (the stylesheet and the slug it declares itself compatible with, in one query),
-whose stored slug is one of the asked slugs once each is sanitized as a `post_name__in` query sanitizes it (`HEADER`
-asks for `header`, `page-日本` for `page-%e6%97%a5%e6%9c%ac`). The newest come first, the lower id first among equal
-dates, and at most `limit` rows come back. The caller passes the limit: WordPress uses the number of distinct asked
-slugs, counted before sanitising (`HEADER` and `header` count 2), so three newer `single` rows hide an older
-`single-post-hello-world`. `templates(type, themes)` lists every published post of the type under the
-names, with no limit. Drafts, private, pending, scheduled and trashed rows never count, whoever asks.
+`newestPublished` gives the newest published post of a type (the global styles of a theme), the lower id among equal
+dates, as WordPress's query answers on MariaDB. `templates(type, themes, slugs, limit)` is the database half of
+WordPress's `get_block_templates` for a list of slugs: the published posts of the type under one of the theme names
+(the stylesheet and the slug it declares itself compatible with, in one query), whose stored slug is one of the
+asked slugs once each is sanitized as a `post_name__in` query sanitizes it (`HEADER` asks for `header`, `page-日本`
+for `page-%e6%97%a5%e6%9c%ac`). The newest come first, the lower id first among equal dates, and at most `limit`
+rows come back. The caller passes the limit: WordPress uses the number of distinct asked slugs, counted before
+sanitising (`HEADER` and `header` count 2), so three newer `single` rows hide an older `single-post-hello-world`.
+`templates(type, themes)` lists every published post of the type under the names, with no limit. Drafts, private,
+pending, scheduled and trashed rows never count, whoever asks.
 
 Theme names and stored slugs are compared exactly on both databases: the database narrows the rows and each name and
 slug is compared again in Java, so MySQL's binary collation, which ignores trailing spaces, never widens a match, and

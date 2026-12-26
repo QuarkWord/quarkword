@@ -89,7 +89,7 @@ public class JpaThemeTermPosts implements ThemeTermPosts {
                         "select p.id from PostEntity p, TermAssignmentEntity a where p.siteId = :site"
                                 + " and a.siteId = :site and a.postId = p.id and a.termId in :terms"
                                 + " and p.type = :type and p.status = 'publish'"
-                                + " order by coalesce(p.publishedAt, p.modifiedAt) desc, p.id desc",
+                                + " order by coalesce(p.publishedAt, p.modifiedAt) desc, p.id asc",
                         Long.class)
                 .setParameter("site", TenantIds.param(siteId))
                 .setParameter("terms", named)

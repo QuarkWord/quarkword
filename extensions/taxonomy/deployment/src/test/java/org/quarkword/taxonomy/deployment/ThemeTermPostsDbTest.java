@@ -54,11 +54,21 @@ class ThemeTermPostsDbTest {
         assertThat(newest(site, Identities.system(), "wp_template_part", "qwa-block"))
                 .isEmpty();
         assertThat(january).isNotEqualTo(march);
-        // the same date: the highest id
+    }
+
+    @Test
+    void hc15EqualDatesTakeTheLowerId() throws Exception {
+        SiteId site = TestData.site(dataSource);
+        TermId block = TestData.term(dataSource, site, "wp_theme", "qwa-block", "qwa-block", null);
+        post(site, STYLES, "publish", "2026-03-01T10:00:00Z", block);
         PostId tieOne = post(site, STYLES, "publish", "2026-04-01T10:00:00Z", block);
         PostId tieTwo = post(site, STYLES, "publish", "2026-04-01T10:00:00Z", block);
         assertThat(tieTwo.value()).isGreaterThan(tieOne.value());
-        assertThat(newest(site, Identities.system(), STYLES, "qwa-block")).contains(tieTwo);
+        // the same date: the lower id, as WordPress's query answered on MariaDB
+        assertThat(newest(site, Identities.system(), STYLES, "qwa-block")).contains(tieOne);
+        // a later date still wins over both
+        PostId later = post(site, STYLES, "publish", "2026-04-01T10:00:01Z", block);
+        assertThat(newest(site, Identities.system(), STYLES, "qwa-block")).contains(later);
     }
 
     @Test
