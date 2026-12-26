@@ -1,0 +1,12 @@
+---
+name: "QuarkWord Global Styles"
+description: "The theme.json data of each site's active theme, merged as WordPress merges it"
+metadata:
+  keywords:
+    - "quarkword"
+    - "cms"
+    - "theme"
+    - "global-styles"
+  categories:
+    - "web"
+  status: "experimental"

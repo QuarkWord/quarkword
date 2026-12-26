@@ -317,6 +317,16 @@
       </dependency>
       <dependency>
         <groupId>org.quarkword</groupId>
+        <artifactId>quarkword-global-styles</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.quarkword</groupId>
+        <artifactId>quarkword-global-styles-deployment</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.quarkword</groupId>
         <artifactId>quarkword-theme-qute</artifactId>
         <version>${project.version}</version>
       </dependency>

@@ -41,6 +41,7 @@
     <module>import-wxr</module>
     <module>rest-wp-v2</module>
     <module>front</module>
+    <module>global-styles</module>
     <module>theme-qute</module>
     <module>keycloak-provisioner</module>
     <module>dev-ui</module>
