@@ -28,6 +28,9 @@
  *   sanitize_title     {text};
  *   php_string         {value}: {"string": (string) value, "json": json_encode(value)};
  *   php_round          {value, places}: round(value, places) as a typed value;
+ *   json_encode        {value | typed, flags}: {json: json_encode(value, flags) (false where it fails), error:
+ *                      json_last_error_msg()}; flags lists UNESCAPED_SLASHES, HEX_TAG and HEX_AMP; typed gives the
+ *                      value in the typed tree form below, for the floats JSON cannot write (NaN, an infinity);
  *   decode             {text}: json_decode(text, true) as a typed tree and json_last_error_msg();
  *   stylesheet-global  wp_get_global_stylesheet(): {sha256, bytes, seconds, css}.
  * Construction functions:
@@ -201,6 +204,28 @@ function qwtj_typed($v) {
     return array('n');
 }
 
+/** The value of a typed tree (the inverse of qwtj_typed). */
+function qwtj_untyped(array $t) {
+    switch ($t[0]) {
+        case 'a':
+            $out = array();
+            foreach ($t[1] as $entry) {
+                $key = 'i' === $entry[0][0] ? (int) $entry[0][1] : $entry[0][1];
+                $out[$key] = qwtj_untyped($entry[1]);
+            }
+            return $out;
+        case 'i':
+            return (int) $t[1];
+        case 'f':
+            return unpack('E', hex2bin($t[1]))[1];
+        case 's':
+            return $t[1];
+        case 'b':
+            return (bool) $t[1];
+    }
+    return null;
+}
+
 function qwtj_blocks() {
     WP_Theme_JSON_Resolver::get_merged_data();
     $types = array();
@@ -248,6 +273,13 @@ function qwtj_fn(array $c) {
             return array('string' => (string) $c['value'], 'json' => json_encode($c['value']));
         case 'php_round':
             return qwtj_typed(round($c['value'], $c['places']));
+        case 'json_encode':
+            $flags = 0;
+            foreach ($c['flags'] as $flag) {
+                $flags |= constant('JSON_' . $flag);
+            }
+            $text = json_encode(array_key_exists('typed', $c) ? qwtj_untyped($c['typed']) : $c['value'], $flags);
+            return array('json' => $text, 'error' => json_last_error_msg());
         case 'decode':
             $v = json_decode($c['text'], true);
             $ok = JSON_ERROR_NONE === json_last_error();

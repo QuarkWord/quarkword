@@ -68,7 +68,7 @@ class InsecurePropertiesTest {
         content.put("version", 3);
         content.put("isGlobalStylesUserThemeJSON", true);
         content.setAll((ObjectNode) SheetFixtures.json(HOSTILE_USER));
-        return PhpJsonWriter.encode(content).orElseThrow();
+        return PhpJsonWriter.encode(content, GlobalStylesFilter.FLAGS).orElseThrow();
     }
 
     private static String removed(String data, boolean canEditCss) {

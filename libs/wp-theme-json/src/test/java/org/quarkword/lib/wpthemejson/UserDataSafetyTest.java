@@ -153,19 +153,22 @@ class UserDataSafetyTest {
     @Test
     void phpJsonWriterEncodesAsJsonEncode() {
         assertThat(filter(ENCODING_INPUT, false)).contains(ENCODING_OUTPUT);
-        assertThat(PhpJsonWriter.encode(SheetFixtures.json(
-                        "{\"a\":{},\"b\":[],\"c\":{\"0\":1,\"1\":2}," + "\"d\":{\"1\":1},\"e\":null,\"f\":false}")))
+        assertThat(PhpJsonWriter.encode(
+                        SheetFixtures.json("{\"a\":{},\"b\":[],\"c\":{\"0\":1,\"1\":2},"
+                                + "\"d\":{\"1\":1},\"e\":null,\"f\":false}"),
+                        GlobalStylesFilter.FLAGS))
                 .contains("{\"a\":[],\"b\":[],\"c\":[1,2],\"d\":{\"1\":1},\"e\":null,\"f\":false}");
     }
 
     @Test
     void phpJsonWriterFailsWhereJsonEncodeFails() {
-        assertThat(PhpJsonWriter.encode(NODES.numberNode(Double.POSITIVE_INFINITY)))
+        assertThat(PhpJsonWriter.encode(NODES.numberNode(Double.POSITIVE_INFINITY), GlobalStylesFilter.FLAGS))
                 .isEmpty();
-        assertThat(PhpJsonWriter.encode(NODES.objectNode().put("a", Double.NaN)))
+        assertThat(PhpJsonWriter.encode(NODES.objectNode().put("a", Double.NaN), GlobalStylesFilter.FLAGS))
                 .isEmpty();
-        assertThat(PhpJsonWriter.encode(nested(512))).contains("[".repeat(512) + "]".repeat(512));
-        assertThat(PhpJsonWriter.encode(nested(513))).isEmpty();
+        assertThat(PhpJsonWriter.encode(nested(512), GlobalStylesFilter.FLAGS))
+                .contains("[".repeat(512) + "]".repeat(512));
+        assertThat(PhpJsonWriter.encode(nested(513), GlobalStylesFilter.FLAGS)).isEmpty();
     }
 
     private static JsonNode nested(int depth) {

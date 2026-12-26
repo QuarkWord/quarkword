@@ -183,6 +183,7 @@ called as WordPress calls its own and may throw.
 | `PhpArrays.decode(text)` | `json_decode($text, true)` and `json_last_error_msg()` |
 | `PhpArrays.isList`, `hasIndexZero`, `isEmpty`, `isSet`, `toPhpString` | `array_is_list`, `isset($v[0]) \|\| empty($v)`, `empty`, `isset`, `(string)` |
 | `PhpArrays.canonical(value)` | none: the shape `json_encode` gives, for comparisons |
+| `PhpJson.encode(value, flags)`, `Flag` | `json_encode($value, $flags)` as WordPress calls it, with any of `JSON_UNESCAPED_SLASHES`, `JSON_HEX_TAG` and `JSON_HEX_AMP` (`false` as empty) |
 | `ThemeJsonOrigins.core(environment, coreThemeJson)` | `WP_Theme_JSON_Resolver::get_core_data()` |
 | `ThemeJsonOrigins.blocks(environment)` | `WP_Theme_JSON_Resolver::get_block_data()` |
 | `ThemeJsonOrigins.theme(environment, sources)`, `ThemeSources` | `WP_Theme_JSON_Resolver::get_theme_data()` and what it reads |

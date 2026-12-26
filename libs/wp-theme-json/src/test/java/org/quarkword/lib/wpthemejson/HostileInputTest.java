@@ -671,7 +671,10 @@ class HostileInputTest {
                 .isEqualTo("{\"version\":3}");
         assertThat(bounded("caps on a 100,000-level tree", size, () -> new UserDataLimits(0, 64).check(built)))
                 .isPresent();
-        assertThat(bounded("encoding a 100,000-level tree", size, () -> PhpJsonWriter.encode(built)))
+        assertThat(bounded(
+                        "encoding a 100,000-level tree",
+                        size,
+                        () -> PhpJsonWriter.encode(built, GlobalStylesFilter.FLAGS)))
                 .isEmpty();
     }
 

@@ -4,16 +4,18 @@ import com.fasterxml.jackson.databind.JsonNode;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /**
- * PHP's {@code json_encode($value, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP)} as {@code wp_json_encode}
- * gives it: a PHP list as a JSON list and every other array as an object (an empty array is {@code []}); {@code "}
- * and backslash escaped, {@code /} as it is, {@code \b \f \n \r \t} and the other control characters escaped,
- * {@code <}, {@code >} and {@code &} as the six-character escapes of their code points with upper-case hex digits
- * ({@code 003C}, {@code 003E}, {@code 0026}), every character outside ASCII as such an escape with lower-case hex
- * digits (a pair for a character outside the basic plane);
- * integers in decimal and floats as the shortest text that reads back as the same float. PHP fails, and so does this
- * writer, on an infinite or NaN number and on more than 512 nested arrays.
+ * PHP's {@code json_encode($value, $flags)} for a value as {@code json_decode($text, true)} gives it: a PHP list as a
+ * JSON list and every other array as an object (an empty array is {@code []}); {@code "} and backslash escaped,
+ * {@code \b \f \n \r \t} and the other control characters escaped, every character outside ASCII as the six-character
+ * escape of its code point with lower-case hex digits (a pair for a character outside the basic plane); {@code /} as
+ * {@code \/} unless {@code JSON_UNESCAPED_SLASHES}; {@code <} and {@code >} as they are unless {@code JSON_HEX_TAG}
+ * and {@code &} unless {@code JSON_HEX_AMP}, which write them as the escapes of their code points with upper-case hex
+ * digits ({@code 003C}, {@code 003E}, {@code 0026}); integers in decimal (an integer beyond 64 bits as the float PHP
+ * reads it as) and floats as the shortest text that reads back as the same float. PHP fails, and so does this writer,
+ * on an infinite or NaN number and on more than 512 nested arrays.
  */
 final class PhpJsonWriter {
 
@@ -24,70 +26,102 @@ final class PhpJsonWriter {
 
     private PhpJsonWriter() {}
 
-    /** The JSON text, or empty where PHP's {@code json_encode} returns {@code false}. */
-    static Optional<String> encode(JsonNode value) {
+    /**
+     * The JSON text, or empty where PHP's {@code json_encode} returns {@code false}.
+     *
+     * @throws IllegalArgumentException for a node that is not a JSON value (a POJO or binary node)
+     */
+    static Optional<String> encode(JsonNode value, Set<PhpJson.Flag> flags) {
+        Flags f = new Flags(
+                flags.contains(PhpJson.Flag.UNESCAPED_SLASHES),
+                flags.contains(PhpJson.Flag.HEX_TAG),
+                flags.contains(PhpJson.Flag.HEX_AMP));
         StringBuilder out = new StringBuilder();
-        return write(value, out, 0) ? Optional.of(out.toString()) : Optional.empty();
+        return write(value, out, 0, f) ? Optional.of(out.toString()) : Optional.empty();
     }
 
-    private static boolean write(JsonNode v, StringBuilder out, int depth) {
-        if (PhpArrays.isArray(v)) {
-            if (depth >= MAX_DEPTH) {
-                return false;
-            }
-            boolean list = PhpArrays.isList(v);
-            out.append(list ? '[' : '{');
-            boolean first = true;
-            for (Iterator<Map.Entry<String, JsonNode>> it =
-                            PhpArrays.asObject(v).fields();
-                    it.hasNext(); ) {
-                Map.Entry<String, JsonNode> e = it.next();
-                if (!first) {
-                    out.append(',');
-                }
-                first = false;
-                if (!list) {
-                    string(e.getKey(), out);
-                    out.append(':');
-                }
-                if (!write(e.getValue(), out, depth + 1)) {
+    private record Flags(boolean unescapedSlashes, boolean hexTag, boolean hexAmp) {}
+
+    private static boolean write(JsonNode v, StringBuilder out, int depth, Flags flags) {
+        switch (v.getNodeType()) {
+            case ARRAY -> {
+                if (depth >= MAX_DEPTH) {
                     return false;
                 }
+                out.append('[');
+                for (int i = 0; i < v.size(); i++) {
+                    if (i > 0) {
+                        out.append(',');
+                    }
+                    if (!write(v.get(i), out, depth + 1, flags)) {
+                        return false;
+                    }
+                }
+                out.append(']');
             }
-            out.append(list ? ']' : '}');
-        } else if (v.isTextual()) {
-            string(v.textValue(), out);
-        } else if (v.isIntegralNumber() && v.canConvertToLong()) {
-            out.append(v.longValue());
-        } else if (v.isNumber()) {
-            double d = v.doubleValue();
-            if (!Double.isFinite(d)) {
-                return false;
+            case OBJECT -> {
+                if (depth >= MAX_DEPTH) {
+                    return false;
+                }
+                return writeObject(v, out, depth, flags);
             }
-            out.append(PhpText.json(d));
-        } else if (v.isBoolean()) {
-            out.append(v.booleanValue());
-        } else {
-            out.append("null");
+            case STRING -> string(v.textValue(), out, flags);
+            case NUMBER -> {
+                if (v.isIntegralNumber() && v.canConvertToLong()) {
+                    out.append(v.longValue());
+                } else {
+                    double d = v.doubleValue();
+                    if (!Double.isFinite(d)) {
+                        return false;
+                    }
+                    out.append(PhpText.json(d));
+                }
+            }
+            case BOOLEAN -> out.append(v.booleanValue());
+            case NULL, MISSING -> out.append("null");
+            default -> throw new IllegalArgumentException("not a JSON value: " + v.getNodeType());
         }
         return true;
     }
 
-    private static void string(String s, StringBuilder out) {
+    private static boolean writeObject(JsonNode v, StringBuilder out, int depth, Flags flags) {
+        boolean list = PhpArrays.isList(v);
+        out.append(list ? '[' : '{');
+        boolean first = true;
+        for (Iterator<Map.Entry<String, JsonNode>> it = v.fields(); it.hasNext(); ) {
+            Map.Entry<String, JsonNode> e = it.next();
+            if (!first) {
+                out.append(',');
+            }
+            first = false;
+            if (!list) {
+                string(e.getKey(), out, flags);
+                out.append(':');
+            }
+            if (!write(e.getValue(), out, depth + 1, flags)) {
+                return false;
+            }
+        }
+        out.append(list ? ']' : '}');
+        return true;
+    }
+
+    private static void string(String s, StringBuilder out, Flags flags) {
         out.append('"');
         for (int i = 0; i < s.length(); i++) {
             char c = s.charAt(i);
             switch (c) {
                 case '"' -> out.append("\\\"");
                 case '\\' -> out.append("\\\\");
+                case '/' -> out.append(flags.unescapedSlashes() ? "/" : "\\/");
                 case '\b' -> out.append("\\b");
                 case '\f' -> out.append("\\f");
                 case '\n' -> out.append("\\n");
                 case '\r' -> out.append("\\r");
                 case '\t' -> out.append("\\t");
-                case '<' -> out.append("\\u003C");
-                case '>' -> out.append("\\u003E");
-                case '&' -> out.append("\\u0026");
+                case '<' -> out.append(flags.hexTag() ? "\\u003C" : "<");
+                case '>' -> out.append(flags.hexTag() ? "\\u003E" : ">");
+                case '&' -> out.append(flags.hexAmp() ? "\\u0026" : "&");
                 default -> {
                     if (c < 0x20 || c > 0x7f) {
                         out.append("\\u")

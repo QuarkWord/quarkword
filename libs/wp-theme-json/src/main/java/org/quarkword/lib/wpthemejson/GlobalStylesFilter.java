@@ -2,8 +2,10 @@ package org.quarkword.lib.wpthemejson;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.util.EnumSet;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * WordPress's content filter for global styles ({@code wp_filter_global_styles_post}), which WordPress runs on every
@@ -11,6 +13,10 @@ import java.util.Optional;
  * is stored (WordPress's slashing and unslashing around it cancel out).
  */
 public final class GlobalStylesFilter {
+
+    /** The flags WordPress's filter encodes with. */
+    static final Set<PhpJson.Flag> FLAGS =
+            EnumSet.of(PhpJson.Flag.UNESCAPED_SLASHES, PhpJson.Flag.HEX_TAG, PhpJson.Flag.HEX_AMP);
 
     private GlobalStylesFilter() {}
 
@@ -41,6 +47,6 @@ public final class GlobalStylesFilter {
         data.remove(UserContent.FLAG);
         ObjectNode filtered = (ObjectNode) InsecureProperties.remove(environment, data, Origin.CUSTOM, canEditCss);
         filtered.put(UserContent.FLAG, true);
-        return PhpJsonWriter.encode(filtered);
+        return PhpJsonWriter.encode(filtered, FLAGS);
     }
 }
