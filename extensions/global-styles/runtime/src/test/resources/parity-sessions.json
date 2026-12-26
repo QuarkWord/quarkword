@@ -1,0 +1,147 @@
+{
+  "about": [
+    "Sessions of GlobalStylesParityTest: the theme each php process boots, the theme supports it declares and the content of the user's global styles post (absent: no post).",
+    "userFromThemeVariations: one session per theme-scope style variation file of the theme, the file's settings and styles as the user post's content."
+  ],
+  "sessions": [
+    {
+      "id": "tt5",
+      "theme": "twentytwentyfive"
+    },
+    {
+      "id": "tt5-user",
+      "theme": "twentytwentyfive",
+      "userFromThemeVariations": true
+    },
+    {
+      "id": "tt4",
+      "theme": "twentytwentyfour"
+    },
+    {
+      "id": "tt4-user",
+      "theme": "twentytwentyfour",
+      "userFromThemeVariations": true
+    },
+    {
+      "id": "block",
+      "theme": "qwgs-block"
+    },
+    {
+      "id": "block-seeded",
+      "theme": "qwgs-block",
+      "userContent": "{\"version\": 3, \"isGlobalStylesUserThemeJSON\": true }"
+    },
+    {
+      "id": "block-unflagged",
+      "theme": "qwgs-block",
+      "userContent": "{\"version\":3,\"styles\":{\"color\":{\"text\":\"#111111\"}}}"
+    },
+    {
+      "id": "block-flag-false",
+      "theme": "qwgs-block",
+      "userContent": "{\"version\":3,\"isGlobalStylesUserThemeJSON\":false,\"styles\":{\"color\":{\"text\":\"#111111\"}}}"
+    },
+    {
+      "id": "block-invalid-json",
+      "theme": "qwgs-block",
+      "userContent": "{\"version\":3,\"isGlobalStylesUserThemeJSON\":true,\"styles\":"
+    },
+    {
+      "id": "block-version-2",
+      "theme": "qwgs-block",
+      "userContent": "{\"version\":2,\"isGlobalStylesUserThemeJSON\":true,\"settings\":{\"typography\":{\"fontSizes\":[{\"slug\":\"x\",\"size\":\"9px\",\"name\":\"X\"}]}},\"styles\":{\"color\":{\"text\":\"#222222\"}}}"
+    },
+    {
+      "id": "block-no-version",
+      "theme": "qwgs-block",
+      "userContent": "{\"isGlobalStylesUserThemeJSON\":true,\"styles\":{\"color\":{\"text\":\"#333333\"}}}"
+    },
+    {
+      "id": "block-theme-file",
+      "theme": "qwgs-block",
+      "userContent": "{\"version\":3,\"isGlobalStylesUserThemeJSON\":true,\"styles\":{\"background\":{\"backgroundImage\":{\"url\":\"file:./assets/qw.png\"}},\"blocks\":{\"core/group\":{\"background\":{\"backgroundImage\":{\"url\":\"file:./assets/qw-group.png\"}}}}}}"
+    },
+    {
+      "id": "block-hostile",
+      "theme": "qwgs-block",
+      "userContent": "{\"version\":3,\"isGlobalStylesUserThemeJSON\":true,\"settings\":{\"color\":{\"palette\":{\"custom\":[{\"slug\":\"ok\",\"color\":\"#0a0\",\"name\":\"OK\"},{\"slug\":\"evil\",\"color\":\"red;}body{display:none\",\"name\":\"Evil\"},{\"slug\":\"tag\",\"color\":\"#111\",\"name\":\"<b>x</b>\"},{\"slug\":\"Bad Slug\",\"color\":\"#222\",\"name\":\"Bad slug\"},{\"slug\":\"url\",\"color\":\"url(javascript:alert(1))\",\"name\":\"Url\"}]}},\"custom\":{\"evil\":\"1px}</style><script>alert(2)</script>\",\"fine\":\"2px\"},\"layout\":{\"contentSize\":\"700px\",\"wideSize\":\"expression(alert(1))\"},\"useRootPaddingAwareAlignments\":true,\"appearanceTools\":true,\"typography\":{\"fontSizes\":[{\"slug\":\"u1\",\"size\":\"17px\",\"name\":\"U1\"},{\"slug\":\"u2\",\"size\":\"1px;}x{\",\"name\":\"U2\"}]},\"lightbox\":{\"enabled\":false,\"allowEditing\":\"no\"}},\"styles\":{\"color\":{\"text\":\"red;}body{color:blue\",\"background\":\"#fafafa\"},\"typography\":{\"fontSize\":\"19px\"},\"spacing\":{\"blockGap\":\"1rem;}x{y:z\",\"padding\":{\"top\":\"5px\"}},\"background\":{\"backgroundImage\":{\"url\":\"javascript:alert(1)\"}},\"css\":\"</style><script>alert(3)</script>body{}\",\"elements\":{\"link\":{\"color\":{\"text\":\"</style>\"},\":hover\":{\"color\":{\"text\":\"teal\"}}},\"button\":{\"color\":{\"text\":\"#fff\"}}},\"blocks\":{\"core/group\":{\"css\":\"}</style>&{color:red}\",\"color\":{\"text\":\"green\"}},\"core/button\":{\"variations\":{\"outline\":{\"color\":{\"text\":\"navy\"},\"css\":\"x\"}}},\"core/not-a-block\":{\"color\":{\"text\":\"red\"}}}}}"
+    },
+    {
+      "id": "child",
+      "theme": "qwgs-child"
+    },
+    {
+      "id": "child-nojson",
+      "theme": "qwgs-child-nojson"
+    },
+    {
+      "id": "v1",
+      "theme": "qwgs-v1"
+    },
+    {
+      "id": "noversion",
+      "theme": "qwgs-noversion"
+    },
+    {
+      "id": "badjson",
+      "theme": "qwgs-badjson"
+    },
+    {
+      "id": "classic-json",
+      "theme": "qwgs-classic-json"
+    },
+    {
+      "id": "classic",
+      "theme": "qwgs-classic"
+    },
+    {
+      "id": "classic-supports",
+      "theme": "qwgs-classic",
+      "supports": {
+        "editor-color-palette": [
+          {
+            "name": "QW Ink",
+            "slug": "qw-ink",
+            "color": "#111111"
+          },
+          {
+            "name": "QW Paper",
+            "slug": "qw-paper",
+            "color": "#fefefe"
+          }
+        ],
+        "editor-font-sizes": [
+          {
+            "name": "QW Tiny",
+            "size": 11,
+            "slug": "qw-tiny"
+          },
+          {
+            "name": "QW Huge",
+            "size": "2.5rem",
+            "slug": "qw-huge"
+          }
+        ],
+        "custom-units": true,
+        "link-color": true,
+        "border": true,
+        "appearance-tools": true
+      }
+    },
+    {
+      "id": "classic-defaults",
+      "theme": "qwgs-classic",
+      "supports": {
+        "disable-custom-colors": true,
+        "editor-gradient-presets": [
+          {
+            "name": "QW Fade",
+            "gradient": "linear-gradient(135deg,#111111 0%,#fefefe 100%)",
+            "slug": "qw-fade"
+          }
+        ],
+        "default-color-palette": true
+      }
+    }
+  ]
+}
