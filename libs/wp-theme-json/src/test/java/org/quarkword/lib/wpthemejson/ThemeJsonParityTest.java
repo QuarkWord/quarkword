@@ -6,34 +6,50 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.quarkword.testing.gen.Gen;
+import org.quarkword.testing.wporacle.DeltaShrinker;
+import org.quarkword.testing.wporacle.GeneratedCases;
 import org.quarkword.testing.wporacle.OracleJson;
 import org.quarkword.testing.wporacle.ParityRun;
 import org.quarkword.testing.wporacle.ParitySkipList;
 
 /**
  * Compares the library with WordPress 7.1.3 booted from the pinned release (one php process per session, see
- * {@link ParityCases}) on QuarkWord's own input. Active only with {@code -Pwp-parity}.
+ * {@link ParityCases}) on QuarkWord's own input, hand-written and generated ({@link ThemeJsonArbitraries}). The
+ * comparison is active only with {@code -Pwp-parity}; the skip list's labels are checked in every build.
  */
-@EnabledIfSystemProperty(named = "wp.version", matches = ".+")
 class ThemeJsonParityTest {
 
     static final Path SKIPS = Path.of("src/test/resources/wp-parity-skip.txt");
     static final Path FAILURES = Path.of("target/wp-parity-failures.json");
-    /** Raised to the green run's count once the generated cases exist. */
-    static final int MIN_COMPARISONS = 1;
+    /**
+     * The green run's 7,898 comparisons (3,496 hand-written, the rest generated), rounded down to a multiple of 1,000:
+     * a run that lost its generated cases, or most of a corpus, fails.
+     */
+    static final int MIN_COMPARISONS = 7_000;
+    /**
+     * The bound of the whole comparison: eight times its time on the machine it was measured on (164 s; the CI
+     * runners are about two and a half times slower), rounded up to whole minutes.
+     */
+    static final int BOUND_MINUTES = 22;
 
     static final ParityCases.Session EMPTY = ParityCases.Session.of("qwtj-empty");
     private static final JsonNodeFactory NODES = JsonNodeFactory.instance;
 
     @Test
+    @EnabledIfSystemProperty(named = "wp.version", matches = ".+")
+    @Timeout(value = BOUND_MINUTES, unit = TimeUnit.MINUTES)
     void matchesWordPress() throws Exception {
         List<ParityCases.ParityCase> cases = new ArrayList<>();
         cases.addAll(decodeCases());
@@ -46,8 +62,12 @@ class ThemeJsonParityTest {
         cases.addAll(userDataCases());
         cases.addAll(fontCases());
 
+        Generated generated = generatedCases();
+
         Map<String, ParityCases.Answer> answers = ParityCases.run(cases);
-        PhpSanitizeTitle titles = PhpSanitizeTitle.fromPhp(EMPTY, units(cases));
+        List<String> unitTexts = units(cases);
+        unitTexts.addAll(unitsIn(generated.inputs()));
+        PhpSanitizeTitle titles = PhpSanitizeTitle.fromPhp(EMPTY, unitTexts);
         Map<String, ThemeJsonEnvironment> environments = new HashMap<>();
         ParityRun run = new ParityRun("lib-wp-theme-json", ParitySkipList.load(SKIPS), FAILURES);
         List<String> throwsSeen = new ArrayList<>();
@@ -68,8 +88,9 @@ class ThemeJsonParityTest {
             }
             run.compare(c.id(), c.fn(), Functions.comparable(wordpress), ours);
         }
-        System.out.println("lib-wp-theme-json parity: " + cases.size() + " cases, " + run.comparisons()
-                + " comparisons, " + run.mismatches().size() + " differences");
+        int all = cases.size() + compareGenerated(generated, run, titles, throwsSeen);
+        System.out.println("lib-wp-theme-json parity: " + all + " cases, " + run.comparisons() + " comparisons, "
+                + run.mismatches().size() + " differences");
         run.assertParity(MIN_COMPARISONS);
         // a skip entry may excuse a difference from WordPress, never a QuarkWord exception
         assertThat(throwsSeen).as("cases where QuarkWord threw").isEmpty();
@@ -468,9 +489,17 @@ class ThemeJsonParityTest {
     /** Every unit the cases' spacing scales name, as text, with the units unit tests use. */
     static List<String> units(List<ParityCases.ParityCase> cases) {
         List<String> units = new ArrayList<>(List.of("rem", "px", "em", "vw", "vh", "%", "Rem Units"));
-        for (ParityCases.ParityCase c : cases) {
+        units.addAll(
+                unitsIn(cases.stream().<JsonNode>map(ParityCases.ParityCase::in).toList()));
+        return units;
+    }
+
+    /** Every unit the spacing scales of {@code nodes} name, as text. */
+    static List<String> unitsIn(List<JsonNode> nodes) {
+        List<String> units = new ArrayList<>();
+        for (JsonNode root : nodes) {
             java.util.Deque<JsonNode> work = new java.util.ArrayDeque<>();
-            work.push(c.in());
+            work.push(root);
             while (!work.isEmpty()) {
                 JsonNode node = work.pop();
                 node.properties().forEach(e -> {
@@ -1225,5 +1254,607 @@ class ThemeJsonParityTest {
             }
         }
         return out;
+    }
+
+    // generated input
+
+    /** The id prefix of generated cases: {@code gen/<family>-<n>}. */
+    static final String GENERATED = "gen/";
+    /** At most this many differing generated cases are shrunk, each in at most {@link #SHRINK_ROUNDS} php runs. */
+    static final int SHRUNK_CASES = 3;
+
+    static final int SHRINK_ROUNDS = 12;
+    /** Generated cases per php process for the families that run on one session. */
+    private static final int BATCH = 100;
+    /** What the driver answers for a value {@code json_encode} cannot write: {@code INF} inside it. */
+    static final String UNENCODABLE = "Inf and NaN cannot be JSON encoded";
+    /** The PHP errors WordPress stops with on the shapes the library reads as absent. */
+    private static final List<String> PHP_STOPS =
+            List.of("TypeError: ", "Error: ", "DivisionByZeroError: ", "ValueError: ", "ArgumentCountError: ");
+    /**
+     * The generated cases in batches (one run each: one php process per session of the batch), and every input the
+     * library's side may read a spacing scale unit from (texts decoded as PHP decodes them).
+     */
+    record Generated(List<List<ParityCases.ParityCase>> batches, List<JsonNode> inputs) {}
+
+    /**
+     * The generated cases, each family seeded {@code lib-wp-theme-json-<family>}: construction (500), decoded theme
+     * files (200), merges of two to four origins over WordPress's core origin (500), stylesheets with every type,
+     * origin subsets and options (500), {@code remove_insecure_properties} (300), the kses filter (300), font faces
+     * (300) and font families read from settings (200, and the 10,000-face family), block custom CSS (500), the
+     * selector helpers (400), style variation file sets (100 generated themes, both scopes), whole chains (40
+     * generated themes, most with a user document: the global stylesheet, each type and the settings), the user post
+     * (20 sessions), and the block type whose selector at each position is each kind of JSON value (66 sessions of
+     * their own).
+     */
+    static Generated generatedCases() throws IOException, InterruptedException {
+        JsonNode sheets = OracleJson.MAPPER.readTree(StylesheetParityTest.SHEET_CASES.toFile());
+        ParityCases.Session own = EMPTY.withBlockTypes((ArrayNode) sheets.path("blockTypes"))
+                .withBlockStyles((ObjectNode) sheets.path("blockStyles"));
+        List<String> core = ThemeJsonArbitraries.CORE_BLOCKS;
+        List<String> ownBlocks = new ArrayList<>(core);
+        sheets.path("blockTypes").forEach(t -> ownBlocks.add(t.path("name").asText()));
+        ownBlocks.add("qwtj/unregistered");
+        Gen<JsonNode> coreDocs = ThemeJsonArbitraries.themeDocuments(core);
+        Gen<JsonNode> ownDocs = ThemeJsonArbitraries.themeDocuments(ownBlocks);
+        Gen<JsonNode> coreChaos = ThemeJsonArbitraries.typeChaos(coreDocs);
+        Gen<JsonNode> ownChaos = ThemeJsonArbitraries.typeChaos(ownDocs);
+        Gen<JsonNode> users = ThemeJsonArbitraries.userDocuments(core);
+        Gen<JsonNode> userChaos = ThemeJsonArbitraries.typeChaos(users);
+        List<List<ParityCases.ParityCase>> batches = new ArrayList<>();
+
+        List<ParityCases.Session> sessions = List.of(EMPTY, own, STYLES);
+        batches(
+                batches,
+                BATCH,
+                family(
+                        "construct",
+                        "construct",
+                        500,
+                        r -> {
+                            int session = r.nextInt(sessions.size());
+                            ObjectNode in = NODES.objectNode().put("session", session);
+                            boolean chaos = ThemeJsonArbitraries.chance(r, 40);
+                            Gen<JsonNode> docs =
+                                    session == 1 ? (chaos ? ownChaos : ownDocs) : (chaos ? coreChaos : coreDocs);
+                            in.set("data", docs.next(r));
+                            in.put("origin", ThemeJsonArbitraries.pick(r, ThemeJsonArbitraries.ORIGIN_NAMES));
+                            return in;
+                        },
+                        in -> sessions.get(in.remove("session").asInt())));
+
+        Gen<String> texts = ThemeJsonArbitraries.chaosTexts(
+                r -> ThemeJsonArbitraries.chance(r, 50) ? coreChaos.next(r) : coreDocs.next(r));
+        batches(
+                batches,
+                BATCH,
+                family(
+                        "decode-file",
+                        "decode_file",
+                        200,
+                        r -> NODES.objectNode().put("text", texts.next(r)),
+                        in -> EMPTY));
+
+        JsonNode coreData = ThemeJsonFiles.decode(Functions.coreText()).data();
+        List<String> incoming = List.of("blocks", "theme", "custom");
+        batches(
+                batches,
+                25,
+                family(
+                        "merge",
+                        "merge",
+                        500,
+                        r -> {
+                            ObjectNode in = NODES.objectNode();
+                            ArrayNode docs = in.putArray("docs");
+                            docs.addObject().put("origin", "default").set("data", coreData);
+                            for (int i = 1 + r.nextInt(3); i > 0; i--) {
+                                String origin = ThemeJsonArbitraries.pick(r, incoming);
+                                Gen<JsonNode> data = ThemeJsonArbitraries.chance(r, 25)
+                                        ? (origin.equals("custom") ? userChaos : coreChaos)
+                                        : (origin.equals("custom") ? users : coreDocs);
+                                docs.addObject().put("origin", origin).set("data", data.next(r));
+                            }
+                            return in;
+                        },
+                        in -> EMPTY));
+
+        Gen<ObjectNode> sheetArgs = ThemeJsonArbitraries.stylesheetArgs();
+        List<ParityCases.ParityCase> sheetCases = family(
+                "stylesheet",
+                "sheet",
+                500,
+                r -> {
+                    ObjectNode in = sheetArgs.next(r);
+                    in.set("data", (ThemeJsonArbitraries.chance(r, 30) ? ownChaos : ownDocs).next(r));
+                    return in;
+                },
+                in -> own);
+        for (int from = 0; from < sheetCases.size(); from += BATCH) {
+            String site = GENERATED + "stylesheet-site-" + from / BATCH;
+            List<ParityCases.ParityCase> batch = new ArrayList<>();
+            batch.add(
+                    new ParityCases.ParityCase(site, "global_settings", fontArgs(own.theme(), own.theme(), null), own));
+            for (ParityCases.ParityCase c : sheetCases.subList(from, Math.min(sheetCases.size(), from + BATCH))) {
+                c.in().put("siteFrom", site);
+                batch.add(c);
+            }
+            batches.add(batch);
+        }
+
+        batches(
+                batches,
+                BATCH,
+                family(
+                        "insecure",
+                        "insecure",
+                        300,
+                        r -> {
+                            ObjectNode in = NODES.objectNode();
+                            in.set("data", (ThemeJsonArbitraries.chance(r, 30) ? userChaos : users).next(r));
+                            in.put(
+                                    "origin",
+                                    ThemeJsonArbitraries.pick(r, List.of("custom", "custom", "theme", "default")));
+                            return in.put("editCss", ThemeJsonArbitraries.chance(r, 50));
+                        },
+                        in -> EMPTY));
+
+        Gen<String> contents = ThemeJsonArbitraries.userContents(core);
+        batches(
+                batches,
+                BATCH,
+                family(
+                        "kses-filter",
+                        "kses_filter",
+                        300,
+                        r -> NODES.objectNode()
+                                .put("content", contents.next(r))
+                                .put("editCss", ThemeJsonArbitraries.chance(r, 50)),
+                        in -> EMPTY));
+
+        Gen<JsonNode> faces = ThemeJsonArbitraries.fontFaces();
+        batches(
+                batches,
+                BATCH,
+                family(
+                        "font-faces",
+                        "font_faces",
+                        300,
+                        r -> {
+                            ObjectNode in = NODES.objectNode();
+                            in.set("fonts", faces.next(r));
+                            return in;
+                        },
+                        in -> EMPTY));
+
+        ParityCases.Session child = ParityCases.Session.of(FONTS_THEME).withTemplate("qwtj-parent");
+        Gen<JsonNode> families = ThemeJsonArbitraries.fontFamilies();
+        batches(
+                batches,
+                BATCH,
+                family(
+                        "fonts-from-settings",
+                        "fonts_from_settings",
+                        200,
+                        r -> {
+                            ObjectNode in = fontArgs(FONTS_THEME, "qwtj-parent", null);
+                            in.set("settings", families.next(r));
+                            return in;
+                        },
+                        in -> child));
+        // the 10,000-face family, read from settings and printed from the user's styles
+        ObjectNode many = ThemeJsonArbitraries.manyFontFaces();
+        ObjectNode manyContent = NODES.objectNode().put("version", 3).put("isGlobalStylesUserThemeJSON", true);
+        manyContent.set("settings", many);
+        String manyText = OracleJson.MAPPER.writeValueAsString(manyContent);
+        ObjectNode manyIn = fontArgs(FONTS_THEME, "qwtj-parent", null);
+        manyIn.set("settings", many);
+        batches.add(List.of(
+                new ParityCases.ParityCase(GENERATED + "fonts-many-settings", "fonts_from_settings", manyIn, child),
+                new ParityCases.ParityCase(
+                        GENERATED + "fonts-many-printed",
+                        "font_faces",
+                        fontArgs(FONTS_THEME, "qwtj-parent", manyText),
+                        child.withUserContent(manyText))));
+
+        Gen<ObjectNode> css = ThemeJsonArbitraries.customCss();
+        batches(batches, BATCH, family("customcss", "custom_css", 500, css::next, in -> EMPTY));
+        batches(
+                batches,
+                BATCH,
+                family("selectors", "protected", 400, ThemeJsonArbitraries.selectorCalls(), in -> EMPTY));
+
+        List<ParityCases.ParityCase> variations = new ArrayList<>();
+        List<Map<String, String>> fileSets = GeneratedCases.sample(
+                ThemeJsonArbitraries.variationFileSets(core), "lib-wp-theme-json-variations", 100);
+        List<JsonNode> inputs = new ArrayList<>();
+        for (int i = 0; i < fileSets.size(); i++) {
+            String theme = GeneratedThemes.write("variations-" + i, null, fileSets.get(i));
+            fileSets.get(i).values().forEach(text -> inputs.add(decoded(text)));
+            ObjectNode in = fontArgs(theme, theme, null);
+            for (String scope : List.of("theme", "block")) {
+                variations.add(new ParityCases.ParityCase(
+                        GENERATED + "variations-" + i + "-" + scope,
+                        "variations",
+                        in.deepCopy().put("scope", scope),
+                        ParityCases.Session.of(theme)));
+            }
+        }
+        batches.add(variations);
+
+        batches.add(chains(inputs));
+
+        List<ParityCases.ParityCase> userContents = new ArrayList<>();
+        List<String> stored = GeneratedCases.sample(contents, "lib-wp-theme-json-user-content", 20);
+        for (int i = 0; i < stored.size(); i++) {
+            userContents.add(new ParityCases.ParityCase(
+                    GENERATED + "user-content-" + i,
+                    "user_content",
+                    NODES.objectNode().put("userContent", stored.get(i)),
+                    EMPTY.withUserContent(stored.get(i))));
+        }
+        batches.add(userContents);
+
+        List<ParityCases.ParityCase> selectors = new ArrayList<>();
+        for (String position : ThemeJsonArbitraries.SELECTOR_POSITIONS) {
+            for (Map.Entry<String, JsonNode> value : ThemeJsonArbitraries.SELECTOR_VALUES.entrySet()) {
+                ParityCases.Session session = EMPTY.withBlockTypes(
+                        NODES.arrayNode().add(ThemeJsonArbitraries.blockTypeWith(position, value.getValue())));
+                String id = GENERATED + "selectors-" + position + "-" + value.getKey() + "-";
+                ObjectNode data = NODES.objectNode();
+                data.set("data", ThemeJsonArbitraries.selectorDocument());
+                selectors.add(new ParityCases.ParityCase(id + "construct", "construct", data.deepCopy(), session));
+                ObjectNode sheet = data.deepCopy();
+                sheet.putArray("types").add("variables").add("styles").add("presets");
+                selectors.add(new ParityCases.ParityCase(id + "sheet", "sheet", sheet, session));
+                ObjectNode withVariations = sheet.deepCopy();
+                withVariations.putObject("options").put("include_block_style_variations", true);
+                selectors.add(new ParityCases.ParityCase(id + "variations", "sheet", withVariations, session));
+            }
+        }
+        batches.add(selectors);
+
+        for (List<ParityCases.ParityCase> batch : batches) {
+            for (ParityCases.ParityCase c : batch) {
+                inputs.add(c.in());
+                for (String field : List.of("text", "content", "userContent")) {
+                    if (c.in().path(field).isTextual()) {
+                        inputs.add(decoded(c.in().get(field).textValue()));
+                    }
+                }
+            }
+        }
+        return new Generated(batches, inputs);
+    }
+
+    /**
+     * Forty generated themes (some a child of a generated parent, some with style variation files, most with a user
+     * document): {@code supports_settings} (whose answer the library's side reads as the theme supports), the global
+     * stylesheet, each of its types, and the global settings.
+     */
+    private static List<ParityCases.ParityCase> chains(List<JsonNode> inputs) throws IOException, InterruptedException {
+        List<String> core = ThemeJsonArbitraries.CORE_BLOCKS;
+        Gen<JsonNode> docs = ThemeJsonArbitraries.themeDocuments(core);
+        Gen<JsonNode> chaos = ThemeJsonArbitraries.typeChaos(docs);
+        Gen<String> texts = ThemeJsonArbitraries.chaosTexts(chaos);
+        Gen<Map<String, String>> variationFiles = ThemeJsonArbitraries.variationFileSets(core);
+        Gen<String> contents = ThemeJsonArbitraries.userContents(core);
+        Gen<ObjectNode> specs = r -> {
+            ObjectNode spec = NODES.objectNode();
+            ObjectNode files = spec.putObject("files");
+            int kind = r.nextInt(10);
+            if (kind < 7) {
+                files.put("theme.json", docs.next(r).toString());
+            } else if (kind < 9) {
+                files.put("theme.json", texts.next(r));
+            }
+            if (ThemeJsonArbitraries.chance(r, 30)) {
+                variationFiles.next(r).forEach(files::put);
+            }
+            if (ThemeJsonArbitraries.chance(r, 20)) {
+                spec.putObject("parentFiles").put("theme.json", docs.next(r).toString());
+            }
+            if (ThemeJsonArbitraries.chance(r, 70)) {
+                spec.put("userContent", contents.next(r));
+            }
+            return spec;
+        };
+        List<ParityCases.ParityCase> cases = new ArrayList<>();
+        List<ObjectNode> all = GeneratedCases.sample(specs, "lib-wp-theme-json-chains", 40);
+        for (int i = 0; i < all.size(); i++) {
+            ObjectNode spec = all.get(i);
+            String parent = null;
+            if (spec.has("parentFiles")) {
+                parent = GeneratedThemes.write("chain-" + i + "-parent", null, texts(spec.get("parentFiles")));
+            }
+            String theme = GeneratedThemes.write("chain-" + i, parent, texts(spec.get("files")));
+            String content = spec.path("userContent").isTextual()
+                    ? spec.get("userContent").textValue()
+                    : null;
+            spec.path("files").forEach(text -> inputs.add(decoded(text.textValue())));
+            spec.path("parentFiles").forEach(text -> inputs.add(decoded(text.textValue())));
+            ParityCases.Session session = new ParityCases.Session(theme, parent, null, content, null, null, null);
+            ObjectNode in = fontArgs(theme, parent == null ? theme : parent, content);
+            String id = GENERATED + "chain-" + i;
+            ObjectNode sheet = in.deepCopy().put("supportsFrom", id + "-supports");
+            cases.add(new ParityCases.ParityCase(id + "-supports", "supports_settings", sheet.deepCopy(), session));
+            cases.add(new ParityCases.ParityCase(id + "-default", "global_stylesheet", sheet, session));
+            for (String type : StylesheetParityTest.TYPES) {
+                ObjectNode typed = sheet.deepCopy();
+                typed.putArray("types").add(type);
+                cases.add(new ParityCases.ParityCase(id + "-" + type, "global_stylesheet", typed, session));
+            }
+            cases.add(new ParityCases.ParityCase(id + "-settings", "global_settings", sheet.deepCopy(), session));
+        }
+        return cases;
+    }
+
+    private static Map<String, String> texts(JsonNode files) {
+        Map<String, String> out = new LinkedHashMap<>();
+        files.properties().forEach(e -> out.put(e.getKey(), e.getValue().textValue()));
+        return out;
+    }
+
+    /** A text as PHP decodes it (an empty object when it cannot). */
+    private static JsonNode decoded(String text) {
+        return PhpArrays.decode(text).value().orElse(NODES.objectNode());
+    }
+
+    /** {@code count} generated cases of one family; {@code session} names each case's session (and may tidy it). */
+    private static List<ParityCases.ParityCase> family(
+            String family,
+            String fn,
+            int count,
+            Gen<ObjectNode> inputs,
+            java.util.function.Function<ObjectNode, ParityCases.Session> session) {
+        List<ObjectNode> sampled = GeneratedCases.sample(inputs, "lib-wp-theme-json-" + family, count);
+        List<ParityCases.ParityCase> out = new ArrayList<>();
+        for (int i = 0; i < sampled.size(); i++) {
+            ObjectNode in = sampled.get(i);
+            ParityCases.Session s = session.apply(in);
+            out.add(new ParityCases.ParityCase(GENERATED + family + "-" + i, fn, in, s));
+        }
+        return out;
+    }
+
+    private static void batches(
+            List<List<ParityCases.ParityCase>> batches, int size, List<ParityCases.ParityCase> cases) {
+        for (int from = 0; from < cases.size(); from += size) {
+            batches.add(cases.subList(from, Math.min(cases.size(), from + size)));
+        }
+    }
+
+    /**
+     * Runs and compares every generated case, batch by batch. A case where WordPress stops with a PHP error (or whose
+     * session's block types it could not read) is compared as aspect {@code d4}, which the skip list excuses: the
+     * library reads such shapes as absent and must not throw. Up to {@link #SHRUNK_CASES} differing cases are shrunk.
+     * Returns the number of generated cases.
+     */
+    static int compareGenerated(Generated generated, ParityRun run, PhpSanitizeTitle titles, List<String> throwsSeen)
+            throws IOException, InterruptedException {
+        long start = System.nanoTime();
+        Map<String, ThemeJsonEnvironment> environments = new HashMap<>();
+        Map<String, JsonNode> known = new HashMap<>();
+        Map<String, ParityCases.ParityCase> byId = new HashMap<>();
+        Map<String, Integer> stops = new java.util.TreeMap<>();
+        int count = 0;
+        for (List<ParityCases.ParityCase> batch : generated.batches()) {
+            Map<String, ParityCases.Answer> answers = ParityCases.run(batch);
+            for (ParityCases.ParityCase c : batch) {
+                if (c.fn().equals("global_settings") || c.fn().equals("supports_settings")) {
+                    known.put(c.id(), answers.get(c.id()).value());
+                }
+            }
+            for (ParityCases.ParityCase c : batch) {
+                count++;
+                byId.put(c.id(), c);
+                run.generated(c.id(), c.in().toString());
+                JsonNode wordpress = answers.get(c.id()).value();
+                String stop = ParityCases.blocksStopped(c.session()).orElseGet(() -> phpStop(wordpress));
+                String ours = ours(c, environment(c.session(), titles, environments), known, throwsSeen);
+                if (stop != null) {
+                    stops.merge(c.fn() + ": " + stop, 1, Integer::sum);
+                    run.compare(c.id(), "d4", Functions.comparable(wordpress), ours);
+                } else {
+                    run.compare(c.id(), c.fn(), Functions.comparable(wordpress), ours);
+                }
+            }
+        }
+        for (String id : run.failedGeneratedCases().stream().limit(SHRUNK_CASES).toList()) {
+            ParityCases.ParityCase c = byId.get(id);
+            String field = shrinkField(c.fn());
+            if (field != null) {
+                String text =
+                        field.isEmpty() ? c.in().toString() : c.in().get(field).textValue();
+                run.shrunk(
+                        id,
+                        DeltaShrinker.shrink(
+                                text,
+                                candidates -> stillDiffer(c, field, candidates, titles, environments, known),
+                                SHRINK_ROUNDS));
+            }
+        }
+        System.out.println("lib-wp-theme-json generated: " + count + " cases in "
+                + generated.batches().size()
+                + " runs, " + (System.nanoTime() - start) / 1_000_000_000L + " s; WordPress stopped with a PHP"
+                + " error (read as absent) on "
+                + stops.values().stream().mapToInt(Integer::intValue).sum());
+        stops.forEach((stop, n) -> System.out.println("  " + n + " x " + stop));
+        return count;
+    }
+
+    /** The PHP error WordPress stopped with on a shape, or null when it answered (or a driver error). */
+    static String phpStop(JsonNode wordpress) {
+        if (!wordpress.isObject() || !wordpress.path(ParityCases.THROWABLE).isTextual()) {
+            return null;
+        }
+        String text = wordpress.get(ParityCases.THROWABLE).textValue();
+        return PHP_STOPS.stream().anyMatch(text::startsWith) ? text : null;
+    }
+
+    /** The library's environment of a session, shared by every session php gave the same block types and registry. */
+    private static ThemeJsonEnvironment environment(
+            ParityCases.Session session, PhpSanitizeTitle titles, Map<String, ThemeJsonEnvironment> environments)
+            throws IOException, InterruptedException {
+        if (ParityCases.blocksStopped(session).isPresent()) {
+            // WordPress could not list them: the library reads the session's own block types as given
+            List<BlockTypeData> types = new ArrayList<>();
+            session.blockTypes()
+                    .forEach(t -> types.add(new BlockTypeData(
+                            t.path("name").asText(), t.get("selectors"), t.get("supports"), List.of())));
+            return ThemeJsonEnvironment.of(types, titles).withLimits(UserDataLimits.none());
+        }
+        String key = ParityCases.blocks(session).toString();
+        ThemeJsonEnvironment environment = environments.get(key);
+        if (environment == null) {
+            environment = ParityCases.environment(session, titles).withLimits(UserDataLimits.none());
+            environments.put(key, environment);
+        }
+        return environment;
+    }
+
+    /**
+     * The library's answer as a comparable text: with the site settings and theme supports php reported for the case's
+     * batch; a value holding {@code INF} as the driver answers what {@code json_encode} cannot write; an exception as
+     * a difference (recorded in {@code throwsSeen}, which the run asserts empty whatever the skip list says).
+     */
+    private static String ours(
+            ParityCases.ParityCase c,
+            ThemeJsonEnvironment environment,
+            Map<String, JsonNode> known,
+            List<String> throwsSeen) {
+        ObjectNode in = c.in().deepCopy();
+        if (in.has("siteFrom")) {
+            in.set("siteSettings", known.get(in.get("siteFrom").asText()));
+        }
+        if (in.has("supportsFrom")) {
+            in.set("supportValues", known.get(in.get("supportsFrom").asText()).path("support"));
+        }
+        try {
+            JsonNode value = Functions.ours(c.fn(), in, environment);
+            return finite(value)
+                    ? Functions.comparable(value)
+                    : Functions.comparable(NODES.objectNode().put("__unencodable", UNENCODABLE));
+        } catch (RuntimeException e) {
+            throwsSeen.add(c.id() + " (" + c.fn() + "): " + e);
+            return "threw " + e;
+        }
+    }
+
+    private static boolean finite(JsonNode value) {
+        java.util.Deque<JsonNode> work = new java.util.ArrayDeque<>();
+        work.push(value);
+        while (!work.isEmpty()) {
+            JsonNode node = work.pop();
+            if (node.isFloatingPointNumber() && !Double.isFinite(node.doubleValue())) {
+                return false;
+            }
+            node.elements().forEachRemaining(work::push);
+        }
+        return true;
+    }
+
+    /** The input field a family's shrinker cuts ({@code ""}: the whole input), or null for one it does not shrink. */
+    private static String shrinkField(String fn) {
+        return switch (fn) {
+            case "decode_file" -> "text";
+            case "kses_filter" -> "content";
+            case "construct",
+                    "merge",
+                    "sheet",
+                    "insecure",
+                    "font_faces",
+                    "fonts_from_settings",
+                    "custom_css",
+                    "protected" -> "";
+            default -> null;
+        };
+    }
+
+    private static int shrinkRuns;
+
+    /**
+     * The input a shrinking candidate stands for: the case's input with {@code field} replaced, or (for the whole
+     * input) the candidate when it is one JSON object and nothing after it; {@code null} otherwise.
+     */
+    static ObjectNode shrinkInput(ObjectNode original, String field, String candidate) {
+        if (!field.isEmpty()) {
+            return original.deepCopy().put(field, candidate);
+        }
+        try {
+            JsonNode parsed = OracleJson.MAPPER
+                    .reader()
+                    .with(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+                    .readTree(candidate);
+            return parsed instanceof ObjectNode object ? object : null;
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    @Test
+    void shrunkInputsAreWholeJsonObjects() {
+        ObjectNode original = NODES.objectNode().put("text", "x");
+        assertThat(shrinkInput(original, "", "{\"a\":1}")).hasToString("{\"a\":1}");
+        assertThat(shrinkInput(original, "", "{\"a\":1}\"siteFrom\":\"gen/x")).isNull();
+        assertThat(shrinkInput(original, "", "{\"a\":1}}")).isNull();
+        assertThat(shrinkInput(original, "", "[1]")).isNull();
+        assertThat(shrinkInput(original, "", "{\"a\":")).isNull();
+        assertThat(shrinkInput(original, "text", "y")).hasToString("{\"text\":\"y\"}");
+    }
+
+    /** One php run for a shrinking round: which candidates still differ from WordPress the way a library bug does. */
+    private static List<Boolean> stillDiffer(
+            ParityCases.ParityCase c,
+            String field,
+            List<String> candidates,
+            PhpSanitizeTitle titles,
+            Map<String, ThemeJsonEnvironment> environments,
+            Map<String, JsonNode> known) {
+        List<Boolean> out = new ArrayList<>();
+        List<ParityCases.ParityCase> tries = new ArrayList<>();
+        List<Integer> index = new ArrayList<>();
+        int round = ++shrinkRuns;
+        for (int i = 0; i < candidates.size(); i++) {
+            out.add(false);
+            ObjectNode in = shrinkInput(c.in(), field, candidates.get(i));
+            if (in != null) {
+                tries.add(new ParityCases.ParityCase(c.id() + "/shrink-" + round + "-" + i, c.fn(), in, c.session()));
+                index.add(i);
+            }
+        }
+        try {
+            Map<String, ParityCases.Answer> answers = ParityCases.run(tries);
+            ThemeJsonEnvironment environment = environment(c.session(), titles, environments);
+            for (int t = 0; t < tries.size(); t++) {
+                JsonNode wordpress = answers.get(tries.get(t).id()).value();
+                if (phpStop(wordpress) == null) {
+                    String ours = ours(tries.get(t), environment, known, new ArrayList<>());
+                    out.set(index.get(t), !ours.equals(Functions.comparable(wordpress)));
+                }
+            }
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        }
+        return out;
+    }
+
+    /** Every skip entry names a difference the README lists (D5 was retired unused), never an open gap or finding. */
+    @Test
+    void skipEntriesNameReadmeDifferences() throws IOException {
+        List<String> labels = new ArrayList<>();
+        for (String line : java.nio.file.Files.readAllLines(SKIPS)) {
+            String entry = line.strip();
+            if (!entry.isEmpty() && !entry.startsWith("#")) {
+                String[] parts = entry.split("\\s+", 4);
+                assertThat(parts).as(line).hasSize(4);
+                assertThat(parts[2]).as(line).isIn("D1", "D2", "D3", "D4", "D6", "D7");
+                labels.add(parts[2]);
+            }
+        }
+        assertThat(labels).isNotEmpty();
     }
 }

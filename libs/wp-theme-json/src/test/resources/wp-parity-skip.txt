@@ -11,3 +11,4 @@ none none D1 the user-origin guard drops values WordPress prints; no oracle case
 none none D2 the caps on user data are off in parity runs; no oracle case reaches them
 fonts-d4-* font_faces D4 WordPress stops on a face that is not an array; the face is read as absent
 fonts-settings-d4-* fonts_from_settings D4 WordPress stops on a list or object family name, scalar faces or a scalar face, a list source entry or text typography; read as absent
+gen/* d4 D4 WordPress stops with a PHP error on a generated shape (scalar indexed, array read as text); read as absent

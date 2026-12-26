@@ -37,6 +37,12 @@ final class ParityCases {
     /** The session answers per session key, so a session's blocks are read once. */
     private static final Map<String, JsonNode> BLOCKS = new HashMap<>();
 
+    /** The driver's answer key of a case whose function threw. */
+    static final String THROWABLE = "__throwable";
+
+    /** What WordPress threw while listing a session's block types (reading block metadata), per session key. */
+    private static final Map<String, String> BLOCKS_STOPPED = new HashMap<>();
+
     private static int runs;
 
     private ParityCases() {}
@@ -167,14 +173,25 @@ final class ParityCases {
 
     /** The session's registered block types and block style registry, as the driver's {@code blocks} gives them. */
     static synchronized JsonNode blocks(Session session) throws IOException, InterruptedException {
-        JsonNode known = BLOCKS.get(session.key());
-        if (known == null) {
+        if (!BLOCKS.containsKey(session.key()) && !BLOCKS_STOPPED.containsKey(session.key())) {
             ObjectNode request = session.toJson();
             request.putArray("cases").addObject().put("id", BLOCKS_CASE).put("fn", "blocks");
-            known = runPhp(request).path("results").path(BLOCKS_CASE);
-            remember(session, known);
+            remember(session, runPhp(request).path("results").path(BLOCKS_CASE));
         }
-        return known;
+        String stopped = BLOCKS_STOPPED.get(session.key());
+        if (stopped != null) {
+            throw new IOException(
+                    "WordPress stopped listing the block types of the session " + session.key() + ": " + stopped);
+        }
+        return BLOCKS.get(session.key());
+    }
+
+    /**
+     * What WordPress threw while listing the session's block types, once a run of the session has asked: a block type
+     * WordPress stops reading the metadata of stops every later case of the session too.
+     */
+    static synchronized java.util.Optional<String> blocksStopped(Session session) {
+        return java.util.Optional.ofNullable(BLOCKS_STOPPED.get(session.key()));
     }
 
     /** The library's environment for the session: its block types and registry, and {@code sanitize_title}. */
@@ -202,6 +219,10 @@ final class ParityCases {
     }
 
     private static synchronized void remember(Session session, JsonNode blocks) throws IOException {
+        if (blocks.has(THROWABLE)) {
+            BLOCKS_STOPPED.put(session.key(), blocks.get(THROWABLE).asText());
+            return;
+        }
         if (!blocks.isObject() || !blocks.has("types")) {
             throw new IOException("php gave no block types for the session " + session.key());
         }

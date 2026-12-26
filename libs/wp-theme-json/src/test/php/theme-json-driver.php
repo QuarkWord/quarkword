@@ -74,7 +74,8 @@
  *   sheet              {merged | data, types, origins?, options?, excludeBlockNodes?, disableLayoutStyles?}: {css:
  *                      get_stylesheet(types, origins, options), warnings}, with core's wp_filter_out_block_nodes and
  *                      the disable-layout-styles theme support added for the call when asked;
- *   global_stylesheet  {types?}: {css: wp_get_global_stylesheet(types), warnings} after wp_clean_theme_json_cache();
+ *   global_stylesheet  {types?}: {css: wp_get_global_stylesheet(types), warnings: the case's notices except the
+ *                      resolver's} after wp_clean_theme_json_cache();
  *   custom_css         {css, selector}: WP_Theme_JSON's protected process_blocks_custom_css(css, selector).
  Caller functions (each after wp_clean_theme_json_cache(); the front-end ones change the request's state for good, so
  a session runs one of them as its only case):
@@ -497,7 +498,7 @@ function qwtj_fn_sheets(array $c) {
         case 'global_stylesheet':
             wp_clean_theme_json_cache();
             $css = array_key_exists('types', $c) ? wp_get_global_stylesheet($c['types']) : wp_get_global_stylesheet();
-            return array('css' => $css, 'warnings' => qwtj_messages($c));
+            return array('css' => $css, 'warnings' => qwtj_caller_messages($c));
         case 'custom_css':
             return QWTJ_Theme_JSON_Instance::call(new WP_Theme_JSON(), 'process_blocks_custom_css',
                 array($c['css'], $c['selector']));
