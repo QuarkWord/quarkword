@@ -118,7 +118,7 @@ class StylesheetParityTest {
      * registers and its user post content (given, or a style variation of the theme taken by its position among the
      * theme's style files).
      */
-    private static ParityCases.Session session(JsonNode c, Path tree) throws IOException {
+    static ParityCases.Session session(JsonNode c, Path tree) throws IOException {
         String theme = theme(c);
         String content =
                 c.path("userContent").isTextual() ? c.get("userContent").asText() : null;
@@ -217,6 +217,110 @@ class StylesheetParityTest {
             assertThat(comparisons.get()).isEqualTo(args.size() * (2 + TYPES.size()));
         }));
         return tests.stream();
+    }
+
+    /**
+     * Every sheet case through WordPress's callers: the front end's {@code global-styles} items with block assets on
+     * demand (the session's style queue, if any) and without, each in a php process of its own; the block editor's
+     * global styles entries; and the styles with the variables resolved. The library's items, entries, notices and
+     * styles equal WordPress's, and the theme facts the library is given equal php's.
+     */
+    @TestFactory
+    @EnabledIfSystemProperty(named = "wp.version", matches = ".+")
+    Stream<DynamicTest> callersMatchWordPress() throws Exception {
+        Path tree = ReleaseTree.ensure();
+        TestThemes.writeHostile();
+        long start = System.nanoTime();
+        JsonNode sessions = OracleJson.MAPPER.readTree(SHEET_CASES.toFile()).path("sessions");
+        List<ParityCases.ParityCase> shared = new ArrayList<>();
+        List<ParityCases.ParityCase> alone = new ArrayList<>();
+        Map<String, ObjectNode> args = new LinkedHashMap<>();
+        Map<String, ParityCases.Session> bySession = new LinkedHashMap<>();
+        for (JsonNode c : sessions) {
+            String id = c.path("id").asText();
+            ParityCases.Session session = session(c, tree);
+            ObjectNode in = NODES.objectNode();
+            in.put("stylesheet", session.theme());
+            in.put("template", session.template() == null ? session.theme() : session.template());
+            in.put("userContent", session.userContent());
+            in.put("customizerCss", session.customizerCss());
+            args.put(id, in);
+            bySession.put(id, session);
+            shared.add(new ParityCases.ParityCase(id + "-supports", "supports_settings", in, session));
+            shared.add(new ParityCases.ParityCase(id + "-editor", "editor_styles", in, session));
+            shared.add(new ParityCases.ParityCase(id + "-resolve", "resolve_vars", in, session));
+            for (boolean onDemand : new boolean[] {true, false}) {
+                ObjectNode page = in.deepCopy().put("onDemand", onDemand);
+                page.set("queue", c.path("queue").isArray() ? c.get("queue") : NODES.arrayNode());
+                alone.add(new ParityCases.ParityCase(id + (onDemand ? "-page" : "-pageall"), "page", page, session));
+            }
+        }
+        Map<String, ParityCases.Answer> answers = new LinkedHashMap<>(ParityCases.run(shared));
+        answers.putAll(ParityCases.runEach(alone));
+        AtomicInteger comparisons = new AtomicInteger();
+        List<DynamicTest> tests = new ArrayList<>();
+        for (Map.Entry<String, ObjectNode> e : args.entrySet()) {
+            String id = e.getKey();
+            tests.add(DynamicTest.dynamicTest(id, () -> {
+                ThemeJsonEnvironment environment = ParityCases.environment(bySession.get(id), PhpSanitizeTitle.ascii())
+                        .withLimits(UserDataLimits.none());
+                ObjectNode in = e.getValue().deepCopy();
+                in.set("supportValues", answers.get(id + "-supports").value().path("support"));
+                List<String> differences = new ArrayList<>();
+                for (String mode : List.of("-page", "-pageall")) {
+                    JsonNode wordpress = answers.get(id + mode).value();
+                    CallerFacts facts = Functions.facts(in);
+                    assertThat(new boolean[] {facts.blockTheme(), facts.hasThemeJson()})
+                            .as(id + mode + " facts")
+                            .containsExactly(
+                                    wordpress.path("blockTheme").asBoolean(),
+                                    wordpress.path("hasThemeJson").asBoolean());
+                    ObjectNode page = in.deepCopy();
+                    page.put("onDemand", wordpress.path("onDemand").asBoolean());
+                    page.set("queue", wordpress.path("queue"));
+                    JsonNode ours = Functions.ours("page", page, environment);
+                    comparePart(differences, id + mode, ours, wordpress);
+                }
+                compareJson(differences, id + "-editor", Functions.ours("editor_styles", in, environment), answers);
+                compareJson(differences, id + "-resolve", Functions.ours("resolve_vars", in, environment), answers);
+                comparisons.addAndGet(4);
+                assertThat(differences).as(id).isEmpty();
+            }));
+        }
+        tests.add(DynamicTest.dynamicTest("every session compared", () -> {
+            System.out.printf(
+                    "lib-wp-theme-json callers: %d sessions, %d comparisons, %.1f s%n",
+                    args.size(), comparisons.get(), (System.nanoTime() - start) / 1e9);
+            assertThat(comparisons.get()).isEqualTo(args.size() * 4);
+        }));
+        return tests.stream();
+    }
+
+    /** The front-end items and notices of one page case. */
+    static void comparePart(List<String> differences, String id, JsonNode ours, JsonNode wordpress) {
+        JsonNode theirs = wordpress.path("parts");
+        JsonNode mine = ours.path("parts");
+        if (theirs.size() != mine.size()) {
+            differences.add(id + ": " + theirs.size() + " items, ours " + mine.size());
+        }
+        for (int i = 0; i < Math.min(theirs.size(), mine.size()); i++) {
+            if (!theirs.get(i).asText().equals(mine.get(i).asText())) {
+                differences.add(id + " item " + i + ": "
+                        + firstDifference(theirs.get(i).asText(), mine.get(i).asText()));
+            }
+        }
+        if (!Functions.comparable(ours.path("warnings")).equals(Functions.comparable(wordpress.path("warnings")))) {
+            differences.add(id + " notices: " + wordpress.path("warnings") + " | ours " + ours.path("warnings"));
+        }
+    }
+
+    private static void compareJson(
+            List<String> differences, String id, JsonNode ours, Map<String, ParityCases.Answer> answers) {
+        String wordpress = Functions.comparable(answers.get(id).value());
+        String mine = Functions.comparable(ours);
+        if (!mine.equals(wordpress)) {
+            differences.add(id + ": " + firstDifference(wordpress, mine));
+        }
     }
 
     private static void compare(

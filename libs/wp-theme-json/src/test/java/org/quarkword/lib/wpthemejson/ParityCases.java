@@ -150,6 +150,21 @@ final class ParityCases {
         return answers;
     }
 
+    /**
+     * Runs each case in a php process of its own, for the driver functions that change the request's state for good
+     * (the front-end callers), and returns WordPress's answers by case id.
+     */
+    static Map<String, Answer> runEach(List<ParityCase> cases) throws IOException, InterruptedException {
+        Map<String, Answer> answers = new LinkedHashMap<>();
+        for (ParityCase c : cases) {
+            if (answers.containsKey(c.id())) {
+                throw new IllegalArgumentException("case id used twice: " + c.id());
+            }
+            answers.putAll(run(List.of(c)));
+        }
+        return answers;
+    }
+
     /** The session's registered block types and block style registry, as the driver's {@code blocks} gives them. */
     static synchronized JsonNode blocks(Session session) throws IOException, InterruptedException {
         JsonNode known = BLOCKS.get(session.key());

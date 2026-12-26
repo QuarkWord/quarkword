@@ -575,7 +575,7 @@ final class Functions {
             case "custom_css" ->
                 NODES.textNode(CustomCss.process(
                         in.path("css").asText(), in.path("selector").asText()));
-            default -> throw new IllegalArgumentException("no library function for " + fn);
+            default -> callers(fn, in, environment);
         };
     }
 
@@ -630,44 +630,102 @@ final class Functions {
         return out;
     }
 
-    /**
-     * {@code wp_get_global_stylesheet(types)} as a caller composes it from the library: the merged data of the case's
-     * theme context with the theme's file URIs resolved; no types are variables, styles and presets; the variables in
-     * their own call, then the other types; the default, theme and custom presets; the base layout rules only for a
-     * theme that is neither a block theme nor has theme.json; no layout rules when the theme disables them.
-     */
+    /** {@code wp_get_global_stylesheet(types)}: {@link GlobalStylesheet#of} on the case's merged data and facts. */
     private static JsonNode globalStylesheet(ObjectNode in, ThemeJsonEnvironment environment)
             throws IOException, InterruptedException {
-        ThemeJson merged = ThemeFileUris.resolve(merged(in, environment, Origin.CUSTOM), uris(in));
-        java.util.Set<StylesheetType> types = in.has("types")
-                ? types(in.get("types"))
-                : java.util.EnumSet.of(StylesheetType.VARIABLES, StylesheetType.STYLES, StylesheetType.PRESETS);
-        if (in.has("types") && types.isEmpty() && in.get("types").isEmpty()) {
-            types = java.util.EnumSet.of(StylesheetType.VARIABLES, StylesheetType.STYLES, StylesheetType.PRESETS);
-        }
-        java.util.Set<Origin> origins = java.util.EnumSet.of(Origin.DEFAULT, Origin.THEME, Origin.CUSTOM);
+        java.util.Set<StylesheetType> types =
+                in.has("types") ? types(in.get("types")) : java.util.EnumSet.noneOf(StylesheetType.class);
+        GlobalStylesheet.Css sheet = GlobalStylesheet.of(callerMerged(in, environment), types, facts(in));
+        ObjectNode out = NODES.objectNode();
+        out.put("css", sheet.css());
+        ArrayNode list = out.putArray("warnings");
+        sheet.warnings().forEach(list::add);
+        return out;
+    }
+
+    // the callers: global stylesheet, front-end parts, editor entries, duotone root, resolved variables
+
+    private static JsonNode callers(String fn, ObjectNode in, ThemeJsonEnvironment environment)
+            throws IOException, InterruptedException {
+        return switch (fn) {
+            case "page" -> page(in, environment, false);
+            case "duotone_page" -> page(in, environment, true);
+            case "editor_styles" -> editorStyles(in, environment);
+            case "resolve_vars" -> Variables.resolveStyles(merged(in, environment, Origin.CUSTOM));
+            default -> throw new IllegalArgumentException("no library function for " + fn);
+        };
+    }
+
+    /** The merged data of the case's theme context with the theme's file URIs resolved, as the callers read it. */
+    static ThemeJson callerMerged(ObjectNode in, ThemeJsonEnvironment environment)
+            throws IOException, InterruptedException {
+        return ThemeFileUris.resolve(merged(in, environment, Origin.CUSTOM), uris(in));
+    }
+
+    /**
+     * The facts of the case's theme: a block theme has {@code templates/index.html} in the theme or its parent, a theme
+     * has theme.json when either has the file, and the supports php reported say whether layout styles are disabled.
+     */
+    static CallerFacts facts(ObjectNode in) throws IOException, InterruptedException {
         Path child = GeneratedThemes.dir(in.path("stylesheet").asText());
         Path parent = parentDir(in);
         boolean hasThemeJson = Files.isRegularFile(child.resolve("theme.json"))
                 || (parent != null && Files.isRegularFile(parent.resolve("theme.json")));
         boolean blockTheme = Files.isRegularFile(child.resolve("templates/index.html"))
                 || (parent != null && Files.isRegularFile(parent.resolve("templates/index.html")));
-        StylesheetOptions options = StylesheetOptions.defaults()
-                .withBaseLayoutStyles(!blockTheme && !hasThemeJson)
-                .withDisableLayoutStyles(
-                        !PhpArrays.isEmpty(in.path("supportValues").path("disable-layout-styles")));
-        List<String> warnings = new ArrayList<>();
-        StringBuilder css = new StringBuilder();
-        if (types.remove(StylesheetType.VARIABLES)) {
-            css.append(merged.stylesheet(java.util.EnumSet.of(StylesheetType.VARIABLES), origins, options, warnings));
-        }
-        if (!types.isEmpty()) {
-            css.append(merged.stylesheet(types, origins, options, warnings));
-        }
+        return new CallerFacts(
+                blockTheme,
+                hasThemeJson,
+                !PhpArrays.isEmpty(in.path("supportValues").path("disable-layout-styles")));
+    }
+
+    /**
+     * {@code page}: the front-end items for the case's {@code onDemand} and the style {@code queue} php reported, the
+     * customizer CSS of {@code customizerCss}; {@code duotone_page} adds the duotone root of the {@code usedDuotone}
+     * slugs as one more item when it is not empty.
+     */
+    private static JsonNode page(ObjectNode in, ThemeJsonEnvironment environment, boolean duotone)
+            throws IOException, InterruptedException {
+        ThemeJson merged = callerMerged(in, environment);
+        java.util.Set<String> queue = new java.util.HashSet<>();
+        in.path("queue").forEach(h -> queue.add(h.asText()));
+        GlobalStylesheet.Parts parts = GlobalStylesheet.frontParts(
+                merged,
+                facts(in),
+                in.path("customizerCss").isTextual() ? in.get("customizerCss").textValue() : "",
+                in.path("onDemand").asBoolean(),
+                queue::contains);
         ObjectNode out = NODES.objectNode();
-        out.put("css", css.toString());
-        ArrayNode list = out.putArray("warnings");
-        warnings.forEach(list::add);
+        ArrayNode list = out.putArray("parts");
+        parts.parts().forEach(list::add);
+        if (duotone) {
+            List<String> used = new ArrayList<>();
+            in.path("usedDuotone").forEach(s -> used.add(s.asText()));
+            String root = DuotoneRoot.css(merged, used);
+            if (!root.isEmpty()) {
+                list.add(root);
+            }
+        }
+        ArrayNode warnings = out.putArray("warnings");
+        parts.warnings().forEach(warnings::add);
+        return out;
+    }
+
+    /** {@code editor_styles}: the entries as {@code {entries: [{css, __unstableType, isGlobalStyles}], warnings}}. */
+    private static JsonNode editorStyles(ObjectNode in, ThemeJsonEnvironment environment)
+            throws IOException, InterruptedException {
+        GlobalStylesheet.EditorEntries entries =
+                GlobalStylesheet.editorEntries(callerMerged(in, environment), facts(in));
+        ObjectNode out = NODES.objectNode();
+        ArrayNode list = out.putArray("entries");
+        for (EditorStyle e : entries.entries()) {
+            list.addObject()
+                    .put("css", e.css())
+                    .put("__unstableType", e.type())
+                    .put("isGlobalStyles", e.isGlobalStyles());
+        }
+        ArrayNode warnings = out.putArray("warnings");
+        entries.warnings().forEach(warnings::add);
         return out;
     }
 

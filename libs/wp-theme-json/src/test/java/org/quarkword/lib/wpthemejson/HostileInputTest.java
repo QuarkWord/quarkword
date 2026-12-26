@@ -500,4 +500,96 @@ class HostileInputTest {
         System.out.println(
                 "the variables of a one million step scale: " + (System.nanoTime() - start) / 1_000_000 + " ms");
     }
+
+    // the callers: global stylesheet, front-end parts, editor entries, duotone root, resolved variables
+
+    @Test
+    void callersAreBounded() throws Exception {
+        CallerFacts block = new CallerFacts(true, true, false);
+        // the hostile theme through the front end and the editor
+        String hostile = org.quarkword.testing.wporacle.OracleJson.MAPPER.writeValueAsString(TestThemes.hostile());
+        ThemeJsonEnvironment blocks = ThemeJsonEnvironment.of(
+                        List.of(
+                                new BlockTypeData("core/paragraph", null, null, List.of()),
+                                new BlockTypeData("core/group", null, null, List.of())),
+                        PhpSanitizeTitle.ascii())
+                .withLimits(UserDataLimits.none());
+        ThemeJson theme = blocks.create(ThemeJsonFiles.decode(hostile).data(), Origin.THEME);
+        String customizer = "</style>" + "h1{a:b}".repeat(100_000);
+        List<String> parts = bounded(
+                "the hostile theme on the front end",
+                hostile.length() + customizer.length(),
+                () -> GlobalStylesheet.frontParts(theme, block, customizer, true, h -> true)
+                        .parts());
+        assertThat(parts.get(0)).contains("h1{a:b}h1{a:b}");
+        assertThat(bounded(
+                        "the hostile theme in the editor",
+                        hostile.length(),
+                        () -> GlobalStylesheet.editorEntries(theme, block).entries()))
+                .hasSize(4);
+
+        // a 100,000-part selector in every block item
+        String selector = ".a, ".repeat(99_999) + ".a";
+        ThemeJsonEnvironment wide = ThemeJsonEnvironment.of(
+                        List.of(new BlockTypeData(
+                                "qwtj/x",
+                                NODES.objectNode().put("root", selector),
+                                NODES.objectNode().put("layout", true),
+                                List.of())),
+                        PhpSanitizeTitle.ascii())
+                .withLimits(UserDataLimits.none());
+        ThemeJson styled = wide.create(SanitizerTest.json(everyRule("qwtj/x")), Origin.THEME);
+        String items = boundedByOutput(
+                "a 100,000-part selector on the front end",
+                selector.length(),
+                () -> String.join(
+                        "\n",
+                        GlobalStylesheet.frontParts(styled, block, "", false, h -> true)
+                                .parts()));
+        assertThat(items).contains(":root :where(.a a, .a a, ");
+
+        // style values of a megabyte: many references, long fallbacks, references that never close, short runs
+        java.util.Map<String, String> values = java.util.Map.of("var(--wp--preset--color--base)", "#eee");
+        String repeated = "var(--wp--preset--color--base) ".repeat(30_000);
+        assertThat(bounded("30,000 references", repeated.length(), () -> Variables.resolve(repeated, values)))
+                .isEqualTo("#eee ".repeat(30_000));
+        String fallbacks = "var(--wp--preset--color--base) " + "var(a,b".repeat(100_000) + ")";
+        assertThat(bounded("a long fallback", fallbacks.length(), () -> Variables.resolve(fallbacks, values)))
+                .isEqualTo("#eee " + "var(a,b".repeat(100_000) + ")");
+        for (String value : List.of(
+                "var(--wp--preset--color--base) " + "var(".repeat(250_000),
+                "var(--wp--preset--color--base) " + "var(a ".repeat(150_000),
+                "var(" + "x".repeat(1_000_000) + " " + ")".repeat(1_000))) {
+            String resolved = bounded("a megabyte style value", value.length(), () -> Variables.resolve(value, values));
+            assertThat(resolved).hasSizeLessThanOrEqualTo(value.length());
+        }
+
+        // 10,000 duotone presets and 100,000 used slugs
+        ObjectNode many = NODES.objectNode().put("version", 3);
+        ArrayNode duotone = many.putObject("settings").putObject("color").putArray("duotone");
+        for (int i = 0; i < 10_000; i++) {
+            duotone.addObject()
+                    .put("slug", "d-" + i)
+                    .putArray("colors")
+                    .add("#000")
+                    .add("#fff");
+        }
+        ThemeJson presets = ThemeJsonEnvironment.of(List.of(), PhpSanitizeTitle.ascii())
+                .withLimits(UserDataLimits.none())
+                .create(many, Origin.THEME);
+        List<String> used = new java.util.ArrayList<>();
+        for (int i = 0; i < 100_000; i++) {
+            used.add("d-" + (i * 7 % 12_000));
+        }
+        String root = bounded("100,000 used duotone slugs", 1_000_000, () -> DuotoneRoot.css(presets, used));
+        assertThat(root.split("--wp--preset--duotone--", -1)).hasSize(10_001);
+
+        // an item of a megabyte of style tags
+        String tags = "<style>".repeat(150_000) + "</style>";
+        assertThat(bounded(
+                        "a megabyte of style tags",
+                        tags.length(),
+                        () -> GlobalStylesheet.inlineItem(tags, new java.util.ArrayList<>())))
+                .hasSize(tags.length() - "<style></style>".length());
+    }
 }

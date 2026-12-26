@@ -76,6 +76,17 @@
  *                      the disable-layout-styles theme support added for the call when asked;
  *   global_stylesheet  {types?}: {css: wp_get_global_stylesheet(types), warnings} after wp_clean_theme_json_cache();
  *   custom_css         {css, selector}: WP_Theme_JSON's protected process_blocks_custom_css(css, selector).
+ Caller functions (each after wp_clean_theme_json_cache(); the front-end ones change the request's state for good, so
+ a session runs one of them as its only case):
+ *   page               {onDemand, queue?}: should_load_block_assets_on_demand answered with onDemand, the queue's
+ *                      handles enqueued, wp_enqueue_global_styles(): {parts: the global-styles inline items, onDemand,
+ *                      blockTheme, hasThemeJson, queue: the style queue, warnings: the case's notices except the
+ *                      resolver's};
+ *   duotone_page       {onDemand, queue?, blocks}: page, then each markup of blocks through do_blocks and
+ *                      WP_Duotone::output_global_styles(): as page;
+ *   editor_styles      the styles entries of get_block_editor_settings() for the site editor whose isGlobalStyles is
+ *                      true: {entries, warnings};
+ *   resolve_vars       wp_get_global_styles() with the resolve-variables transform.
  * The typed tree writes an array as ["a", [[key, value]...]] with keys ["i", "<int>"] or ["s", "<string>"], an int as
  * ["i", "<digits>"], a float as ["f", "<16 hex digits of its IEEE 754 bits, big-endian>"], a string as ["s", text], a
  * boolean as ["b", value] and null as ["n"].
@@ -477,6 +488,65 @@ function qwtj_fn_sheets(array $c) {
         case 'custom_css':
             return QWTJ_Theme_JSON_Instance::call(new WP_Theme_JSON(), 'process_blocks_custom_css',
                 array($c['css'], $c['selector']));
+    }
+    return qwtj_fn_callers($c);
+}
+
+// the callers: global stylesheet, front-end parts, editor entries, duotone root, resolved variables
+
+/** The case's notices without those of the resolver reading the theme files and the user post. */
+function qwtj_caller_messages(array $c) {
+    $out = array();
+    foreach ($GLOBALS['qwtj_notices'][$c['id']] ?? array() as $notice) {
+        if (!str_starts_with($notice, 'wp_trigger_error(wp_json_file_decode)')
+            && !str_starts_with($notice, 'wp_trigger_error(WP_Theme_JSON_Resolver::')) {
+            $out[] = substr($notice, strpos($notice, '): ') + 3);
+        }
+    }
+    return $out;
+}
+
+function qwtj_fn_callers(array $c) {
+    switch ($c['fn']) {
+        case 'page':
+        case 'duotone_page':
+            wp_clean_theme_json_cache();
+            $onDemand = empty($c['onDemand']) ? '__return_false' : '__return_true';
+            add_filter('should_load_block_assets_on_demand', $onDemand);
+            foreach ($c['queue'] ?? array() as $handle) {
+                wp_enqueue_style($handle);
+            }
+            wp_enqueue_global_styles();
+            if ('duotone_page' === $c['fn']) {
+                foreach ($c['blocks'] as $markup) {
+                    do_blocks($markup);
+                }
+                WP_Duotone::output_global_styles();
+            }
+            $after = wp_styles()->get_data('global-styles', 'after');
+            return array(
+                'parts' => is_array($after) ? $after : array(),
+                'onDemand' => wp_should_load_block_assets_on_demand(),
+                'blockTheme' => wp_is_block_theme(),
+                'hasThemeJson' => wp_theme_has_theme_json(),
+                'queue' => wp_styles()->queue,
+                'warnings' => qwtj_caller_messages($c),
+            );
+        case 'editor_styles':
+            wp_clean_theme_json_cache();
+            wp_scripts();
+            $context = new WP_Block_Editor_Context(array('name' => 'core/edit-site'));
+            $settings = get_block_editor_settings(array(), $context);
+            $entries = array();
+            foreach ($settings['styles'] as $style) {
+                if (true === ($style['isGlobalStyles'] ?? null)) {
+                    $entries[] = $style;
+                }
+            }
+            return array('entries' => $entries, 'warnings' => qwtj_caller_messages($c));
+        case 'resolve_vars':
+            wp_clean_theme_json_cache();
+            return wp_get_global_styles(array(), array('transforms' => array('resolve-variables')));
     }
     throw new InvalidArgumentException('no driver function ' . $c['fn']);
 }
