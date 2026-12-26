@@ -180,12 +180,16 @@ public class JpaPostImports implements PostImports {
         Objects.requireNonNull(excerpt, "excerpt");
         SiteId siteId = allowed(post);
         PostEntity row = locked(siteId, post);
+        boolean changed = !row.content.equals(content) || !row.excerpt.equals(excerpt);
         writes.written(() -> {
             row.content = content;
             row.excerpt = excerpt;
             posts.flush();
             return null;
         });
+        if (changed) {
+            events.textReplaced(siteId, PostDates.now(clock), post, row.type);
+        }
     }
 
     /** The current site, once the caller may import there and the post is one of its posts. */

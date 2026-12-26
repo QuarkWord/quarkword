@@ -232,6 +232,7 @@ and tag balancing for everyone:
 | revision restore and an autosave of the user's own draft | `Posts.update`, as the restoring user (the revisions module); autosave revision rows go through the same sanitizer |
 | WXR import items and attachments | `Posts.create` / `Posts.update`, filtered when forced |
 | WXR import backfills (`PostImports.replaceText`) | none: WordPress's importer writes that text with plain SQL; only text the import already saved through the filters is rewritten (attachment URLs, the base URL) |
+| posts QuarkWord seeds itself (`SeededPosts`, the user global styles post) | none: stored as WordPress stores a save made with kses removed |
 
 ### Kept ids
 
@@ -307,6 +308,16 @@ nothing. While a cache post of another status (draft, private, pending, trash) h
 lower-case ASCII letters, digits, `-` or `_` names no post. Deleting a user keeps the cache posts it caused, as
 WordPress keeps them; WordPress keeps the deleted user's id as their author, QuarkWord leaves them without one.
 
+### Seeded posts
+
+`SeededPosts.insertUnless(exists, changes)` inserts a post QuarkWord seeds itself (the global styles module's user
+global styles post of a theme), stored as WordPress stores a save made with kses removed: no save filter runs, so the
+content is kept byte for byte whoever the caller is; no capability is checked; the author is the one given, or none;
+and the save events fire as for any insert. It joins the caller's transaction and takes the site's post lock first,
+then asks `exists`: when it answers true nothing is inserted. The lock is held until the caller's transaction ends, so
+the caller adds what belongs to the post (its terms) in that transaction, and callers seeding the same post one after
+the other, or at once, leave one post.
+
 ### Import writes
 
 `PostImports` makes the writes WordPress's importer makes below `wp_insert_post`. Each needs the `import` capability on
@@ -321,7 +332,8 @@ and text writes move the version, so an editor's save based on an older read is 
 - `stick(post)`: sticky for any type and password, as the importer's `stick_post` does.
 - `setParent(post, parent)` and `replaceText(post, content, excerpt)`: the parent and text backfills the importer writes
   with plain SQL. The parent must be a post of the same site, with no loop check; the text is stored as given, with no
-  kses. Setting a parent fires `PostParentChanged` (no save event, so no revision).
+  kses. Setting a parent fires `PostParentChanged`, and a text that changes fires `PostTextReplaced` (no save event,
+  so no revision).
 - `filtered(work)`: runs the work with every save of the calling thread filtered, whatever the caller may save
   unfiltered. This is WordPress's `force_filtered_html_on_import`, which a network turns on for every import: kses on
   title, content and excerpt, custom CSS stripped from blocks (also for a caller with `edit_css`), the `footnotes`
@@ -470,7 +482,8 @@ it for rollback, whatever the exception type) and again to `@ObservesAsync` obse
 | `PostDeleted` | `deleted_post`, `deleted_post_{type}` | after the delete, with the post's id and type |
 | `AttachmentAdded` | `add_attachment` | an attachment created by `create`, in place of the save events |
 | `AttachmentEdited` | `edit_attachment`, `attachment_updated` | an attachment updated by `update`, with the attachment before and after, in place of the save events |
-| `PostParentChanged` | (none) | `PostImports.setParent`, with the post and its new parent; the importer's other writes fire nothing |
+| `PostParentChanged` | (none) | `PostImports.setParent`, with the post and its new parent |
+| `PostTextReplaced` | (none) | `PostImports.replaceText` when it changes the content or the excerpt, with the post and its type; the importer's other writes fire nothing |
 | `PostMetaChanged` | `added_post_meta`, `updated_post_meta`, `deleted_post_meta` | a meta value added, updated or deleted through `PostMeta`, a featured image set or removed, or one of the module's own keys written (edit locks, page templates, internal keys such as the embed cache's), with the post and the key; not a save |
 
 Saves of attachments by `create` and `update` fire `AttachmentAdded` and `AttachmentEdited` instead of the save events

@@ -33,6 +33,7 @@ import org.quarkword.posts.PostImports.MetaEntry;
 import org.quarkword.posts.PostLookups;
 import org.quarkword.posts.PostSaved;
 import org.quarkword.posts.PostSnapshot;
+import org.quarkword.posts.PostTextReplaced;
 import org.quarkword.posts.Posts;
 import org.quarkword.posts.SaveFilters;
 import org.quarkword.posts.StickyChanged;
@@ -62,6 +63,17 @@ class PostImportsDbTest {
 
         void sticky(@Observes StickyChanged event) {
             seen.add("sticky " + event.id().value() + "=" + event.sticky());
+        }
+
+        final List<String> replaced = new CopyOnWriteArrayList<>();
+
+        List<String> replaced() {
+            return replaced;
+        }
+
+        void replaced(@Observes PostTextReplaced event) {
+            replaced.add(event.post().value() + " " + event.type() + " site "
+                    + event.site().value());
         }
     }
 
@@ -386,6 +398,35 @@ class PostImportsDbTest {
         assertThat(stored.excerpt()).isEqualTo("<script>e</script>");
         assertThat(stored.modifiedAt()).isEqualTo(post.modifiedAt());
         assertThat(recorder.seen()).isEmpty();
+    }
+
+    @Test
+    void replaceTextAnnouncesOnlyAChange() throws Exception {
+        PostSnapshot post = post(PostChanges.builder()
+                .type("page")
+                .title("Backfilled")
+                .content("before")
+                .excerpt("short")
+                .status("publish"));
+        recorder.replaced().clear();
+        // the same texts: written, not announced
+        asAdmin(() -> imports.replaceText(post.id(), "before", "short"));
+        assertThat(recorder.replaced()).isEmpty();
+        // a new content, then a new excerpt: each announced once, with the post's type
+        asAdmin(() -> imports.replaceText(post.id(), "after", "short"));
+        assertThat(recorder.replaced()).containsExactly(post.id().value() + " page site 1");
+        asAdmin(() -> imports.replaceText(post.id(), "after", "longer"));
+        assertThat(recorder.replaced())
+                .containsExactly(post.id().value() + " page site 1", post.id().value() + " page site 1");
+        // a refused call announces nothing
+        recorder.replaced().clear();
+        assertThatThrownBy(() -> Identities.onSite(TestData.MAIN, Identities.user(contributor), () -> {
+                    imports.replaceText(post.id(), "refused", "refused");
+                    return null;
+                }))
+                .isInstanceOf(ForbiddenException.class);
+        assertThat(recorder.replaced()).isEmpty();
+        assertThat(find(post.id()).content()).isEqualTo("after");
     }
 
     @Test

@@ -21,6 +21,7 @@ import org.quarkword.posts.PostSaved;
 import org.quarkword.posts.PostScheduled;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.posts.PostStatusChanged;
+import org.quarkword.posts.PostTextReplaced;
 import org.quarkword.posts.PostTrashed;
 import org.quarkword.posts.PostTypes;
 import org.quarkword.posts.PostUpdated;
@@ -73,6 +74,9 @@ public class PostEvents {
 
     @Inject
     Event<PostParentChanged> parentChanged;
+
+    @Inject
+    Event<PostTextReplaced> textReplaced;
 
     @Inject
     Event<PostTrashed> trashedEvent;
@@ -165,6 +169,11 @@ public class PostEvents {
     /** An import set a post's parent. */
     public void parentChanged(SiteId site, Instant at, PostId post, PostId parent) {
         transactions.publish(parentChanged, new PostParentChanged(site, at, post, parent));
+    }
+
+    /** An import's backfill rewrote a post's content or excerpt. */
+    public void textReplaced(SiteId site, Instant at, PostId post, String type) {
+        transactions.publish(textReplaced, new PostTextReplaced(site, at, post, type));
     }
 
     /** A post was moved to the trash; fired for every type, attachments included. */

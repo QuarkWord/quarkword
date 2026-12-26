@@ -73,7 +73,7 @@ public interface PostImports {
     /**
      * Replaces the post's content and excerpt as given: no kses or other save filter runs. The caller passes text that
      * was already filtered for the importing user (text a save stored, then rewrote without adding markup); this is the
-     * importer's backfill, not a way to store unfiltered text.
+     * importer's backfill, not a way to store unfiltered text. A change of either text fires {@link PostTextReplaced}.
      */
     void replaceText(PostId post, String content, String excerpt);
 }
