@@ -12,3 +12,6 @@ none none D2 the caps on user data are off in parity runs; no oracle case reache
 fonts-d4-* font_faces D4 WordPress stops on a face that is not an array; the face is read as absent
 fonts-settings-d4-* fonts_from_settings D4 WordPress stops on a list or object family name, scalar faces or a scalar face, a list source entry or text typography; read as absent
 gen/* d4 D4 WordPress stops with a PHP error on a generated shape (scalar indexed, array read as text); read as absent
+none none D3 strings are UTF-16: invalid UTF-8 cannot reach the library, and no oracle case can carry a lone surrogate
+none none D6 get_data key sets PHP orders inconsistently; the generators keep free keys to letters and dashes
+none none D7 resolve-variables on values of about half a megabyte; the generators keep values short
