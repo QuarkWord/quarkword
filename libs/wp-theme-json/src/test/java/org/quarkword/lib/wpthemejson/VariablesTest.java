@@ -180,6 +180,38 @@ class VariablesTest {
         assertThat(cases).hasSize(3);
     }
 
+    /**
+     * Values of 60,000 references resolve in time linear in the value, where a replacement by the same text or a
+     * search already shown absent would scan the whole value again: unknown references, distinct unknown names, and a
+     * known reference repeated with a value that holds a reference itself.
+     */
+    @Test
+    void hostileReferencesAreLinear() {
+        Map<String, String> values = Map.of("var(--wp--custom--a)", "var(--wp--preset--color--b)");
+        String unknown = "var(--nope) ".repeat(60_000);
+        assertThat(HostileInputTest.boundedByOutput(
+                        "60,000 unknown references", unknown.length(), () -> resolved(unknown, values)))
+                .isEqualTo(unknown);
+        StringBuilder names = new StringBuilder();
+        for (int i = 0; i < 60_000; i++) {
+            names.append("var(--nope-").append(i).append(") ");
+        }
+        String distinct = names.toString();
+        assertThat(HostileInputTest.boundedByOutput(
+                        "60,000 distinct unknown references", distinct.length(), () -> resolved(distinct, values)))
+                .isEqualTo(distinct);
+        String known = "var(--wp--custom--a) ".repeat(60_000);
+        assertThat(HostileInputTest.boundedByOutput(
+                        "60,000 known references", known.length(), () -> resolved(known, values)))
+                .isEqualTo("var(--wp--preset--color--b) ".repeat(60_000));
+    }
+
+    /** The value resolved, or the value itself when it holds no reference. */
+    private static String resolved(String value, Map<String, String> values) {
+        String out = Variables.resolve(value, values);
+        return out == null ? value : out;
+    }
+
     private static ObjectNode child(ObjectNode parent, String key) {
         return parent.has(key) ? (ObjectNode) parent.get(key) : parent.putObject(key);
     }

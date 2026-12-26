@@ -17,10 +17,12 @@ import java.util.Objects;
  * as stored, and its content filter lets through a value whose first part is safe, so a colour such as
  * {@code red;}body{display:none} adds a page-wide rule. The guard removes every user-origin value whose text holds
  * {@code ;}, <code>{</code>, <code>}</code> or {@code </}, except custom CSS ({@code css}), which is CSS by design and
- * is removed only when it holds {@code </}. Font sources and family names, which WordPress prints unescaped inside
- * {@code url('...')} and the {@code @font-face} rule, are also removed when they hold {@code '}, {@code )},
- * {@code "} or a backslash. Documents of the other origins are returned unchanged: theme files are trusted, as in
- * WordPress.
+ * is removed only when it holds {@code </}. Font texts, which WordPress prints unescaped, are also removed when they
+ * could break out of their place: a font source (printed inside {@code url('...')}) or the family name printed in
+ * {@code @font-face} (the first comma-separated part of {@code fontFamily}, its quotes trimmed) holding {@code '},
+ * {@code )}, {@code "} or a backslash, and a family's {@code fontFamily} or any other face descriptor with an
+ * unclosed quote or a backslash. Quoted names such as {@code "Qw Sans", serif} are kept. Documents of the other
+ * origins are returned unchanged: theme files are trusted, as in WordPress.
  */
 public final class UserOriginGuard {
 
@@ -34,10 +36,12 @@ public final class UserOriginGuard {
      * (from the root settings and each block's settings, its presets keyed by origin); any other settings value holding
      * one ({@code custom} values and keys, layout sizes, every other text) is removed; every style value holding one
      * (declaration values, indirect values such as the block gap, {@code ref} paths) is removed; a style's
-     * {@code css} text is removed only when it holds {@code </}; in each font family, a {@code name} or
-     * {@code fontFamily} text holding {@code '}, {@code )}, {@code "} or a backslash is removed, and so is each face's
-     * {@code src} text (or text entry of a {@code src} list or object) holding one. A document of another origin is
-     * returned as it is.
+     * {@code css} text is removed only when it holds {@code </}; in each font family, a {@code fontFamily} text is
+     * removed when the name WordPress parses from it holds {@code '}, {@code )}, {@code "} or a backslash or when it
+     * has an unclosed quote or a backslash, each face's {@code src} text (or text entry of a {@code src} list or
+     * object) holding one of the four is removed, and so is every other face descriptor whose texts (keys of a
+     * {@code fontVariationSettings} object included) have an unclosed quote or a backslash. A document of another
+     * origin is returned as it is.
      */
     public static ThemeJson apply(ThemeJson userOrigin) {
         Objects.requireNonNull(userOrigin, "userOrigin");
@@ -116,17 +120,68 @@ public final class UserOriginGuard {
         return text.indexOf('\'') >= 0 || text.indexOf(')') >= 0 || text.indexOf('"') >= 0 || text.indexOf('\\') >= 0;
     }
 
-    /** One font family: its name texts and its faces' source texts that break out of their place removed. */
+    /**
+     * True for a text that could end the declaration it is printed in from inside a CSS string: a quote left open at
+     * its end or across a line break, or a backslash. Balanced quotes ({@code "liga" 1}) are kept.
+     */
+    static boolean breaksDescriptor(String text) {
+        char open = 0;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c == '\\') {
+                return true;
+            }
+            if (open == 0) {
+                if (c == '"' || c == '\'') {
+                    open = c;
+                }
+            } else if (c == open) {
+                open = 0;
+            } else if (c == '\n' || c == '\r' || c == '\f') {
+                return true;
+            }
+        }
+        return open != 0;
+    }
+
+    /** True for a value whose texts, or keys of an object at any depth, break out of a descriptor. */
+    private static boolean holdsBreakingDescriptor(JsonNode tree) {
+        Deque<JsonNode> work = new ArrayDeque<>();
+        work.push(tree);
+        while (!work.isEmpty()) {
+            JsonNode node = work.pop();
+            if (node.isTextual() && breaksDescriptor(node.textValue())) {
+                return true;
+            }
+            if (node.isObject()) {
+                for (Iterator<Map.Entry<String, JsonNode>> it = node.fields(); it.hasNext(); ) {
+                    Map.Entry<String, JsonNode> e = it.next();
+                    if (breaksDescriptor(e.getKey())) {
+                        return true;
+                    }
+                    work.push(e.getValue());
+                }
+            } else if (node.isArray()) {
+                node.forEach(work::push);
+            }
+        }
+        return false;
+    }
+
+    /**
+     * One font family: a {@code fontFamily} whose face name or text breaks out of its place removed, then in each face
+     * the source texts and descriptors that do.
+     */
     private static void fontFamily(JsonNode family) {
         if (!family.isObject()) {
             return;
         }
         ObjectNode object = (ObjectNode) family;
-        for (String key : List.of("name", "fontFamily")) {
-            JsonNode value = object.get(key);
-            if (value != null && value.isTextual() && breaksFontText(value.textValue())) {
-                object.remove(key);
-            }
+        JsonNode name = object.get("fontFamily");
+        if (name != null
+                && name.isTextual()
+                && (breaksFontText(FontFamilies.name(name.textValue())) || breaksDescriptor(name.textValue()))) {
+            object.remove("fontFamily");
         }
         JsonNode faces = object.get("fontFace");
         if (faces == null || !PhpArrays.isArray(faces)) {
@@ -135,6 +190,12 @@ public final class UserOriginGuard {
         for (JsonNode face : faces) {
             if (!face.isObject()) {
                 continue;
+            }
+            for (Iterator<Map.Entry<String, JsonNode>> it = face.fields(); it.hasNext(); ) {
+                Map.Entry<String, JsonNode> e = it.next();
+                if (!e.getKey().equals("src") && holdsBreakingDescriptor(e.getValue())) {
+                    it.remove();
+                }
             }
             JsonNode src = face.get("src");
             if (src == null) {

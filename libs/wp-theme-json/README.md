@@ -284,13 +284,13 @@ same rows. D1, D2, D3, D6 and D7 have no oracle case, so each is a `none` line.
 
 | Label | WordPress | QuarkWord | Why |
 |---|---|---|---|
-| D1 | prints the user's values as stored: its content filter keeps a value whose first `;`-separated part is safe (`red;}body{display:none` adds a page-wide rule), saves by users with `unfiltered_html` keep everything, and font family names and sources print unescaped inside the `@font-face` rule and `url('...')` | `UserOriginGuard.apply`, where a caller applies it to the user origin, drops a preset item holding `;`, `{`, `}` or `</` anywhere, and removes every other settings value or key and every style value holding one; custom CSS (`css`) is removed only when it holds `</`; a user font family's `name`, `fontFamily` or face `src` holding `'`, `)`, `"` or `\` is removed too. Theme, default and blocks documents are returned unchanged | security |
+| D1 | prints the user's values as stored: its content filter keeps a value whose first `;`-separated part is safe (`red;}body{display:none` adds a page-wide rule), saves by users with `unfiltered_html` keep everything, and font family names and sources print unescaped inside the `@font-face` rule and `url('...')` | `UserOriginGuard.apply`, where a caller applies it to the user origin, drops a preset item holding `;`, `{`, `}` or `</` anywhere, and removes every other settings value or key and every style value holding one; custom CSS (`css`) is removed only when it holds `</`; a user face `src`, or a `fontFamily` whose name printed in `@font-face` (its first comma-separated part, quotes trimmed) holds `'`, `)`, `"` or `\`, is removed too, and so is a `fontFamily` or other face descriptor with an unclosed quote or a `\` (quoted names such as `"Qw Sans", serif` and settings such as `"liga" 1` are kept). Theme, default and blocks documents are returned unchanged | security |
 | D2 | accepts any size of user data, or runs out of memory | caps on by default and off with `UserDataLimits.none()` (parity runs): a spacing scale of more than 2,000,000 steps is read as absent with a warning (any origin), and `check` rejects user styles with a preset list of more than 1,000 items or more than 64 nested arrays, naming the path | resource limits |
 | D3 | works on UTF-8 bytes | strings are UTF-16: invalid UTF-8 cannot reach the library; a lone surrogate in a `JsonNode` or in text that is not JSON becomes U+FFFD where lib-wp-kses works on the text (the font face text, the content filter's checks) and stays as it is elsewhere; a lone surrogate escape in JSON text is undecodable, as in PHP | Java strings |
 | D4 | stops with a PHP fatal or type error on some shapes (listed below) | reads the shape as absent and goes on: the rest of the document is read and printed as WordPress would without it | PHP fatal errors are not copied |
 | D5 | (no longer a difference: reserved and never used) | | |
 | D6 | orders `get_data` keys with PHP's sort, which compares some key sets inconsistently (`"01"`, `"0x1A"` and `"1 "` among free `custom` keys), so the order depends on the sort's steps | a stable sort with PHP's key comparison; every consistently ordered key set matches | not reproducible without PHP's sort |
-| D7 | `resolve-variables` on a style value of about half a megabyte or more holding many `var(` stops at PCRE's backtrack limit and leaves the value unchanged | resolves the references in linear time | PCRE limits |
+| D7 | `resolve-variables` on some large hostile style values (about half a megabyte holding many unclosed `var(`) stops at PCRE's backtrack limit and leaves the value unchanged; on others its scan is only slow | resolves the references it finds; the scan is linear, and so are the replacements unless many distinct references name a defined variable | PCRE limits |
 
 The shapes of D4, each read as absent (a list or object where WordPress reads text, a scalar where it indexes):
 - block types: a `selectors.root` that is a list or object or an `__experimentalDuotone` list (WordPress cannot list
@@ -311,9 +311,9 @@ The shapes of D4, each read as absent (a list or object where WordPress reads te
   `color.duotone` preset list;
 - user data: a scalar style node, a preset item that is a string, an array where `remove_insecure_properties` or the
   filter reads a text;
-- fonts: a face that is not an object or list, a family whose `fontFamily` is a list or object or whose `fontFace`
-  is a text, number or `true` (the family is skipped), a list `src` entry (kept; the face is then dropped with
-  WordPress's notice), a variation's `theme` families that are not a list or object.
+- fonts: a text `typography` settings group, a face that is not an object or list, a family whose `fontFamily` is a
+  list or object or whose `fontFace` is a text, number or `true` (the family is skipped), a list `src` entry (kept;
+  the face is then dropped with WordPress's notice), a variation's `theme` families that are not a list or object.
 
 ## Security notes
 
@@ -322,12 +322,14 @@ The shapes of D4, each read as absent (a list or object where WordPress reads te
 - **WordPress's content filter is weak, and copied.** `GlobalStylesFilter` keeps what WordPress keeps: a value whose
   first `;`-separated part is safe passes whole, a style node holding `css` is kept whole for a user who may edit CSS
   (`edit_css`; its pseudo classes and viewports are still checked), and saves by users with `unfiltered_html` skip
-  the filter entirely. Run
-  `UserOriginGuard.apply` on the user origin when it is read (D1), after `UserDataLimits.check` (D2).
+  the filter entirely. Run `UserOriginGuard.apply` on the user origin when it is read (D1), after
+  `UserDataLimits.check` (D2). A user style value with an unclosed quote (`red'`) passes WordPress's filter and the
+  guard alike and, as in WordPress, swallows the later rules of the one-line stylesheet.
 - **Font texts print unescaped.** WordPress prints font family names and font file URLs unescaped inside the
   `@font-face` rule and `url('...')`, so a `'`, `)`, `"` or `\` in them can end or open a string and break the rule;
-  theme files print as they are, as in WordPress, while the user-origin guard (D1) also drops a user's font family
-  name or source holding one of these characters. Only `wp_strip_all_tags` is applied to the faces' text.
+  theme files print as they are, as in WordPress, while the user-origin guard (D1) also drops a user's font source
+  or family whose face name holds one of these characters, and a face descriptor with an unclosed quote or a `\`.
+  Only `wp_strip_all_tags` is applied to the faces' text.
 - **`</style` must be escaped by the printer.** The stylesheets come back as WordPress stores them; WordPress's HTML
   API rewrites `</style` when it prints the element, so the caller that inlines a stylesheet must escape it too.
 - **Theme file URIs.** `themeFileUri` sees only `file:./` references (with every `file:./` removed); background image
@@ -340,14 +342,17 @@ The shapes of D4, each read as absent (a list or object where WordPress reads te
   are decoded, copied, migrated, constructed, merged, viewed with `data()`, written as custom variables, filtered,
   checked against the caps and encoded without recursion on their depth.
 - Every entry point is linear in its input, or `n log n` where WordPress sorts; output that is larger than the input
-  by nature (a selector list repeated in every rule, a large spacing scale) is linear in the output.
+  by nature (a selector list repeated in every rule, a large spacing scale) is linear in the output. The one
+  exception is `Variables.resolveStyles`: like WordPress, it replaces each reference over the whole value, so a value
+  holding many distinct references to defined variables costs one pass per reference; references that change
+  nothing, unknown ones included, and repeats of one reference cost nothing more.
 - Hostile-input tests run within 10 seconds each, at least eight times the time measured on a development machine,
   and allocate less than 200 bytes per input character plus 10 MB (per input and output character where the output
   dwarfs the input): a 4 MiB theme.json with 3,000-entry palettes for 20 blocks, a `settings.custom` path of 511
   nested containers (512 are undecodable), a tree built in code 100,000 levels deep, a selector list of 100,000
   parts, a megabyte of block custom CSS with over 50,000 `&`, a spacing scale of 1,000,000 steps (constructed and
-  written; WordPress never finishes that stylesheet), a font family with 10,000 faces, a 4 MiB user post and the
-  content filter on hostile styles.
+  written; WordPress never finishes that stylesheet), a font family with 10,000 faces, a 4 MiB user post, the
+  content filter on hostile styles and style values of 60,000 `var()` references (unknown, distinct or repeated).
 - Documents, environments and values are immutable and thread-safe: one core origin merged into 100 theme chains on
   8 threads gives each chain the bytes a fresh core gives and stays unchanged; every tree returned is a copy.
 - The environment caches the schemas of documents without block style variations (at most three), keyed by their

@@ -166,9 +166,10 @@ class UserOriginGuardTest {
     void userFontTextsBreakingOutOfTheirPlaceAreDropped() {
         ThemeJson guarded = UserOriginGuard.apply(user(FONT_CONTENT));
         String raw = Functions.comparable(guarded.rawData().path("settings"));
+        // the display name is never printed in a face: it stays
         assertThat(raw)
-                .doesNotContain("'", ")")
-                .contains("{\"slug\":\"qw-a\",\"fontFamily\":\"QwA\",\"fontFace\":[[],{\"src\":"
+                .doesNotContain("a'b", "x)", "c'", "Qw)B")
+                .contains("{\"slug\":\"qw-a\",\"name\":\"Qw's A\",\"fontFamily\":\"QwA\",\"fontFace\":[[],{\"src\":"
                         + "[\"https://f.example/ok.woff2\"]}]}")
                 .contains("{\"slug\":\"qw-b\",\"name\":\"Qw B\",\"fontFace\"");
         FontFaces.Result faces = FontFaces.write(FontFamilies.fromSettings(guarded.settings(), URIS));
@@ -181,6 +182,90 @@ class UserOriginGuardTest {
         assertThat(guardedSrc("https://f.example/q\".woff2")).isEmpty();
         assertThat(guardedSrc("https://f.example/q\\.woff2")).isEmpty();
         assertThat(guardedSrc("https://f.example/q.woff2")).containsExactly("https://f.example/q.woff2");
+    }
+
+    /**
+     * Families as WordPress's font library and style variations write them: the family names quoted, a face with
+     * quoted feature settings and a quoted family, a name with an apostrophe.
+     */
+    private static final String QUOTED_FONTS = "{\"version\":3,\"isGlobalStylesUserThemeJSON\":true,\"settings\":"
+            + "{\"typography\":{\"fontFamilies\":[{\"slug\":\"qw-code\",\"name\":\"Qw Code\",\"fontFamily\":"
+            + "\"\\\"Qw Code\\\", monospace\",\"fontFace\":[{\"fontFamily\":\"Qw Code\",\"fontStyle\":\"normal\","
+            + "\"fontWeight\":\"300 900\",\"src\":[\"file:./assets/fonts/qw-code.woff2\"]}]},"
+            + "{\"slug\":\"qw-sans-pro\",\"name\":\"Qw Sans Pro\",\"fontFamily\":\"\\\"Qw Sans Pro\\\", system-ui\","
+            + "\"fontFace\":[{\"fontFamily\":\"\\\"Qw Sans Pro\\\"\",\"fontFeatureSettings\":"
+            + "\"\\\"liga\\\" 1, 'kern'\",\"fontVariationSettings\":{\"wght\":400},"
+            + "\"unicodeRange\":\"U+0000-00FF\",\"src\":\"https://f.example/qw-sans-pro.woff2\"}]},"
+            + "{\"slug\":\"qw-o\",\"name\":\"O'Qw\",\"fontFamily\":\"'Qw O', serif\","
+            + "\"fontFace\":[{\"src\":\"https://f.example/qw-o.woff2\"}]}]}}}";
+
+    @Test
+    void quotedFamilyNamesAreKept() {
+        ThemeJson user = user(QUOTED_FONTS);
+        ThemeJson guarded = UserOriginGuard.apply(user);
+        assertThat(Functions.comparable(guarded.rawData())).isEqualTo(Functions.comparable(user.rawData()));
+        assertThat(FontFaces.element(FontFaces.write(FontFamilies.fromSettings(guarded.settings(), URIS))))
+                .isEqualTo(FontFaces.element(FontFaces.write(FontFamilies.fromSettings(user.settings(), URIS))))
+                .contains("font-family:\"Qw Code\";", "font-family:\"Qw Sans Pro\";", "font-family:\"Qw O\";");
+        assertThat(guarded.stylesheet(
+                        java.util.Set.of(StylesheetType.VARIABLES),
+                        java.util.Set.of(Origin.CUSTOM),
+                        StylesheetOptions.defaults()))
+                .contains("--wp--preset--font-family--qw-code: \"Qw Code\", monospace;")
+                .contains("--wp--preset--font-family--qw-sans-pro: \"Qw Sans Pro\", system-ui;");
+    }
+
+    @Test
+    void familyNamesBreakingOutOfTheFaceAreDropped() {
+        for (String family : List.of("Evil')", "Qw\\", "\"A\"B\", x", "Qw'A", "\"Qw)\", serif", "\"Qw Code, serif")) {
+            assertThat(guardedFamily(NODES.objectNode().put("fontFamily", family)))
+                    .as("family %s", family)
+                    .doesNotContainKey("fontFamily");
+        }
+    }
+
+    @Test
+    void faceDescriptorsBreakingOutOfTheRuleAreDropped() {
+        ObjectNode face = NODES.objectNode()
+                .put("fontFamily", "Qw\"X")
+                .put("fontStyle", "normal")
+                .put("fontWeight", "400")
+                .put("fontStretch", "'x")
+                .put("fontFeatureSettings", "\"liga")
+                .put("fontVariant", "\"a\" '")
+                .put("unicodeRange", "U+0\\")
+                .put("ascentOverride", "90%")
+                .put("src", "https://f.example/q.woff2");
+        face.putObject("fontVariationSettings").put("wght\"", 400);
+        JsonNode guarded = guardedFamily(NODES.objectNode()
+                        .put("fontFamily", "Q")
+                        .set("fontFace", NODES.arrayNode().add(face)))
+                .get("fontFace")
+                .get(0);
+        assertThat(Functions.comparable(guarded))
+                .isEqualTo("{\"fontStyle\":\"normal\",\"fontWeight\":\"400\",\"ascentOverride\":\"90%\","
+                        + "\"src\":\"https://f.example/q.woff2\"}");
+    }
+
+    /** The guarded user font family built from the given members, with slug {@code q}. */
+    private static Map<String, JsonNode> guardedFamily(ObjectNode members) {
+        ObjectNode content = NODES.objectNode().put("version", 3).put("isGlobalStylesUserThemeJSON", true);
+        ObjectNode family = content.putObject("settings")
+                .putObject("typography")
+                .putArray("fontFamilies")
+                .addObject()
+                .put("slug", "q");
+        family.setAll(members);
+        Map<String, JsonNode> out = new java.util.LinkedHashMap<>();
+        UserOriginGuard.apply(user(content.toString()))
+                .settings()
+                .path("typography")
+                .path("fontFamilies")
+                .path("custom")
+                .path(0)
+                .properties()
+                .forEach(e -> out.put(e.getKey(), e.getValue()));
+        return out;
     }
 
     /** The sources left of one user font face with the given source. */

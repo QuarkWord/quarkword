@@ -7,10 +7,12 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * The {@code resolve-variables} transform of {@code wp_get_global_styles}: the merged styles with the preset and custom
@@ -96,22 +98,47 @@ public final class Variables {
         return out;
     }
 
-    /** One value rewritten, or {@code null} when it holds no reference. */
+    /**
+     * One value rewritten, or {@code null} when it holds no reference. Each reference is a {@code str_replace} over the
+     * whole value, as in WordPress; a replacement by the same text changes nothing and is skipped, and so is a search
+     * already found absent while the value has not changed since, so a value of many references that change nothing
+     * or repeat one reference is resolved in time linear in its length.
+     */
     static String resolve(String text, Map<String, String> values) {
         List<String[]> matches = references(text);
         if (matches.isEmpty()) {
             return null;
         }
         String resolved = text;
+        Set<String> absent = new HashSet<>();
         for (String[] m : matches) {
-            String value = values.get(VAR + m[1] + ")");
-            resolved = replace(resolved, m[0], value == null ? m[0] : value);
+            resolved = replace(resolved, m[0], values.get(VAR + m[1] + ")"), absent);
             if (!m[2].isEmpty()) {
-                String fallback = values.get(m[2]);
-                resolved = replace(resolved, m[2], fallback == null ? m[2] : fallback);
+                resolved = replace(resolved, m[2], values.get(m[2]), absent);
             }
         }
         return resolved;
+    }
+
+    /**
+     * {@code str_replace} of one search text, skipped when there is no replacement, the replacement is the search or
+     * the search is in {@code absent}, the searches known to be absent from the text; the set is cleared when the
+     * text changes, then holds the search again when the new text no longer contains it.
+     */
+    private static String replace(String text, String search, String replacement, Set<String> absent) {
+        if (replacement == null || replacement.equals(search) || absent.contains(search)) {
+            return text;
+        }
+        String out = replace(text, search, replacement);
+        if (out == text) {
+            absent.add(search);
+            return text;
+        }
+        absent.clear();
+        if (out.indexOf(search) < 0) {
+            absent.add(search);
+        }
+        return out;
     }
 
     /**
@@ -205,7 +232,10 @@ public final class Variables {
         return c == ' ' || (c >= '\t' && c <= '\r');
     }
 
-    /** {@code str_replace} of one search text: every occurrence, left to right, without overlaps. */
+    /**
+     * {@code str_replace} of one search text: every occurrence, left to right, without overlaps; the text itself when
+     * there is none.
+     */
     private static String replace(String text, String search, String replacement) {
         int at = text.indexOf(search);
         if (at < 0 || search.isEmpty()) {
