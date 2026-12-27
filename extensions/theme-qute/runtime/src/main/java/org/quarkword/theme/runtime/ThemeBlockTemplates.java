@@ -21,6 +21,7 @@ import org.quarkword.core.SiteContext;
 import org.quarkword.core.TaxonomyDefinition;
 import org.quarkword.core.theme.TemplateNames;
 import org.quarkword.core.theme.TemplateNames.DefaultTemplateType;
+import org.quarkword.core.theme.ThemeTermNames;
 import org.quarkword.posts.PostQuery;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.posts.PostTypes;
@@ -203,18 +204,9 @@ public class ThemeBlockTemplates implements BlockTemplates {
         return view.theme().supports().has("block-templates");
     }
 
-    /**
-     * The names the theme's rows are stored under: its stylesheet, then the name it declares itself compatible with
-     * (its own declaration only, never its parent's) when that is another, non-empty name.
-     */
+    /** The {@code wp_theme} term names the theme's rows are stored under. */
     private static List<String> themeNames(ActiveThemeView view) {
-        String stylesheet = view.theme().stylesheet();
-        return view.theme()
-                .info()
-                .compatibleWith()
-                .filter(name -> !name.isEmpty() && !name.equals(stylesheet))
-                .map(name -> List.of(stylesheet, name))
-                .orElseGet(() -> List.of(stylesheet));
+        return ThemeTermNames.of(view.theme().stylesheet(), view.theme().info().compatibleWith());
     }
 
     private static Set<String> stored(List<ThemeTermPost> rows) {

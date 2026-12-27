@@ -57,14 +57,7 @@ class TemplatePartsTest {
 
     @Test
     void theActiveThemesNames() {
-        // the stylesheet, then the stylesheet it is compatible with; an empty or repeated declaration adds nothing
-        assertThat(TemplateParts.themeNames("qwhybrid", Optional.empty())).containsExactly("qwhybrid");
-        assertThat(TemplateParts.themeNames("qwhybrid", Optional.of("qwlegacy")))
-                .containsExactly("qwhybrid", "qwlegacy");
-        assertThat(TemplateParts.themeNames("qwhybrid", Optional.of(""))).containsExactly("qwhybrid");
-        assertThat(TemplateParts.themeNames("qwhybrid", Optional.of("qwhybrid")))
-                .containsExactly("qwhybrid");
-        // a block's theme names the active theme exactly
+        // a block's theme names the active theme exactly: its stylesheet or the one it declares compatible
         assertThat(TemplateParts.namesActiveTheme("qwlegacy", "qwhybrid", Optional.of("qwlegacy")))
                 .isTrue();
         assertThat(TemplateParts.namesActiveTheme("qwhybrid", "qwhybrid", Optional.of("qwlegacy")))

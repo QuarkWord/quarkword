@@ -13,6 +13,7 @@ import org.quarkword.blocksrender.RenderChains;
 import org.quarkword.blocksrender.TemplatePartFiles;
 import org.quarkword.blocksrender.ThemeSupports;
 import org.quarkword.blocksrender.supports.BlockWrapper;
+import org.quarkword.core.theme.ThemeTermNames;
 import org.quarkword.core.theme.Themes;
 import org.quarkword.posts.Posts;
 import org.quarkword.taxonomy.Terms;
@@ -104,7 +105,7 @@ public class TemplatePartRenderer implements BlockRenderer {
         // a part of the compatible theme is the active theme's: looked up as the stylesheet's; the guard below keeps
         // the block's own theme
         Optional<TemplateParts.Part> part = TemplateParts.find(
-                stylesheet, slug.textValue(), sources.withThemes(TemplateParts.themeNames(stylesheet, compatibleWith)));
+                stylesheet, slug.textValue(), sources.withThemes(ThemeTermNames.of(stylesheet, compatibleWith)));
         if (part.isEmpty()) {
             return "";
         }

@@ -25,6 +25,7 @@ import org.quarkword.blocksrender.TemplatePartFiles;
 import org.quarkword.blocksrender.ThemeSupports;
 import org.quarkword.blocksrender.supports.BlockWrapper;
 import org.quarkword.core.PostId;
+import org.quarkword.core.theme.ThemeTermNames;
 import org.quarkword.core.theme.Themes;
 import org.quarkword.lib.wpblocks.Block;
 import org.quarkword.lib.wphtml.HtmlTagProcessor;
@@ -293,8 +294,8 @@ public class NavigationRenderer implements BlockRenderer {
         if (!TemplateParts.namesActiveTheme(partTheme, stylesheet, compatibleWith)) {
             return Optional.empty();
         }
-        Optional<TemplateParts.Part> part = TemplateParts.find(
-                stylesheet, slug, parts.withThemes(TemplateParts.themeNames(stylesheet, compatibleWith)));
+        Optional<TemplateParts.Part> part =
+                TemplateParts.find(stylesheet, slug, parts.withThemes(ThemeTermNames.of(stylesheet, compatibleWith)));
         if (part.isEmpty()) {
             return Optional.empty();
         }

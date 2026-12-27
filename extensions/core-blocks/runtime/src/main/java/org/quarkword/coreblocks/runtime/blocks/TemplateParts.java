@@ -8,6 +8,7 @@ import java.util.Optional;
 import org.quarkword.blocksrender.BlockRenders;
 import org.quarkword.blocksrender.TemplatePartFiles;
 import org.quarkword.core.theme.TemplateNames;
+import org.quarkword.core.theme.ThemeTermNames;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.posts.Posts;
 import org.quarkword.taxonomy.TermSnapshot;
@@ -38,7 +39,7 @@ final class TemplateParts {
 
     /**
      * The services the lookup reads, and {@code themes}: the {@code wp_theme} term names whose database parts are the
-     * active theme's (see {@link #themeNames}).
+     * active theme's ({@link ThemeTermNames#of}).
      */
     record Sources(
             Posts posts,
@@ -64,22 +65,11 @@ final class TemplateParts {
     }
 
     /**
-     * The {@code wp_theme} term names whose database parts are the active theme's: its stylesheet, then the stylesheet
-     * it declares itself compatible with, when it declares one other than its own.
-     */
-    static List<String> themeNames(String stylesheet, Optional<String> compatibleWith) {
-        return compatibleWith
-                .filter(name -> !name.isEmpty() && !name.equals(stylesheet))
-                .map(name -> List.of(stylesheet, name))
-                .orElseGet(() -> List.of(stylesheet));
-    }
-
-    /**
      * Whether a block's {@code theme} names the active theme: the stylesheet, or the stylesheet the theme declares
      * itself compatible with, each exactly.
      */
     static boolean namesActiveTheme(String theme, String stylesheet, Optional<String> compatibleWith) {
-        return themeNames(stylesheet, compatibleWith).contains(theme);
+        return ThemeTermNames.of(stylesheet, compatibleWith).contains(theme);
     }
 
     /**
