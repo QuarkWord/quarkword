@@ -1250,10 +1250,9 @@ What the comparison leaves out is listed, never hidden:
   identifying attributes: the theme.json global styles, the block style variation styles and the font faces (the
   global styles slice), and the import map, module preloads, script modules, module data and scripts (`comment-reply`
   included) (the scripts slice).
-- QuarkWord resolves the theme's settings through the global styles module. The pages run still serves the settings
-  WordPress resolved for the theme, recorded by the harness, through a test-only `GlobalSettings`, so it compares
-  what this module and the blocks print; the stand-in goes once the run compares the resolver's settings with
-  WordPress's.
+- QuarkWord resolves the theme's settings through the global styles module, and every page run first compares the
+  resolver's settings, styles and `wp_theme_has_theme_json()` with the ones WordPress resolved for the theme, recorded
+  by the harness, naming the first path that differs before any page is compared.
 - An open gap a page still shows is a line of `integration-tests/core-blocks`'
   `page-parity-known-differences.txt`, tagged with its slice in place of a label, and asserted both ways (it still
   differs, and it is used). Two post pages carry one: WordPress adds a block style variation instance class
