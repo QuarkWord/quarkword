@@ -8,17 +8,25 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import io.agroal.api.AgroalDataSource;
+import io.quarkus.agroal.DataSource;
+import io.quarkus.arc.Arc;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.keycloak.client.KeycloakTestClient;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
 import java.io.UncheckedIOException;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.quarkword.persistence.SiteScopedNativeSql;
 
 /**
  * A network whose fifteen themes are packaged in the application, over HTTP with real Keycloak tokens: JVM mode here,
@@ -29,6 +37,7 @@ import org.junit.jupiter.api.Test;
  * and REST prefix replaced by this site's address.
  */
 @QuarkusTest
+@SiteScopedNativeSql
 class ThemeAppDbTest {
 
     static final ObjectMapper JSON = new ObjectMapper();
@@ -261,13 +270,56 @@ class ThemeAppDbTest {
 
     /**
      * WordPress's record with this site's host and, for {@code STYLES}, the id of the site's user global styles post,
-     * taken from the answer's link (each side's own post id).
+     * taken from the answer's link (each side's own post id), which must be the user global styles post seeded for the
+     * theme on that site.
      */
-    static String expected(String recorded, String host, JsonNode answer) {
+    String expected(String recorded, String host, JsonNode answer) {
         String href = answer.at("/_links/wp:user-global-styles/0/href").asText();
         String id = href.substring(href.lastIndexOf('/') + 1);
         assertThat(id).matches("[1-9][0-9]*");
+        seededStylesPost(host, answer.get("stylesheet").asText(), Long.parseLong(id));
         return json(recorded.replace("HOST", host).replace("STYLES", id)).toString();
+    }
+
+    /**
+     * Checks in the database that {@code post} is the user global styles post seeded for {@code stylesheet} on the
+     * site at {@code host} (its domain, then its path): a published {@code wp_global_styles} post with WordPress's
+     * seeded content and title, under the theme's {@code wp_theme} term.
+     */
+    void seededStylesPost(String host, String stylesheet, long post) {
+        int slash = host.indexOf('/');
+        String domain = slash < 0 ? host : host.substring(0, slash);
+        String path = slash < 0 ? "/" : host.substring(slash) + "/";
+        AgroalDataSource dataSource = Arc.container()
+                .instance(AgroalDataSource.class, new DataSource.DataSourceLiteral("quarkword"))
+                .get();
+        try (Connection connection = dataSource.getConnection();
+                PreparedStatement statement = connection.prepareStatement("select p.type, p.status, p.title,"
+                        + " p.content, t.name from qw_post p join qw_site s on s.id = p.site_id"
+                        + " join qw_term_assignment a on a.post_id = p.id join qw_term t on t.id = a.term_id"
+                        + " where p.id = ? and s.domain = ? and s.path = ? and t.taxonomy = 'wp_theme'")) {
+            statement.setLong(1, post);
+            statement.setString(2, domain);
+            statement.setString(3, path);
+            List<String> rows = new ArrayList<>();
+            try (ResultSet result = statement.executeQuery()) {
+                while (result.next()) {
+                    rows.add(String.join(
+                            "|",
+                            result.getString(1),
+                            result.getString(2),
+                            result.getString(3),
+                            result.getString(4),
+                            result.getString(5)));
+                }
+            }
+            assertThat(rows)
+                    .as("post %d on %s", post, host)
+                    .containsExactly("wp_global_styles|publish|Custom Styles|"
+                            + "{\"version\": 3, \"isGlobalStylesUserThemeJSON\": true }|" + stylesheet);
+        } catch (SQLException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     // WordPress's records for the same themes (its host is HOST, the id of the active theme's user global styles post

@@ -24,6 +24,10 @@ class ThemeAppIT extends ThemeAppDbTest {
     @Override
     void editorSettingsFollowTheTheme() {}
 
+    /** The packaged application's database is not reachable from the test: the JVM-mode run checks the post. */
+    @Override
+    void seededStylesPost(String host, String stylesheet, long post) {}
+
     /** As {@code ThemePagesDbTest}: whole pages of the block theme and the Qute theme, as WordPress prints them. */
     @Test
     void rendersThemePages() {
