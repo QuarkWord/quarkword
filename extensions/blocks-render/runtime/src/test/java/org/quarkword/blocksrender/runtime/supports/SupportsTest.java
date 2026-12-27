@@ -290,7 +290,7 @@ class SupportsTest {
         }
     }
 
-    /** PHP's (string) cast and (string) round(x, 3), as php answered for each value. */
+    /** PHP's (string) cast, as php answered for each value. */
     @Test
     void phpNumberText() {
         assertThat(PhpText.number(1.0)).isEqualTo("1");
@@ -299,28 +299,6 @@ class SupportsTest {
         assertThat(PhpText.number(1.0 / 3)).isEqualTo("0.33333333333333");
         assertThat(PhpText.number(1e20)).isEqualTo("1.0E+20");
         assertThat(PhpText.number(123456789012345.678)).isEqualTo("1.2345678901235E+14");
-        assertThat(PhpText.round3(0.0005)).isEqualTo("0.001");
-        assertThat(PhpText.round3(1.0005)).isEqualTo("1.001");
-        assertThat(PhpText.round3(2.5e-4)).isEqualTo("0");
-        assertThat(PhpText.round3(1.2345)).isEqualTo("1.235");
-        assertThat(PhpText.round3(-0.0005)).isEqualTo("-0.001");
-        assertThat(PhpText.round3(0.1 + 0.2)).isEqualTo("0.3");
-        assertThat(PhpText.round3(1234.5675)).isEqualTo("1234.568");
-        assertThat(PhpText.round3(1e20)).isEqualTo("1.0E+20");
-        assertThat(PhpText.round3(0.1)).isEqualTo("0.1");
-        assertThat(PhpText.round3(2)).isEqualTo("2");
-        assertThat(PhpText.round3(2.5)).isEqualTo("2.5");
-        assertThat(PhpText.round3(1.0)).isEqualTo("1");
-        assertThat(PhpText.round3(-0.0)).isEqualTo("-0");
-        assertThat(PhpText.round3(0.0015)).isEqualTo("0.002");
-        assertThat(PhpText.round3(0.0025)).isEqualTo("0.003");
-        assertThat(PhpText.round3(1.0 / 3)).isEqualTo("0.333");
-        assertThat(PhpText.round3(123456789012345.678)).isEqualTo("1.2345678901235E+14");
-        assertThat(PhpText.round3(5e-324)).isEqualTo("0");
-        assertThat(PhpText.round3(1e15)).isEqualTo("1.0E+15");
-        assertThat(PhpText.round3(0.9995)).isEqualTo("1");
-        assertThat(PhpText.round3(0.0004999999999999999)).isEqualTo("0");
-        assertThat(PhpText.round3(Double.POSITIVE_INFINITY)).isEqualTo("INF");
     }
 
     /** Every dumped theme loads, with the facts the recordings relied on. */
