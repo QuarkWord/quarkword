@@ -286,6 +286,14 @@ collects them and fails the build on a key registered twice.
 - `PageTemplateCatalog.pageTemplates(postType)` lists the page templates the current site's active theme offers to a
   post type, as WordPress's `get_page_templates`: each key (the value of a post's `_wp_page_template`) with its title,
   in WordPress's order. Without a theme module none is offered; the theme module lists its theme's.
+- `GlobalStylesData` is the global styles data of the current site's active theme as the block editor's REST routes
+  read it: the theme's merged settings and raw styles without the user's (`get_merged_data('theme')`), its style
+  variations, the id of the site's user global styles post, a global styles post's content read as user data, and
+  the site's `wp_get_global_settings()`. `BlockTemplatesView` lists the active theme's block templates and template
+  parts (`get_block_templates`, `get_block_template`) for those routes. Core's default beans answer as a site without
+  theme data: empty objects, no variation, no user post, no template. The global styles module
+  (`quarkword-global-styles`) answers `GlobalStylesData` with each site's resolved data; both are looked up through
+  the container, so the build keeps the defaults although nothing injects them.
 
 Without a theme module, the default `Themes` bean is a synthetic classic theme named QuarkWord, active on every site.
 By default it declares nothing, so it has exactly what WordPress gives a classic theme without `add_theme_support`
