@@ -302,8 +302,9 @@ once when the application starts; a request only looks its theme up.
 ### Template parts and custom templates in `theme.json`
 
 `ActiveThemeView.themeJsonLists()` gives what WordPress reads from the active theme's `theme.json` merged over its
-parent's, made once per installed theme when the application starts (`ThemeJsonLists`). Only these are read; the rest
-of `theme.json` (styles, settings) is not resolved here.
+parent's, made once per installed theme when the application starts (`ThemeJsonLists`). The files are read and merged
+by the theme.json library (`quarkword-lib-wp-theme-json`) as WordPress builds a theme's data, and these lists are read
+from the result; a theme's settings and styles are resolved by the global styles module (`quarkword-global-styles`).
 - `templateParts()` is `wp_get_theme_data_template_parts()`: each entry by its `name`, with its `title` and its `area`
   as written (`""` when absent; the area is checked against the known areas where a part is built).
 - `customTemplates()` is `wp_get_theme_data_custom_templates()`: each entry by its `name`, with its `title` and its
@@ -316,7 +317,9 @@ The merge is WordPress's: each value is merged key by key and each list index by
 winning. So a child's `templateParts` of `[header, kidpart]` over a parent's `[header, noarea, side]` gives `kidpart`
 the title of the parent's `noarea` entry, drops `noarea`, and keeps `side`; nested lists such as `postTypes` merge by
 index too. A value that is not a list replaces the parent's (`null` included), and an empty list changes nothing. A
-child without `theme.json` uses its parent's lists, and a `theme.json` without a `version` adds nothing.
+child without `theme.json` uses its parent's lists. Each file is decoded as PHP decodes it: a file without a `version`
+(or with a `null` one) adds nothing, versions 1 and 2 are migrated first (which leaves these lists as written), and a
+file nested deeper than PHP decodes (511 levels) adds nothing.
 
 Odd values read as WordPress reads them: an entry that is not an object or has no `name` is skipped; a name given
 twice keeps its first place and its last entry; a name, title or area that is not a text takes PHP's text form of it

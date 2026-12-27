@@ -4,9 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.entry;
 import static org.quarkword.theme.runtime.Bounded.bounded;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -21,8 +18,6 @@ import org.quarkword.theme.ThemeJsonLists.TemplatePartEntry;
  * {@code "Array"}).
  */
 class ThemeJsonListsTest {
-
-    private static final ObjectMapper JSON = new ObjectMapper();
 
     /** The qwhybrid test theme's theme.json. */
     private static final String HYBRID = "{\"version\":3,\"templateParts\":[{\"name\":\"header\",\"area\":\"header\","
@@ -111,7 +106,7 @@ class ThemeJsonListsTest {
 
     @Test
     void withoutAChildThemeJsonTheParentsApply() {
-        ThemeJsonLists kid = ThemeJsonLists.of(Optional.empty(), Optional.of(json(HYBRID)));
+        ThemeJsonLists kid = ThemeJsonLists.of(Optional.empty(), Optional.of(HYBRID));
         assertThat(kid.present()).isTrue();
         assertThat(kid.templateParts())
                 .containsExactly(
@@ -124,7 +119,7 @@ class ThemeJsonListsTest {
         assertThat(kid.patterns()).isEmpty();
         assertThat(kid.hasLayoutSettings()).isFalse();
 
-        ThemeJsonLists pair = ThemeJsonLists.of(Optional.empty(), Optional.of(json(PARENT)));
+        ThemeJsonLists pair = ThemeJsonLists.of(Optional.empty(), Optional.of(PARENT));
         assertThat(pair.templateParts()).containsExactly(PA, PB);
         assertThat(pair.customTemplates()).containsExactly(CA, CB);
         assertThat(pair.patterns()).containsExactly("p-one", "p-two");
@@ -148,7 +143,7 @@ class ThemeJsonListsTest {
         assertThat(none.patterns()).isEmpty();
         assertThat(none.hasLayoutSettings()).isFalse();
 
-        ThemeJsonLists versionOnly = ThemeJsonLists.of(Optional.of(json("{\"version\":3}\n")), Optional.empty());
+        ThemeJsonLists versionOnly = ThemeJsonLists.of(Optional.of("{\"version\":3}\n"), Optional.empty());
         assertThat(versionOnly.present()).isTrue();
         assertThat(versionOnly.templateParts()).isEmpty();
         assertThat(versionOnly.customTemplates()).isEmpty();
@@ -158,7 +153,7 @@ class ThemeJsonListsTest {
 
     @Test
     void customTemplatesDefaultToPages() {
-        assertThat(ThemeJsonLists.of(Optional.of(json(HYBRID)), Optional.empty())
+        assertThat(ThemeJsonLists.of(Optional.of(HYBRID), Optional.empty())
                         .customTemplates()
                         .get("tpl-default")
                         .postTypes())
@@ -439,6 +434,54 @@ class ThemeJsonListsTest {
     }
 
     @Test
+    void ha13NoVersionLosesItsLists() {
+        String own = "\"templateParts\":[{\"name\":\"kv\",\"area\":\"footer\"}],\"customTemplates\":"
+                + "[{\"name\":\"kt\"}],\"patterns\":[\"kp\"]";
+        String parentBody = "\"patterns\":[\"pp\"],\"settings\":{\"layout\":{\"contentSize\":\"1px\"}}";
+        for (String version : List.of("", "\"version\":null,")) {
+            // a child file without a version holds nothing: the parent's lists alone
+            ThemeJsonLists kid = lists("{" + version + own + "}", PARENT);
+            assertThat(kid.present()).as(version).isTrue();
+            assertThat(kid.templateParts()).as(version).containsExactly(PA, PB);
+            assertThat(kid.customTemplates()).as(version).containsExactly(CA, CB);
+            assertThat(kid.patterns()).as(version).containsExactly("p-one", "p-two");
+            assertThat(kid.hasLayoutSettings()).as(version).isTrue();
+            // a parent file without a version holds nothing: the child's lists alone
+            ThemeJsonLists orphan = lists("{\"version\":3," + own + "}", "{" + version + parentBody + "}");
+            assertThat(orphan.templateParts()).as(version).containsExactly(part("kv", "", "footer"));
+            assertThat(orphan.customTemplates()).as(version).containsExactly(custom("kt", "", "page"));
+            assertThat(orphan.patterns()).as(version).containsExactly("kp");
+            assertThat(orphan.hasLayoutSettings()).as(version).isFalse();
+        }
+        // the version is compared loosely: "2" and 1.0 migrate as 2 and 1 do, and keep the lists
+        for (String version : List.of("\"2\"", "1.0")) {
+            ThemeJsonLists loose = alone("{\"version\":" + version + "," + own + "}");
+            assertThat(loose.templateParts()).as(version).containsExactly(part("kv", "", "footer"));
+            assertThat(loose.patterns()).as(version).containsExactly("kp");
+        }
+    }
+
+    @Test
+    void ha14VersionOneListsMigrate() {
+        // migrating a version 1 file renames settings keys only: its lists and layout settings stay as written
+        String v1 = "{\"version\":1,\"settings\":{\"border\":{\"customRadius\":true},\"layout\":"
+                + "{\"contentSize\":\"1px\"}},\"templateParts\":[{\"name\":\"v1\",\"area\":\"header\","
+                + "\"title\":\"V1\"}],\"customTemplates\":[{\"name\":\"v1t\",\"title\":\"V1T\",\"postTypes\":"
+                + "[\"post\"]}],\"patterns\":[\"v1p\"]}";
+        ThemeJsonLists one = alone(v1);
+        assertThat(one.templateParts()).containsExactly(part("v1", "V1", "header"));
+        assertThat(one.customTemplates()).containsExactly(custom("v1t", "V1T", "post"));
+        assertThat(one.patterns()).containsExactly("v1p");
+        assertThat(one.hasLayoutSettings()).isTrue();
+        // a version 3 child over the version 1 parent merges index by index, as over a version 3 parent
+        ThemeJsonLists kid = lists("{\"version\":3,\"templateParts\":[{\"name\":\"k\"}],\"patterns\":[\"kp\"]}", v1);
+        assertThat(kid.templateParts()).containsExactly(part("k", "V1", "header"));
+        assertThat(kid.customTemplates()).containsExactly(custom("v1t", "V1T", "post"));
+        assertThat(kid.patterns()).containsExactly("kp");
+        assertThat(kid.hasLayoutSettings()).isTrue();
+    }
+
+    @Test
     void patternsMergeByIndexAndKeepTheirTexts() {
         assertThat(lists("{\"version\":3,\"patterns\":[\"k-one\"]}", PARENT).patterns())
                 .containsExactly("k-one", "p-two");
@@ -537,20 +580,11 @@ class ThemeJsonListsTest {
     }
 
     private static ThemeJsonLists alone(String own) {
-        return ThemeJsonLists.of(Optional.of(json(own)), Optional.empty());
+        return ThemeJsonLists.of(Optional.of(own), Optional.empty());
     }
 
     private static ThemeJsonLists lists(String child, String parent) {
-        return ThemeJsonLists.of(
-                Optional.of(json(child)), parent == null ? Optional.empty() : Optional.of(json(parent)));
-    }
-
-    private static JsonNode json(String text) {
-        try {
-            return JSON.readTree(text);
-        } catch (JsonProcessingException e) {
-            throw new IllegalArgumentException(e);
-        }
+        return ThemeJsonLists.of(Optional.of(child), parent == null ? Optional.empty() : Optional.of(parent));
     }
 
     private static Map.Entry<String, TemplatePartEntry> part(String name, String title, String area) {

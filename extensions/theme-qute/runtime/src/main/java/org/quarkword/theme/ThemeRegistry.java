@@ -100,7 +100,8 @@ public class ThemeRegistry {
                     theme.info().child() ? Optional.ofNullable(installed.get(theme.template())) : Optional.empty();
             ActiveTheme active = new ActiveTheme(
                     theme.info(), parent.map(InstalledTheme::info), theme.supports(), theme.contentWidth());
-            ThemeJsonLists lists = ThemeJsonLists.of(theme.themeJson(), parent.flatMap(InstalledTheme::themeJson));
+            ThemeJsonLists lists =
+                    ThemeJsonLists.of(themeJsonText(theme), parent.flatMap(ThemeRegistry::themeJsonText));
             made.put(theme.stylesheet(), new ActiveThemeView(theme, parent, active, lists));
         }
         this.views = Collections.unmodifiableMap(made);
@@ -109,6 +110,11 @@ public class ThemeRegistry {
             throw new IllegalStateException("the default theme " + recorded.defaultStylesheet() + " is not installed");
         }
         this.defaultView = fallback;
+    }
+
+    /** The text of the theme's own {@code theme.json}, when it has one. */
+    private static Optional<String> themeJsonText(InstalledTheme theme) {
+        return theme.file("theme.json").map(ThemeFile::text);
     }
 
     /** Observing the start makes the registry, so every theme is made before the first request. */
