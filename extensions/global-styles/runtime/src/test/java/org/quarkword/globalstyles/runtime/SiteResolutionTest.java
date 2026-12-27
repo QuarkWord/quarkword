@@ -1,16 +1,20 @@
 package org.quarkword.globalstyles.runtime;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
 import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.quarkword.core.PostId;
 import org.quarkword.lib.wpthemejson.Origin;
+import org.quarkword.lib.wpthemejson.PhpArrays;
 import org.quarkword.lib.wpthemejson.UserContent;
 import org.quarkword.lib.wpthemejson.UserDataLimits;
 import org.quarkword.posts.SanitizeTitle;
@@ -192,5 +196,66 @@ class SiteResolutionTest {
         ((ObjectNode) site.styles()).removeAll();
         assertThat(site.settings().isEmpty()).isFalse();
         assertThat(site.styles().isEmpty()).isFalse();
+    }
+
+    /** User posts whose user origin reads as empty, each a site could hold. */
+    static Map<String, Optional<SiteResolution.UserPost>> emptyUserOrigins() {
+        Map<String, Optional<SiteResolution.UserPost>> posts = new LinkedHashMap<>();
+        posts.put("no post", Optional.empty());
+        posts.put("the seeded post", post(UserContent.SEEDED_CONTENT));
+        posts.put("an unflagged post", post("{\"version\":3,\"styles\":{\"color\":{\"text\":\"#111111\"}}}"));
+        posts.put("invalid JSON", post("{\"version\":3,"));
+        posts.put("a flagged post without version", post("{\"isGlobalStylesUserThemeJSON\":true}"));
+        posts.put(
+                "a post the caps reject",
+                post("{\"version\":3,\"isGlobalStylesUserThemeJSON\":true,\"settings\":{\"custom\":"
+                        + "{\"a\":".repeat(70) + "1" + "}".repeat(70) + "}}"));
+        return posts;
+    }
+
+    @Test
+    void aSiteWithoutStylesOfItsOwnSharesItsThemesResolution() {
+        SiteResolution withoutUser = SiteResolution.of(BLOCK, Optional.empty(), true);
+        for (Map.Entry<String, Optional<SiteResolution.UserPost>> post :
+                emptyUserOrigins().entrySet()) {
+            SiteResolution shared = SiteResolution.sharing(withoutUser, post.getValue(), true);
+            SiteResolution own = SiteResolution.of(BLOCK, post.getValue(), true);
+            assertThat(shared.merged()).as(post.getKey()).isSameAs(withoutUser.merged());
+            assertThat(shared.settingsTree()).as(post.getKey()).isSameAs(withoutUser.settingsTree());
+            assertThat(shared.stylesTree()).as(post.getKey()).isSameAs(withoutUser.stylesTree());
+            // the same answers as a resolution of its own
+            assertThat(shared.merged().rawData().toString())
+                    .as(post.getKey())
+                    .isEqualTo(own.merged().rawData().toString());
+            assertThat(PhpArrays.canonical(shared.merged().rawData()))
+                    .as(post.getKey())
+                    .isEqualTo(PhpArrays.canonical(own.merged().rawData()));
+            assertThat(shared.settings()).as(post.getKey()).isEqualTo(own.settings());
+            assertThat(shared.styles()).as(post.getKey()).isEqualTo(own.styles());
+            assertThat(shared.user().rawData())
+                    .as(post.getKey())
+                    .isEqualTo(own.user().rawData());
+            assertThat(shared.warnings()).as(post.getKey()).isEqualTo(own.warnings());
+            assertThat(shared.userPostId()).as(post.getKey()).isEqualTo(own.userPostId());
+        }
+        // the warnings stay each site's own
+        assertThat(SiteResolution.sharing(withoutUser, post("{\"version\":3,"), true)
+                        .warnings())
+                .containsExactly("Error when decoding a theme.json schema for user data. Syntax error");
+    }
+
+    @Test
+    void aSiteWithStylesOfItsOwnKeepsItsOwnResolution() {
+        SiteResolution withoutUser = SiteResolution.of(BLOCK, Optional.empty(), true);
+        String content = "{\"version\":3,\"isGlobalStylesUserThemeJSON\":true,\"styles\":{\"color\":"
+                + "{\"text\":\"#0c0c0c\"}}}";
+        SiteResolution site = SiteResolution.sharing(withoutUser, post(content), true);
+        assertThat(site.merged()).isNotSameAs(withoutUser.merged());
+        assertThat(site.merged().rawData())
+                .isEqualTo(
+                        SiteResolution.of(BLOCK, post(content), true).merged().rawData());
+        assertThat(site.styles().at("/color/text").asText()).isEqualTo("#0c0c0c");
+        assertThatThrownBy(() -> SiteResolution.sharing(site, Optional.empty(), true))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 }

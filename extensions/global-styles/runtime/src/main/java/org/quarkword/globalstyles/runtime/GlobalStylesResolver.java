@@ -28,8 +28,11 @@ import org.quarkword.posts.SanitizeTitle;
 /**
  * Resolves each site's global styles and keeps them in memory. A theme's data, which no site changes, is built once
  * per installed theme on first use; a site's resolution (its theme's data and its user global styles post) is kept in a
- * cache of at most {@code quarkword.global-styles.cache.max-sites} entries, keyed by the site and its theme's
- * stylesheet, until a change to the site's styles drops it ({@link StylesCacheObserver}). The user post is read in a
+ * cache keyed by the site and its theme's stylesheet, until a change to the site's styles drops it
+ * ({@link StylesCacheObserver}). The cache is bounded by the size of what its entries hold
+ * ({@code quarkword.global-styles.cache.max-bytes}) and by their number
+ * ({@code quarkword.global-styles.cache.max-sites}); an entry whose user origin reads as empty shares its theme's
+ * resolution without a user post, so it holds little more than its post. The user post is read in a
  * transaction of its own, so what is kept is committed data, never a caller's uncommitted change (a caller therefore
  * reads its own change to the post once it has committed). A read racing a change never leaves the styles from before
  * the change in the cache: a read keeps what it resolved only in the entry it found before reading, and the change
@@ -48,10 +51,18 @@ public class GlobalStylesResolver implements GlobalStyles {
     /** A site's resolution and the styles the API hands out for it. */
     record SiteStyles(SiteResolution resolution, ResolvedStyles styles) {}
 
-    /** A cache entry: empty until its first reader resolves the site; one reader resolves at a time. */
+    /**
+     * A cache entry: empty until its first reader resolves the site; one reader resolves at a time. Its weight is the
+     * least an entry counts until it is filled, then the size of what it holds.
+     */
     static final class Slot {
         final ReentrantLock lock = new ReentrantLock();
         volatile SiteStyles value;
+        volatile int weight;
+
+        Slot(int weight) {
+            this.weight = weight;
+        }
     }
 
     private final ThemeSourceFiles sources;
@@ -61,7 +72,15 @@ public class GlobalStylesResolver implements GlobalStyles {
     private final SiteContext site;
     private final boolean guard;
     private final UserDataLimits limits;
+    /**
+     * The heap a resolved document keeps per character of its JSON text, as measured: a site of WordPress's current
+     * default theme with styles of its own retained about 551 KB for a merged document of 38,870 characters (300
+     * entries kept, heap compared after garbage collection), about 14.5 bytes per character, taken as 14.
+     */
+    public static final int HEAP_BYTES_PER_CHARACTER = 14;
+
     private final Cache<Key, Slot> cache;
+    private final int leastWeight;
     private final Map<String, Installed> themes = new ConcurrentHashMap<>();
     private final ResolutionLog log = new ResolutionLog();
     private volatile String defaultStylesheet;
@@ -86,10 +105,63 @@ public class GlobalStylesResolver implements GlobalStyles {
             throw new IllegalArgumentException(
                     "quarkword.global-styles.cache.max-sites must be 0 or more, not " + maxSites);
         }
+        long maxBytes = config.cache().maxBytes().asLongValue();
+        if (maxBytes < 0) {
+            throw new IllegalArgumentException(
+                    "quarkword.global-styles.cache.max-bytes must be 0 or more, not " + maxBytes);
+        }
+        this.leastWeight = leastWeight(maxBytes, maxSites);
         this.cache = Caffeine.newBuilder()
-                .maximumSize(maxSites)
+                .maximumWeight(weightBound(maxBytes, maxSites, leastWeight))
+                .weigher((Key key, Slot slot) -> slot.weight)
                 .executor(Runnable::run)
                 .build();
+    }
+
+    /**
+     * The least weight an entry counts: the byte bound shared by the most entries allowed, rounded up, so that the
+     * weight bound ({@link #weightBound}) also keeps the number of entries at {@code maxSites} or fewer (Caffeine takes
+     * one bound only).
+     */
+    static int leastWeight(long maxBytes, int maxSites) {
+        if (maxSites == 0) {
+            return 1;
+        }
+        long least = (maxBytes + maxSites - 1) / maxSites;
+        return (int) Math.max(1, Math.min(Integer.MAX_VALUE, least));
+    }
+
+    /**
+     * The cache's weight bound: {@code maxBytes}, raised to {@code maxSites} entries of the least weight so that
+     * exactly {@code maxSites} of them fit (by less than {@code maxSites} characters); 0 when either bound is 0.
+     */
+    static long weightBound(long maxBytes, int maxSites, int least) {
+        if (maxBytes == 0 || maxSites == 0) {
+            return 0;
+        }
+        return Math.max(maxBytes, (long) least * maxSites);
+    }
+
+    /**
+     * What a site's entry holds of its own, as an estimate of the heap it keeps: the characters of the user post's
+     * content and, unless the entry shares its theme's resolution, of the merged document's JSON text, times
+     * {@link #HEAP_BYTES_PER_CHARACTER}; never less than {@code least}.
+     */
+    static int weight(SiteResolution resolution, SiteResolution withoutUser, int least) {
+        long characters = resolution
+                .userPost()
+                .map(post -> (long) post.content().length())
+                .orElse(0L);
+        if (resolution.merged() != withoutUser.merged()) {
+            characters += resolution.merged().rawData().toString().length();
+        }
+        return weight(characters, least);
+    }
+
+    /** The heap estimate of {@code characters} of held JSON text, never less than {@code least}. */
+    static int weight(long characters, int least) {
+        long bytes = Math.min(Integer.MAX_VALUE, characters) * HEAP_BYTES_PER_CHARACTER;
+        return (int) Math.max(least, Math.min(Integer.MAX_VALUE, bytes));
     }
 
     /** The caps of the configuration; a key without a value takes the theme.json library's default. */
@@ -145,6 +217,15 @@ public class GlobalStylesResolver implements GlobalStyles {
         return cache.estimatedSize();
     }
 
+    /** The weight of the cache's entries together: the heap they are estimated to keep, each at least its share. */
+    public long cachedWeight() {
+        cache.cleanUp();
+        return cache.policy()
+                .eviction()
+                .map(eviction -> eviction.weightedSize().orElse(0L))
+                .orElse(0L);
+    }
+
     /** The current site's resolution: from the cache, else resolved and kept; without a site, no user data. */
     SiteStyles currentSite() {
         Optional<SiteId> id = siteId();
@@ -153,7 +234,7 @@ public class GlobalStylesResolver implements GlobalStyles {
             return installed.withoutUser();
         }
         Key key = new Key(id.get(), installed.bundle().stylesheet());
-        Slot slot = cache.get(key, unused -> new Slot());
+        Slot slot = cache.get(key, unused -> new Slot(leastWeight));
         SiteStyles held = slot.value;
         if (held != null) {
             return held;
@@ -168,7 +249,11 @@ public class GlobalStylesResolver implements GlobalStyles {
             if (resolved.isEmpty()) {
                 return installed.withoutUser();
             }
+            slot.weight =
+                    weight(resolved.get().resolution(), installed.withoutUser().resolution(), leastWeight);
             slot.value = resolved.get();
+            // weighed again now that it holds its styles; a slot the cache dropped meanwhile stays out of it
+            cache.asMap().replace(key, slot, slot);
             return resolved.get();
         } finally {
             slot.lock.unlock();
@@ -182,7 +267,8 @@ public class GlobalStylesResolver implements GlobalStyles {
             // persistence context) or a change of its own that may still roll back; what is kept is committed data
             Optional<SiteResolution.UserPost> post =
                     QuarkusTransaction.requiringNew().call(() -> posts.find(stylesheet, installed.compatibleWith()));
-            SiteResolution resolution = SiteResolution.of(installed.bundle(), post, guard);
+            SiteResolution resolution =
+                    SiteResolution.sharing(installed.withoutUser().resolution(), post, guard);
             log.site(id, resolution);
             return Optional.of(styles(resolution, installed.blockTheme()));
         } catch (RuntimeException e) {

@@ -67,6 +67,17 @@ public final class SiteResolution {
         this.warnings = List.copyOf(warnings);
     }
 
+    /** A resolution holding {@code shared}'s merged data, with its own post, user origin and warnings. */
+    private SiteResolution(SiteResolution shared, Optional<UserPost> post, ThemeJson user, List<String> warnings) {
+        this.bundle = shared.bundle;
+        this.post = post;
+        this.user = user;
+        this.merged = shared.merged;
+        this.settings = shared.settings;
+        this.styles = shared.styles;
+        this.warnings = List.copyOf(warnings);
+    }
+
     /**
      * Resolves a site's global styles. Without a post the user origin is empty. With one, the caps of the bundle's
      * environment come first: a content past them is read as holding no data, and the reason joins the warnings;
@@ -75,6 +86,30 @@ public final class SiteResolution {
      */
     public static SiteResolution of(ThemeBundle bundle, Optional<UserPost> post, boolean guard) {
         Objects.requireNonNull(bundle, "bundle");
+        return of(bundle, post, guard, null);
+    }
+
+    /**
+     * Resolves a site's global styles on {@code withoutUser}'s bundle as {@link #of(ThemeBundle, Optional, boolean)}
+     * does, and shares {@code withoutUser}'s merged data when the post's user origin reads as empty (no post, the
+     * seeded post, an unflagged or rejected content, or one the guard empties): the result is the same, and sites
+     * holding no styles of their own keep no copy of their theme's data. The post, the user origin and the warnings
+     * stay the site's own. The user data are compared as PHP sees them ({@link PhpArrays#canonical}), so a number
+     * decoded as another Java type (the seeded post's {@code version}) still counts as the same.
+     *
+     * @param withoutUser the resolution of the same bundle without a user post
+     */
+    public static SiteResolution sharing(SiteResolution withoutUser, Optional<UserPost> post, boolean guard) {
+        Objects.requireNonNull(withoutUser, "withoutUser");
+        if (withoutUser.post.isPresent()) {
+            throw new IllegalArgumentException("a resolution without a user post is shared, not one with post "
+                    + withoutUser.post.get().id().value());
+        }
+        return of(withoutUser.bundle, post, guard, withoutUser);
+    }
+
+    private static SiteResolution of(
+            ThemeBundle bundle, Optional<UserPost> post, boolean guard, SiteResolution withoutUser) {
         Objects.requireNonNull(post, "post");
         ThemeJsonEnvironment environment = bundle.environment();
         Set<String> warnings = new LinkedHashSet<>();
@@ -91,6 +126,13 @@ public final class SiteResolution {
                 }
                 user = guarded;
             }
+        }
+        if (withoutUser != null
+                && user.warnings().equals(withoutUser.user.warnings())
+                && PhpArrays.canonical(user.rawData()).equals(PhpArrays.canonical(withoutUser.user.rawData()))) {
+            // the same user data, as PHP sees it, merges into the same document
+            warnings.addAll(withoutUser.merged.warnings());
+            return new SiteResolution(withoutUser, post, user, new ArrayList<>(warnings));
         }
         ThemeJson merged = ThemeJsonOrigins.merged(bundle.core(), bundle.blocks(), bundle.theme(), user, Origin.CUSTOM);
         warnings.addAll(merged.warnings());

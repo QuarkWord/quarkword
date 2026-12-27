@@ -162,5 +162,6 @@ class SkeletonDbTest {
         assertThat(config.userData().maxPresetsPerList()).isEmpty();
         assertThat(config.userData().maxDepth()).isEmpty();
         assertThat(config.cache().maxSites()).isEqualTo(1000);
+        assertThat(config.cache().maxBytes().asLongValue()).isEqualTo(64L * 1024 * 1024);
     }
 }

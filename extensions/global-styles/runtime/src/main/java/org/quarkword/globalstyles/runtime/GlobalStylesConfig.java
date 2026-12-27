@@ -2,6 +2,7 @@ package org.quarkword.globalstyles.runtime;
 
 import io.quarkus.runtime.annotations.ConfigPhase;
 import io.quarkus.runtime.annotations.ConfigRoot;
+import io.quarkus.runtime.configuration.MemorySize;
 import io.smallrye.config.ConfigMapping;
 import io.smallrye.config.WithDefault;
 import java.util.OptionalInt;
@@ -23,9 +24,11 @@ public interface GlobalStylesConfig {
 
         /**
          * Whether the user origin is guarded when it is read: a whole preset item or a style value holding
-         * {@code ;}, <code>{</code>, <code>}</code> or {@code </}, a {@code css} value holding {@code </}, and a font
-         * family's name or a font face's {@code src} holding {@code '}, {@code )}, {@code "} or a backslash are
-         * dropped. Theme files are never guarded.
+         * {@code ;}, <code>{</code>, <code>}</code> or {@code </}, a {@code css} value holding {@code </}, a font
+         * family's name or a font face's {@code src} holding {@code '}, {@code )}, {@code "} or a backslash, and a
+         * font family text or any other face descriptor with an unclosed quote or a backslash are dropped (quoted
+         * names such as {@code "Qw Sans", serif} and settings such as {@code "liga" 1} are kept). Theme files are
+         * never guarded.
          */
         @WithDefault("true")
         boolean guard();
@@ -56,5 +59,15 @@ public interface GlobalStylesConfig {
         /** How many sites' resolved styles stay in memory. */
         @WithDefault("1000")
         int maxSites();
+
+        /**
+         * How much heap the resolved styles in memory may keep together, estimated per entry from the characters it
+         * holds (its user post content and, unless the entry shares its theme's resolution, as a site without styles
+         * of its own does, its merged document's JSON text) at about 14 bytes per character, as measured. Each entry
+         * counts at least this bound divided by {@link #maxSites()}, rounded up, so the number of entries stays within
+         * {@link #maxSites()} too. 0 keeps nothing.
+         */
+        @WithDefault("64M")
+        MemorySize maxBytes();
     }
 }
