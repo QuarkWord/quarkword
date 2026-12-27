@@ -1,0 +1,40 @@
+{
+	"version": 3,
+	"settings": {
+		"color": {
+			"palette": [
+				{
+					"slug": "qwgs-front-ink",
+					"color": "#121314",
+					"name": "QWGS Front Ink"
+				},
+				{
+					"slug": "qwgs-front-paper",
+					"color": "#f4f3f2",
+					"name": "QWGS Front Paper"
+				}
+			]
+		},
+		"layout": {
+			"contentSize": "660px",
+			"wideSize": "1100px"
+		}
+	},
+	"styles": {
+		"css": "body{--qwgs-front:1}",
+		"color": {
+			"background": "var:preset|color|qwgs-front-paper",
+			"text": "var:preset|color|qwgs-front-ink"
+		},
+		"blocks": {
+			"core/group": {
+				"css": "color:teal"
+			},
+			"core/paragraph": {
+				"color": {
+					"text": "#010203"
+				}
+			}
+		}
+	}
+}

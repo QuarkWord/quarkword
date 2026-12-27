@@ -32,7 +32,8 @@ import org.quarkword.posts.SanitizeTitle;
  * ({@link StylesCacheObserver}). The cache is bounded by the size of what its entries hold
  * ({@code quarkword.global-styles.cache.max-bytes}) and by their number
  * ({@code quarkword.global-styles.cache.max-sites}); an entry whose user origin reads as empty shares its theme's
- * resolution without a user post, so it holds little more than its post. The user post is read in a
+ * resolution without a user post, so it holds little more than its post; the front styles a site's styles keep per
+ * page address count toward its entry's size as they are built. The user post is read in a
  * transaction of its own, so what is kept is committed data, never a caller's uncommitted change (a caller therefore
  * reads its own change to the post once it has committed). A read racing a change never leaves the styles from before
  * the change in the cache: a read keeps what it resolved only in the entry it found before reading, and the change
@@ -46,7 +47,12 @@ public class GlobalStylesResolver implements GlobalStyles {
     record Key(SiteId site, String stylesheet) {}
 
     /** A theme's data with what the resolver reads of the theme besides. */
-    record Installed(ThemeBundle bundle, boolean blockTheme, Optional<String> compatibleWith, SiteStyles withoutUser) {}
+    record Installed(
+            ThemeBundle bundle,
+            boolean blockTheme,
+            boolean disableLayoutStyles,
+            Optional<String> compatibleWith,
+            SiteStyles withoutUser) {}
 
     /** A site's resolution and the styles the API hands out for it. */
     record SiteStyles(SiteResolution resolution, ResolvedStyles styles) {}
@@ -78,6 +84,12 @@ public class GlobalStylesResolver implements GlobalStyles {
      * entries kept, heap compared after garbage collection), about 14.5 bytes per character, taken as 14.
      */
     public static final int HEAP_BYTES_PER_CHARACTER = 14;
+
+    /**
+     * The heap the kept front styles keep per character of their text: a Java string keeps one byte per character of
+     * Latin-1 text and two otherwise, so two is taken.
+     */
+    public static final int FRONT_HEAP_BYTES_PER_CHARACTER = 2;
 
     private final Cache<Key, Slot> cache;
     private final int leastWeight;
@@ -148,6 +160,14 @@ public class GlobalStylesResolver implements GlobalStyles {
      * {@link #HEAP_BYTES_PER_CHARACTER}; never less than {@code least}.
      */
     static int weight(SiteResolution resolution, SiteResolution withoutUser, int least) {
+        return weight(resolution, withoutUser, 0, least);
+    }
+
+    /**
+     * {@link #weight(SiteResolution, SiteResolution, int)} with the front styles the entry's styles keep: {@code
+     * frontCharacters} characters of text at {@link #FRONT_HEAP_BYTES_PER_CHARACTER}.
+     */
+    static int weight(SiteResolution resolution, SiteResolution withoutUser, long frontCharacters, int least) {
         long characters = resolution
                 .userPost()
                 .map(post -> (long) post.content().length())
@@ -155,12 +175,21 @@ public class GlobalStylesResolver implements GlobalStyles {
         if (resolution.merged() != withoutUser.merged()) {
             characters += resolution.merged().rawData().toString().length();
         }
-        return weight(characters, least);
+        return weight(characters, frontCharacters, least);
     }
 
     /** The heap estimate of {@code characters} of held JSON text, never less than {@code least}. */
     static int weight(long characters, int least) {
-        long bytes = Math.min(Integer.MAX_VALUE, characters) * HEAP_BYTES_PER_CHARACTER;
+        return weight(characters, 0, least);
+    }
+
+    /**
+     * The heap estimate of {@code characters} of held JSON text and {@code frontCharacters} of kept front styles,
+     * never less than {@code least}.
+     */
+    static int weight(long characters, long frontCharacters, int least) {
+        long bytes = Math.min(Integer.MAX_VALUE, Math.max(0, characters)) * HEAP_BYTES_PER_CHARACTER
+                + Math.min(Integer.MAX_VALUE, Math.max(0, frontCharacters)) * FRONT_HEAP_BYTES_PER_CHARACTER;
         return (int) Math.max(least, Math.min(Integer.MAX_VALUE, bytes));
     }
 
@@ -226,6 +255,22 @@ public class GlobalStylesResolver implements GlobalStyles {
                 .orElse(0L);
     }
 
+    /**
+     * The weight the cache counts for {@code site}'s entries: the heap they are estimated to keep, as the cache last
+     * weighed them.
+     */
+    public long cachedWeight(SiteId site) {
+        Objects.requireNonNull(site, "site");
+        cache.cleanUp();
+        return cache.policy()
+                .eviction()
+                .map(eviction -> cache.asMap().keySet().stream()
+                        .filter(key -> key.site().equals(site))
+                        .mapToLong(key -> eviction.weightOf(key).orElse(0))
+                        .sum())
+                .orElse(0L);
+    }
+
     /** The current site's resolution: from the cache, else resolved and kept; without a site, no user data. */
     SiteStyles currentSite() {
         Optional<SiteId> id = siteId();
@@ -245,22 +290,40 @@ public class GlobalStylesResolver implements GlobalStyles {
             if (held != null) {
                 return held;
             }
-            Optional<SiteStyles> resolved = resolve(id.get(), installed);
+            Optional<SiteResolution> resolved = resolve(id.get(), installed);
             if (resolved.isEmpty()) {
                 return installed.withoutUser();
             }
-            slot.weight =
-                    weight(resolved.get().resolution(), installed.withoutUser().resolution(), leastWeight);
-            slot.value = resolved.get();
+            SiteResolution resolution = resolved.get();
+            SiteResolution bare = installed.withoutUser().resolution();
+            SiteStyles styles = new SiteStyles(
+                    resolution,
+                    ResolvedStyles.of(
+                            resolution,
+                            installed.blockTheme(),
+                            installed.disableLayoutStyles(),
+                            sources,
+                            front -> reweigh(key, slot, weight(resolution, bare, front, leastWeight))));
+            slot.weight = weight(resolution, bare, 0, leastWeight);
+            slot.value = styles;
             // weighed again now that it holds its styles; a slot the cache dropped meanwhile stays out of it
             cache.asMap().replace(key, slot, slot);
-            return resolved.get();
+            return styles;
         } finally {
             slot.lock.unlock();
         }
     }
 
-    private Optional<SiteStyles> resolve(SiteId id, Installed installed) {
+    /**
+     * Gives {@code slot} its new {@code weight} and has the cache weigh it again: the front styles its styles keep
+     * have grown. A slot the cache dropped meanwhile stays out of it.
+     */
+    private void reweigh(Key key, Slot slot, int weight) {
+        slot.weight = weight;
+        cache.asMap().replace(key, slot, slot);
+    }
+
+    private Optional<SiteResolution> resolve(SiteId id, Installed installed) {
         String stylesheet = installed.bundle().stylesheet();
         try {
             // a transaction of its own: the caller's may hold the post as it was before a change committed since (its
@@ -270,15 +333,11 @@ public class GlobalStylesResolver implements GlobalStyles {
             SiteResolution resolution =
                     SiteResolution.sharing(installed.withoutUser().resolution(), post, guard);
             log.site(id, resolution);
-            return Optional.of(styles(resolution, installed.blockTheme()));
+            return Optional.of(resolution);
         } catch (RuntimeException e) {
             log.siteFailed(id, stylesheet, e);
             return Optional.empty();
         }
-    }
-
-    private SiteStyles styles(SiteResolution resolution, boolean blockTheme) {
-        return new SiteStyles(resolution, ResolvedStyles.of(resolution, blockTheme, sources));
     }
 
     private Optional<SiteId> siteId() {
@@ -336,7 +395,13 @@ public class GlobalStylesResolver implements GlobalStyles {
         }
         log.bundle(bundle);
         SiteResolution bare = SiteResolution.of(bundle, Optional.empty(), guard);
-        return new Installed(bundle, set.blockTheme(), set.compatibleWith(), styles(bare, set.blockTheme()));
+        boolean disableLayoutStyles = set.supports().has("disable-layout-styles");
+        return new Installed(
+                bundle,
+                set.blockTheme(),
+                disableLayoutStyles,
+                set.compatibleWith(),
+                new SiteStyles(bare, ResolvedStyles.of(bare, set.blockTheme(), disableLayoutStyles, sources)));
     }
 
     /** The default theme: the one the sources name without a site, else the first installed theme. */

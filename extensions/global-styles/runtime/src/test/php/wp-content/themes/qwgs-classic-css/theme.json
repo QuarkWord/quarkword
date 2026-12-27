@@ -1,0 +1,23 @@
+{
+	"version": 3,
+	"settings": {
+		"color": {
+			"palette": [
+				{
+					"slug": "qw-classic",
+					"color": "#3f3f46",
+					"name": "QW Classic"
+				}
+			]
+		},
+		"layout": {
+			"contentSize": "700px"
+		}
+	},
+	"styles": {
+		"css": "body{--qwgs-classic:1}",
+		"color": {
+			"text": "#3f3f46"
+		}
+	}
+}

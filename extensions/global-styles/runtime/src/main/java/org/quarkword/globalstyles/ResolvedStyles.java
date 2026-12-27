@@ -1,11 +1,17 @@
 package org.quarkword.globalstyles;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+import java.util.function.LongConsumer;
 import org.quarkword.core.PostId;
 import org.quarkword.globalstyles.runtime.SiteResolution;
+import org.quarkword.lib.wpthemejson.CallerFacts;
+import org.quarkword.lib.wpthemejson.GlobalStylesheet;
 import org.quarkword.lib.wpthemejson.Origin;
 import org.quarkword.lib.wpthemejson.StyleVariation;
 import org.quarkword.lib.wpthemejson.ThemeFileUris;
@@ -13,29 +19,76 @@ import org.quarkword.lib.wpthemejson.ThemeJson;
 import org.quarkword.lib.wpthemejson.ThemeJsonEnvironment;
 
 /**
- * One site's resolved global styles at one moment; immutable. The resolver makes one per site and theme and keeps it
- * until the site's styles change; every tree it returns is a copy.
+ * One site's resolved global styles at one moment; immutable apart from the front styles it keeps per page address
+ * ({@link #front}). The resolver makes one per site and theme and keeps it until the site's styles change, so the
+ * front styles go with it; sites never share one. Every tree it returns is a copy.
  */
 public final class ResolvedStyles {
 
+    /** The most page addresses whose front styles are kept. */
+    public static final int FRONT_ADDRESSES = 4;
+
     private final SiteResolution resolution;
     private final boolean blockTheme;
+    private final boolean disableLayoutStyles;
     private final ThemeSourceFiles files;
+    private final LongConsumer frontKept;
 
-    private ResolvedStyles(SiteResolution resolution, boolean blockTheme, ThemeSourceFiles files) {
+    /** The front styles by page address, the least recently used first; guarded by itself. */
+    private final Map<String, FrontStyles> front = new LinkedHashMap<>(8, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, FrontStyles> eldest) {
+            return size() > FRONT_ADDRESSES;
+        }
+    };
+
+    private ResolvedStyles(
+            SiteResolution resolution,
+            boolean blockTheme,
+            boolean disableLayoutStyles,
+            ThemeSourceFiles files,
+            LongConsumer frontKept) {
         this.resolution = resolution;
         this.blockTheme = blockTheme;
+        this.disableLayoutStyles = disableLayoutStyles;
         this.files = files;
+        this.frontKept = frontKept;
     }
 
     /**
      * The styles of {@code resolution}, for a theme that is a block theme when {@code blockTheme} is set, whose file
-     * URLs {@code files} gives.
+     * URLs {@code files} gives, and that does not disable layout styles.
      */
     public static ResolvedStyles of(SiteResolution resolution, boolean blockTheme, ThemeSourceFiles files) {
+        return of(resolution, blockTheme, false, files, kept -> {});
+    }
+
+    /**
+     * The styles of {@code resolution}, for a theme that is a block theme when {@code blockTheme} is set, that
+     * declares the {@code disable-layout-styles} theme support when {@code disableLayoutStyles} is set, and whose file
+     * URLs {@code files} gives.
+     */
+    public static ResolvedStyles of(
+            SiteResolution resolution, boolean blockTheme, boolean disableLayoutStyles, ThemeSourceFiles files) {
+        return of(resolution, blockTheme, disableLayoutStyles, files, kept -> {});
+    }
+
+    /**
+     * As {@link #of(SiteResolution, boolean, boolean, ThemeSourceFiles)}; {@code frontKept} is told the characters
+     * the kept front styles hold together each time a page address's front styles are built and kept (an address
+     * dropped to make room included), while the styles are locked, so the calls come in order: the resolver weighs
+     * its cache entry again with it.
+     */
+    public static ResolvedStyles of(
+            SiteResolution resolution,
+            boolean blockTheme,
+            boolean disableLayoutStyles,
+            ThemeSourceFiles files,
+            LongConsumer frontKept) {
         Objects.requireNonNull(resolution, "resolution");
         Objects.requireNonNull(files, "files");
-        return new ResolvedStyles(resolution, blockTheme, files);
+        Objects.requireNonNull(frontKept, "frontKept");
+        return new ResolvedStyles(resolution, blockTheme, disableLayoutStyles, files, frontKept);
     }
 
     /** The stylesheet of the theme the styles were resolved for. */
@@ -78,6 +131,14 @@ public final class ResolvedStyles {
         return blockTheme;
     }
 
+    /**
+     * What the stylesheet writer reads of the theme: whether it is a block theme, WordPress's
+     * {@code wp_theme_has_theme_json()}, and {@code current_theme_supports('disable-layout-styles')}.
+     */
+    public CallerFacts callerFacts() {
+        return new CallerFacts(blockTheme, themeHasThemeJson(), disableLayoutStyles);
+    }
+
     /** WordPress's {@code get_style_variations('theme')}. */
     public List<StyleVariation> styleVariations() {
         return resolution.bundle().styleVariations();
@@ -93,5 +154,37 @@ public final class ResolvedStyles {
         Objects.requireNonNull(siteUrl, "siteUrl");
         String stylesheet = stylesheet();
         return ThemeFileUris.resolve(merged(), path -> files.themeFileUri(stylesheet, siteUrl, path));
+    }
+
+    /**
+     * WordPress's {@code wp_get_global_stylesheet()} for pages of {@code siteUrl}: the variables, the styles and the
+     * preset classes. Computed on each call, never kept.
+     */
+    public String stylesheet(String siteUrl) {
+        return GlobalStylesheet.of(mergedWithThemeFileUris(siteUrl), Set.of(), callerFacts())
+                .css();
+    }
+
+    /**
+     * The front styles for pages of {@code siteUrl}, built on first use and kept with these styles: at most
+     * {@value #FRONT_ADDRESSES} addresses, the least recently used dropped first. A build holds the styles' lock, so
+     * an address is built once however many pages ask for it at the same time.
+     */
+    public FrontStyles front(String siteUrl) {
+        Objects.requireNonNull(siteUrl, "siteUrl");
+        synchronized (front) {
+            FrontStyles kept = front.get(siteUrl);
+            if (kept != null) {
+                return kept;
+            }
+            FrontStyles built = FrontStyles.of(this, siteUrl);
+            front.put(siteUrl, built);
+            long characters = 0;
+            for (FrontStyles styles : front.values()) {
+                characters += styles.characters();
+            }
+            frontKept.accept(characters);
+            return built;
+        }
     }
 }

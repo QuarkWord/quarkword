@@ -12,6 +12,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.quarkword.core.SiteId;
+import org.quarkword.globalstyles.FrontStyles;
 import org.quarkword.globalstyles.ResolvedStyles;
 import org.quarkword.globalstyles.runtime.GlobalStylesResolver;
 import org.quarkword.lib.wpthemejson.UserContent;
@@ -71,6 +72,36 @@ class CacheSizeDbTest {
         assertThat(third.merged().rawData().toString())
                 .isEqualTo(Styles.fresh(withStyles, true).merged().rawData().toString());
         assertThat(third.settings().at("/color/palette/custom/0/slug").asText()).isEqualTo("qwdb-0");
+    }
+
+    @Test
+    void frontStylesCountTowardTheEntrysWeight() throws Exception {
+        GlobalStylesResolver resolver = bean(GlobalStylesResolver.class);
+        SiteId site = siteWithStyles(1000);
+        ResolvedStyles styles = Styles.current(site);
+        long held = resolver.cachedWeight(site);
+        assertThat(held).isGreaterThan(0);
+
+        FrontStyles front = styles.front("http://a.example");
+        long text = front.allItems().stream().mapToLong(String::length).sum();
+        long one = resolver.cachedWeight(site) - held;
+        // the items at two bytes a character, with the block names and notices besides
+        assertThat(one)
+                .isBetween(
+                        GlobalStylesResolver.FRONT_HEAP_BYTES_PER_CHARACTER * text,
+                        GlobalStylesResolver.FRONT_HEAP_BYTES_PER_CHARACTER
+                                * (text + 200L * front.allItems().size()));
+        assertThat(styles.front("http://a.example")).isSameAs(front);
+        assertThat(resolver.cachedWeight(site)).isEqualTo(held + one);
+        for (String address : List.of("http://b.example", "http://c.example", "http://d.example", "http://e.example")) {
+            styles.front(address);
+        }
+        // four addresses at most are kept
+        assertThat(resolver.cachedWeight(site)).isEqualTo(held + 4 * one);
+        // the styles a change drops take their front styles with them
+        resolver.drop(site);
+        assertThat(resolver.cachedWeight(site)).isZero();
+        assertThat(Styles.current(site).front("http://a.example")).isNotSameAs(front);
     }
 
     @Test
