@@ -33,6 +33,12 @@
  *   sanitize_title     {text};
  *   notices            every notice collected so far, by case id;
  *   stylesheet-global  wp_get_global_stylesheet(): {sha256, bytes}.
+ * Front-end functions (run after the others: wp_enqueue_global_styles() leaves a filter in place):
+ *   front              {queue, onDemand}: the inline items of the global-styles handle wp_enqueue_global_styles()
+ *                      leaves when the style queue holds queue (a list of handles, or "core": the style handle
+ *                      wp-block-<name> of every registered core/<name> block type), block assets loading on demand
+ *                      unless onDemand is false; the theme.json caches are cleared first, and the handles, the
+ *                      global-styles handle and the on-demand filter are taken away afterwards.
  */
 error_reporting(E_ALL & ~E_DEPRECATED);
 $qwStart = microtime(true);
@@ -122,6 +128,38 @@ function qwgs_blocks() {
     return array('types' => $types, 'registry' => qwgs_registry());
 }
 
+function qwgs_core_handles() {
+    $handles = array();
+    foreach (array_keys(WP_Block_Type_Registry::get_instance()->get_all_registered()) as $name) {
+        if (str_starts_with($name, 'core/')) {
+            $handles[] = 'wp-block-' . substr($name, strlen('core/'));
+        }
+    }
+    return $handles;
+}
+
+function qwgs_front($queue, bool $on_demand) {
+    $handles = 'core' === $queue ? qwgs_core_handles() : (array) $queue;
+    if (!$on_demand) {
+        add_filter('should_load_block_assets_on_demand', '__return_false');
+    }
+    wp_clean_theme_json_cache();
+    foreach ($handles as $handle) {
+        wp_enqueue_style($handle);
+    }
+    wp_enqueue_global_styles();
+    $after = wp_styles()->get_data('global-styles', 'after');
+    foreach ($handles as $handle) {
+        wp_dequeue_style($handle);
+    }
+    wp_dequeue_style('global-styles');
+    wp_deregister_style('global-styles');
+    if (!$on_demand) {
+        remove_filter('should_load_block_assets_on_demand', '__return_false');
+    }
+    return is_array($after) ? array_values($after) : array();
+}
+
 function qwgs_fn(array $c) {
     switch ($c['fn']) {
         case 'blocks':
@@ -160,6 +198,8 @@ function qwgs_fn(array $c) {
         case 'stylesheet-global':
             $css = wp_get_global_stylesheet();
             return array('sha256' => hash('sha256', $css), 'bytes' => strlen($css));
+        case 'front':
+            return qwgs_front($c['queue'] ?? array(), $c['onDemand'] ?? true);
     }
     throw new InvalidArgumentException('unknown function ' . $c['fn']);
 }

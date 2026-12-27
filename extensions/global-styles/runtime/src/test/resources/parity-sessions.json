@@ -1,7 +1,12 @@
 {
   "about": [
     "Sessions of GlobalStylesParityTest: the theme each php process boots, the theme supports it declares and the content of the user's global styles post (absent: no post).",
-    "userFromThemeVariations: one session per theme-scope style variation file of the theme, the file's settings and styles as the user post's content."
+    "userFromThemeVariations: one session per theme-scope style variation file of the theme, the file's settings and styles as the user post's content.",
+    "queue: the style handles of the session's own front-end queue; frontQueue: the own queue of a session without one."
+  ],
+  "frontQueue": [
+    "wp-block-paragraph",
+    "wp-block-group"
   ],
   "sessions": [
     {
@@ -142,6 +147,33 @@
         ],
         "default-color-palette": true
       }
+    },
+    {
+      "id": "front",
+      "theme": "qwgs-front",
+      "queue": [
+        "wp-block-group",
+        "qwgs-not-a-block"
+      ]
+    },
+    {
+      "id": "front-nolayout",
+      "theme": "qwgs-front",
+      "supports": {
+        "disable-layout-styles": true
+      },
+      "queue": [
+        "wp-block-paragraph",
+        "wp-block-columns"
+      ]
+    },
+    {
+      "id": "classic-css",
+      "theme": "qwgs-classic-css",
+      "queue": [
+        "wp-block-pullquote",
+        "wp-block-paragraph"
+      ]
     }
   ]
 }

@@ -19,16 +19,20 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.quarkword.core.PostId;
+import org.quarkword.globalstyles.FrontStyles;
+import org.quarkword.globalstyles.ResolvedStyles;
 import org.quarkword.globalstyles.ThemeSourceSet;
 import org.quarkword.lib.wpthemejson.BlockTypeData;
 import org.quarkword.lib.wpthemejson.CallerFacts;
@@ -49,15 +53,21 @@ import org.quarkword.testing.wporacle.ParitySkipList;
  * merged data up to each origin, the theme's style variations, the block style registry and whether a user post was
  * found. QuarkWord's side reads the same theme folders, the session's block types, theme supports and declared block
  * styles as WordPress answered them, the release's core theme.json, without caps and without the guard (the parity
- * runs read WordPress's bytes). The comparison is active only with {@code -Pwp-parity}.
+ * runs read WordPress's bytes). Every session also compares WordPress's global stylesheet (its sha256 and size) and
+ * the front end's {@code global-styles} items for an empty queue, for every core block's style handle and for the
+ * session's own queue, and with block assets not loading on demand. The comparison is active only with
+ * {@code -Pwp-parity}.
  */
 class GlobalStylesParityTest {
 
     static final Path SESSIONS = Path.of("src/test/resources/parity-sessions.json");
     static final Path SKIPS = Path.of("src/test/resources/wp-parity-skip.txt");
     static final Path FAILURES = Path.of("target/wp-parity-failures.json");
-    /** The green run's comparisons (50 sessions, 30 of them guarded too), rounded down to a multiple of 100. */
-    static final int MIN_COMPARISONS = 600;
+    /**
+     * The green run's comparisons (53 sessions, 30 of them guarded too, each with its front-end aspects), rounded down
+     * to a multiple of 100.
+     */
+    static final int MIN_COMPARISONS = 900;
     /**
      * The bound of the whole comparison: eight times its time on the machine it was measured on (24 s; the CI runners
      * are about two and a half times slower), rounded up to whole minutes.
@@ -103,7 +113,7 @@ class GlobalStylesParityTest {
         String core = Files.readString(ReleaseTree.ensure().resolve("wp-includes/theme.json"));
         Map<String, ParitySessions.Answers> answers = new LinkedHashMap<>();
         for (ParitySessions.Session session : sessions) {
-            answers.put(session.id(), ParitySessions.run(session, cases(guarded(session))));
+            answers.put(session.id(), ParitySessions.run(session, withFront(cases(guarded(session)), session)));
         }
         List<String> units = new ArrayList<>(unitsIn(OracleJson.MAPPER.readTree(core)));
         for (ParitySessions.Session session : sessions) {
@@ -133,6 +143,13 @@ class GlobalStylesParityTest {
                             : comparable(wordpress.value(aspect.substring(0, aspect.length() - GUARD.length())));
                     run.compare(session.id(), aspect, theirs, ours.getOrDefault(aspect, "missing"));
                 }
+            }
+            for (String aspect : FRONT_ASPECTS) {
+                run.compare(
+                        session.id(),
+                        aspect,
+                        comparable(wordpress.value(aspect)),
+                        ours.getOrDefault(aspect, "missing"));
             }
         }
         return throwsSeen;
@@ -258,7 +275,103 @@ class GlobalStylesParityTest {
             sheet.put("bytes", css.getBytes(StandardCharsets.UTF_8).length);
             out.put(STYLESHEET, comparable(sheet));
         }
+        out.putAll(oursFront(folders, session, wordpress, sources, site));
         return out;
+    }
+
+    // The page side: WordPress's global stylesheet and the front end's global-styles items, for every session.
+
+    /** The front-end aspects every session compares, each answered by the driver case of the same id. */
+    static final List<String> FRONT_ASPECTS =
+            List.of("stylesheet-global", "front-empty", "front-core", "front-own", "front-all");
+
+    /** The key of a session's own queue in {@code parity-sessions.json}. */
+    static final String QUEUE_KEY = "queue";
+
+    /**
+     * {@code cases} followed by the front-end cases, last since WordPress's front-end call leaves a filter in place:
+     * the global stylesheet, then the items for an empty queue, for every core block's style handle and for the
+     * session's own queue, block assets loading on demand, and for an empty queue with them not on demand.
+     */
+    static List<ParitySessions.Case> withFront(List<ParitySessions.Case> cases, ParitySessions.Session session)
+            throws IOException {
+        List<ParitySessions.Case> out = new ArrayList<>(cases);
+        out.add(ParitySessions.Case.of("stylesheet-global", "stylesheet-global"));
+        out.add(front("front-empty", NODES.arrayNode(), true));
+        out.add(front("front-core", NODES.textNode("core"), true));
+        ArrayNode own = NODES.arrayNode();
+        ownQueue(session).forEach(own::add);
+        out.add(front("front-own", own, true));
+        out.add(front("front-all", NODES.arrayNode(), false));
+        return out;
+    }
+
+    private static ParitySessions.Case front(String id, JsonNode queue, boolean onDemand) {
+        ParitySessions.Case c = ParitySessions.Case.of(id, "front");
+        c.in().set(QUEUE_KEY, queue);
+        c.in().put("onDemand", onDemand);
+        return c;
+    }
+
+    /**
+     * The session's own queue: its {@code queue} in {@code parity-sessions.json} (a variation-file session reads its
+     * session's), else the file's {@code frontQueue}.
+     */
+    static List<String> ownQueue(ParitySessions.Session session) throws IOException {
+        JsonNode file = OracleJson.MAPPER.readTree(SESSIONS.toFile());
+        JsonNode queue = file.path("frontQueue");
+        for (JsonNode s : file.path("sessions")) {
+            String id = s.path("id").asText();
+            if ((session.id().equals(id) || session.id().startsWith(id + "/")) && s.has(QUEUE_KEY)) {
+                queue = s.get(QUEUE_KEY);
+            }
+        }
+        List<String> out = new ArrayList<>();
+        queue.forEach(handle -> out.add(handle.asText()));
+        return out;
+    }
+
+    /**
+     * QuarkWord's front-end answers for a session, through the site's {@link ResolvedStyles} for the driver's
+     * address: the global stylesheet's digest and the items each front-end case asks for.
+     */
+    static Map<String, String> oursFront(
+            DirectoryThemeSourceFiles folders,
+            ParitySessions.Session session,
+            ParitySessions.Answers wordpress,
+            ThemeSourceSet sources,
+            SiteResolution site)
+            throws IOException {
+        ResolvedStyles styles =
+                ResolvedStyles.of(site, sources.blockTheme(), sources.supports().has("disable-layout-styles"), folders);
+        Map<String, String> out = new LinkedHashMap<>();
+        String css = styles.stylesheet(SITE_URL);
+        ObjectNode sheet = NODES.objectNode().put("sha256", sha256(css));
+        sheet.put("bytes", css.getBytes(StandardCharsets.UTF_8).length);
+        out.put("stylesheet-global", comparable(sheet));
+        FrontStyles front = styles.front(SITE_URL);
+        Set<String> core = new HashSet<>();
+        for (JsonNode type : wordpress.value("blocks").path("types")) {
+            String name = type.path("name").asText();
+            if (name.startsWith("core/")) {
+                core.add("wp-block-" + name.substring("core/".length()));
+            }
+        }
+        Set<String> own = new HashSet<>(ownQueue(session));
+        out.put("front-empty", items(front.items(handle -> false)));
+        out.put("front-core", items(front.items(core::contains)));
+        out.put("front-own", items(front.items(own::contains)));
+        out.put("front-all", items(front.allItems()));
+        return out;
+    }
+
+    /** The address the driver's WordPress answers for. */
+    static final String SITE_URL = "http://example.org";
+
+    private static String items(List<String> items) {
+        ArrayNode list = NODES.arrayNode();
+        items.forEach(list::add);
+        return comparable(list);
     }
 
     /** The block types of a session's {@code blocks} answer, as the theme.json library takes them. */
