@@ -22,8 +22,10 @@ import org.quarkword.globalstyles.ThemeSourceFiles;
 import org.quarkword.globalstyles.runtime.UserPostSeed;
 import org.quarkword.globalstyles.runtime.UserStylesPosts;
 import org.quarkword.persistence.runtime.OptionWrites;
+import org.quarkword.posts.PostChanges;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.posts.Posts;
+import org.quarkword.taxonomy.TermRef;
 import org.quarkword.taxonomy.TermSnapshot;
 import org.quarkword.taxonomy.Terms;
 
@@ -239,6 +241,58 @@ class UserPostSeedDbTest {
         assertThat(postsOf(before, A)).hasSize(1);
         assertThat(postsOf(after, A)).hasSize(1);
         assertThat(TestData.stylesPosts(dataSource, gone)).isEmpty();
+    }
+
+    /**
+     * The seeding and other writers of the same theme's {@code wp_theme} term (template parts given the theme's term at
+     * the moment the theme is seeded) create the term at once: every writer takes the site's post lock before it looks
+     * the name up, so one creates the term, the others find it, and all of them succeed.
+     */
+    @Test
+    void seedingAndAnotherWriterOfTheThemeTermBothSucceed() throws Exception {
+        for (int round = 0; round < 10; round++) {
+            SiteId site = TestData.site(dataSource);
+            PostId header = templatePart(site, "header");
+            PostId footer = templatePart(site, "footer");
+            List<Object> results = Races.run(List.of(
+                    () -> seed(site, A, Optional.empty()),
+                    () -> themeTerm(site, header, A),
+                    () -> themeTerm(site, footer, A)));
+            assertThat(results).as("round %d", round).noneMatch(result -> result instanceof Exception);
+            assertThat(Jdbc.strings(
+                            dataSource,
+                            "select name from qw_term where site_id = ? and taxonomy = 'wp_theme'",
+                            site.value()))
+                    .as("round %d", round)
+                    .containsExactly(A);
+            assertThat(themeTerms(site, header)).as("round %d", round).containsExactly(A);
+            assertThat(themeTerms(site, footer)).as("round %d", round).containsExactly(A);
+            assertThat(postsOf(site, A)).as("round %d", round).hasSize(1);
+        }
+    }
+
+    /** A published template part of the site, without terms, saved as the system. */
+    private PostId templatePart(SiteId site, String slug) throws Exception {
+        return Identities.onSite(
+                site,
+                Identities.system(),
+                () -> bean(Posts.class)
+                        .create(PostChanges.builder()
+                                .type("wp_template_part")
+                                .status("publish")
+                                .title(slug)
+                                .slug(slug)
+                                .content("")
+                                .build())
+                        .id());
+    }
+
+    /** Gives {@code post} the {@code wp_theme} term named {@code theme} (made when missing), as the system. */
+    private Object themeTerm(SiteId site, PostId post, String theme) throws Exception {
+        return Identities.onSite(
+                site,
+                Identities.system(),
+                () -> bean(Terms.class).setPostTerms(post, "wp_theme", List.of(TermRef.name(theme)), false));
     }
 
     /** Sets the site's {@code stylesheet} option through the options writes, as the system bound to the site. */
