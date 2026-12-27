@@ -248,6 +248,51 @@ class ThemeIndexerTest {
     }
 
     @Test
+    void themeJsonAndStyleFilesWithoutAVersionWarn() throws IOException {
+        Path root = Files.createDirectories(temp.resolve("versions"));
+        Path lost = blockTheme(root, "qwa-lost");
+        Files.writeString(lost.resolve("theme.json"), "{\"settings\":{\"color\":{}}}\n");
+        Files.createDirectories(lost.resolve("styles/Sub"));
+        Files.writeString(lost.resolve("styles/a.json"), "{\"title\":\"A\"}\n");
+        Files.writeString(lost.resolve("styles/Sub/b.JSON"), "{\"version\":null,\"title\":\"B\"}\n");
+        Files.writeString(lost.resolve("styles/c.json"), "{\"version\":3,\"title\":\"C\"}\n");
+        Files.writeString(lost.resolve("styles/notes.txt"), "{\"title\":\"not a style file\"}\n");
+        Files.writeString(lost.resolve("styles/bad.json"), "{\"title\":\n");
+        Files.writeString(lost.resolve("styles/list.json"), "[1,2]\n");
+        Files.writeString(lost.resolve("other.json"), "{\"title\":\"outside styles\"}\n");
+        Path kept = blockTheme(root, "qwa-kept");
+        Files.writeString(kept.resolve("theme.json"), "{\"version\":3}\n");
+        Files.createDirectories(kept.resolve("styles"));
+        Files.writeString(kept.resolve("styles/x.json"), "{\"version\":2,\"title\":\"X\"}\n");
+
+        ThemeIndexer.Result result =
+                ThemeIndexer.index(List.of(new ThemeRoot(root.toString(), root, false)), Optional.of("qwa-kept"));
+
+        assertThat(result.problems()).isEmpty();
+        String empty = ": no \"version\"; WordPress reads it as empty, so its settings and styles are not used.";
+        assertThat(result.warnings())
+                .containsExactly(
+                        root + "/qwa-lost/theme.json" + empty,
+                        root + "/qwa-lost/styles/Sub/b.JSON" + empty,
+                        root + "/qwa-lost/styles/a.json" + empty);
+    }
+
+    @Test
+    void stylesheetsSharingATermSlugWarn() throws IOException {
+        Path root = theme(theme(theme(temp.resolve("slugs"), "qwa-slug"), "QWA-Slug"), "qwa-other");
+
+        ThemeIndexer.Result result =
+                ThemeIndexer.index(List.of(new ThemeRoot(root.toString(), root, false)), Optional.of("qwa-slug"));
+
+        assertThat(result.problems()).isEmpty();
+        assertThat(result.themes()).hasSize(3);
+        assertThat(result.warnings())
+                .containsExactly("The themes QWA-Slug and qwa-slug share the theme term slug \"qwa-slug\": WordPress"
+                        + " files the saved templates, template parts and global styles of each under one term, so"
+                        + " one of them never finds its own; rename all but one theme's folder.");
+    }
+
+    @Test
     void oneStylesheetInTwoRootsFails() throws IOException {
         Path first = theme(temp.resolve("first"), "qwa-twin");
         Path second = theme(temp.resolve("second"), "qwa-twin");
@@ -426,6 +471,15 @@ class ThemeIndexerTest {
                 .filter(theme -> theme.stylesheet().equals(stylesheet))
                 .findFirst()
                 .orElseThrow();
+    }
+
+    /** A minimal block theme named stylesheet in root; answers its folder. */
+    private static Path blockTheme(Path root, String stylesheet) throws IOException {
+        Path dir =
+                Files.createDirectories(root.resolve(stylesheet + "/templates")).getParent();
+        Files.writeString(dir.resolve("style.css"), "/*\nTheme Name: " + stylesheet + "\n*/\n");
+        Files.writeString(dir.resolve("templates/index.html"), "<!-- wp:post-content /-->\n");
+        return dir;
     }
 
     /** A minimal classic theme named stylesheet in root; answers root. */

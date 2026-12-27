@@ -101,6 +101,13 @@ the build's bounds (more than 20,000 files and directories, more than 32 directo
 `quarkword-theme.json` over 4 MiB), and when the default theme is not clear (below); all of these are D2. Only the
 first 8,192 bytes of a `style.css` are read, whatever its size.
 
+The build warns, and goes on, about a `theme.json` or a style file under `styles/` (a name ending in `.json`) that
+decodes to an object without a `version` (or with a `null` one): "`<theme>/theme.json`: no "version"; WordPress reads
+it as empty, so its settings and styles are not used." WordPress reads such a file silently as holding nothing. It
+also warns about two installed themes whose stylesheets give one `wp_theme` term slug (`my-theme` and `My-Theme`):
+WordPress looks a theme's term up by that slug, so the saved templates, template parts and global styles of both are
+filed under one term and one of them never finds its own.
+
 ### File headers
 
 `org.quarkword.theme.FileHeaders.read(bytes, headers)` is WordPress's `get_file_data`, the reader of the header comment

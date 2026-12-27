@@ -21,10 +21,14 @@ import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
+import org.quarkword.lib.wpthemejson.PhpArrays;
+import org.quarkword.lib.wpthemejson.ThemeJsonFiles;
+import org.quarkword.posts.SanitizeTitle;
 import org.quarkword.theme.FileHeaders;
 import org.quarkword.theme.runtime.RecordedTheme;
 import org.quarkword.theme.runtime.ThemeHeaderValues;
@@ -266,6 +270,13 @@ final class ThemeIndexer {
             themeJson = jsonText(
                     dir.resolve("theme.json"), found.get("theme.json"), where + "/theme.json", limits, problems);
             themeJson.ifPresent(text -> requireObject(text, where + "/theme.json", problems));
+            themeJson.ifPresent(text -> versionWarning(text, where + "/theme.json", warnings));
+        }
+        for (String file : files) {
+            if (file.startsWith("styles/") && file.toLowerCase(Locale.ROOT).endsWith(".json")) {
+                variationText(dir.resolve(file), found.get(file), limits)
+                        .ifPresent(text -> versionWarning(text, where + "/" + file, warnings));
+            }
         }
         Optional<String> declaration = Optional.empty();
         if (found.containsKey("quarkword-theme.json")) {
@@ -415,6 +426,33 @@ final class ThemeIndexer {
         return Optional.of(new String(bytes, StandardCharsets.UTF_8));
     }
 
+    /**
+     * Warns about a {@code theme.json} or style variation file that decodes, as PHP decodes it, to an object without a
+     * {@code version} (or with a {@code null} one): WordPress reads such a file as holding nothing.
+     */
+    private static void versionWarning(String text, String where, List<String> warnings) {
+        ThemeJsonFiles.Decoded decoded = ThemeJsonFiles.decode(text);
+        if (decoded.warnings().isEmpty() && !PhpArrays.isSet(decoded.data().path("version"))) {
+            warnings.add(where + ": no \"version\"; WordPress reads it as empty, so its settings and styles are not"
+                    + " used.");
+        }
+    }
+
+    /** A style variation file's text, when it is within the size bound and can be read; never a problem. */
+    private static Optional<String> variationText(Path file, long size, Limits limits) {
+        if (size > limits.jsonBytes()) {
+            return Optional.empty();
+        }
+        try (InputStream in = Files.newInputStream(file)) {
+            byte[] bytes = in.readNBytes((int) limits.jsonBytes() + 1);
+            return bytes.length > limits.jsonBytes()
+                    ? Optional.empty()
+                    : Optional.of(new String(bytes, StandardCharsets.UTF_8));
+        } catch (IOException | RuntimeException e) {
+            return Optional.empty();
+        }
+    }
+
     private static void requireObject(String text, String where, List<String> problems) {
         try {
             JsonNode node = JSON.readTree(text);
@@ -494,6 +532,7 @@ final class ThemeIndexer {
             }
             themes.add(indexed(candidate, template, parent));
         }
+        termSlugWarnings(themes, warnings);
         String chosen = "";
         if (problems.isEmpty()) {
             chosen = chooseDefault(themes, defaultTheme, problems);
@@ -598,6 +637,29 @@ final class ThemeIndexer {
                 candidate.declaration(),
                 screenshot);
         return new IndexedTheme(theme, candidate.styleLocation());
+    }
+
+    /**
+     * Warns about installed themes whose stylesheets give one {@code wp_theme} term slug: WordPress looks a theme's
+     * term up by that slug, so their saved templates, template parts and global styles share one term and one of
+     * them never finds its own.
+     */
+    private static void termSlugWarnings(List<IndexedTheme> themes, List<String> warnings) {
+        Map<String, List<String>> bySlug = new LinkedHashMap<>();
+        for (IndexedTheme indexed : themes) {
+            String stylesheet = indexed.theme().stylesheet();
+            bySlug.computeIfAbsent(SanitizeTitle.of(stylesheet), slug -> new ArrayList<>())
+                    .add(stylesheet);
+        }
+        bySlug.forEach((slug, stylesheets) -> {
+            if (stylesheets.size() > 1) {
+                String named = String.join(", ", stylesheets.subList(0, stylesheets.size() - 1)) + " and "
+                        + stylesheets.get(stylesheets.size() - 1);
+                warnings.add("The themes " + named + " share the theme term slug \"" + slug
+                        + "\": WordPress files the saved templates, template parts and global styles of each under one"
+                        + " term, so one of them never finds its own; rename all but one theme's folder.");
+            }
+        });
     }
 
     private static String chooseDefault(List<IndexedTheme> themes, Optional<String> configured, List<String> problems) {
