@@ -25,6 +25,7 @@ import org.quarkword.core.SiteDirectory;
 import org.quarkword.core.SiteId;
 import org.quarkword.core.TermId;
 import org.quarkword.globalstyles.GlobalStyles;
+import org.quarkword.globalstyles.ResolvedStyles;
 import org.quarkword.globalstyles.runtime.GlobalStylesResolver;
 import org.quarkword.globalstyles.runtime.SiteResolution;
 import org.quarkword.persistence.runtime.OptionWrites;
@@ -39,7 +40,8 @@ import org.quarkword.taxonomy.Terms;
  * A change to a site's global styles shows on the site's next read, never later: every write of its user post, every
  * change of the post's theme term, a change of the {@code stylesheet} or {@code template} option and the site's
  * deletion drop what the cache holds for the site once committed, and a read racing a save never keeps the styles from
- * before the save. A change made past every service is not seen until such a change.
+ * before the save. A change made past every service is not seen until such a change, and writes that cannot change
+ * the styles (another post type, other taxonomies, other options) leave what the cache holds alone.
  */
 class CacheInvalidationDbTest {
 
@@ -188,6 +190,40 @@ class CacheInvalidationDbTest {
             return null;
         });
         assertThat(bean(GlobalStylesResolver.class).cached(site)).isFalse();
+    }
+
+    @Test
+    void unrelatedWritesLeaveTheKeptStylesAlone() throws Exception {
+        SiteId site = TestData.site(dataSource, A);
+        TestData.stylesPost(dataSource, site, A, "publish", "2026-01-01T09:00:00Z", Styles.content("#0f0f0f"));
+        ResolvedStyles kept = Styles.current(site);
+        assertThat(Styles.color(site)).isEqualTo("#0f0f0f");
+
+        // a post of another type: created, saved, given a category and a tag, trashed, restored, deleted
+        PostId post = system(
+                site,
+                () -> bean(Posts.class)
+                        .create(PostChanges.builder()
+                                .type("post")
+                                .status("publish")
+                                .title("Unrelated")
+                                .content("<p>x</p>")
+                                .build())
+                        .id());
+        Styles.update(site, post, PostChanges.builder().content("<p>y</p>").build());
+        system(
+                site,
+                () -> bean(Terms.class)
+                        .setPostTerms(post, "category", List.of(TermRef.name("Unrelated category")), false));
+        system(site, () -> bean(Terms.class).setPostTerms(post, "post_tag", List.of(TermRef.name("unrelated")), false));
+        system(site, () -> bean(Posts.class).trash(post));
+        system(site, () -> bean(Posts.class).untrash(post));
+        system(site, () -> bean(Posts.class).delete(post, true));
+        // an option other than the theme's
+        option(site, "blogname", "Unrelated");
+
+        assertThat(Styles.current(site)).isSameAs(kept);
+        assertThat(bean(GlobalStylesResolver.class).cached(site)).isTrue();
     }
 
     @Test
