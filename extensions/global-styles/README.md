@@ -1,0 +1,257 @@
+# QuarkWord Global Styles
+
+Each site's theme.json data, resolved as WordPress 7.1.3's `WP_Theme_JSON_Resolver` resolves it: WordPress's own
+`theme.json` (the default origin), the registered block types' styles (the blocks origin), the active theme's data with
+its parent's and its style files (the theme origin), and the site's user global styles post (the user origin), merged
+into `wp_get_global_settings()`, `wp_get_global_styles()` and `get_merged_data()`, with `wp_theme_has_theme_json()`.
+Each site's result is kept in memory until something it was read from changes. The module also finds the user global
+styles post of a theme, seeds it as WordPress creates it, and filters global styles on filtered saves and imports as
+WordPress does. The theme.json work itself (migration, construction, merging, the content filter) is the theme.json
+library's (`libs/wp-theme-json`); this module reads the inputs, wires the library's guard and caps, and keeps the
+results per site. It prints nothing: the stylesheet and the other front-end parts are the theme module's.
+
+## Coordinates
+
+```xml
+<dependency>
+  <groupId>org.quarkword</groupId>
+  <artifactId>quarkword-global-styles</artifactId>
+</dependency>
+```
+
+The extension brings `quarkword-core`, `quarkword-posts`, `quarkword-taxonomy` (the user post and its `wp_theme`
+term), `quarkword-blocks` (the registered block types), `quarkword-blocks-render` (whose `GlobalSettings` it answers),
+`quarkword-lib-wp-theme-json` and `quarkus-caffeine` (the per-site cache). Public API lives in
+`org.quarkword.globalstyles`; `org.quarkword.globalstyles.runtime` is implementation and may change.
+
+Themes are read through `ThemeSourceFiles`. Without a theme module the default bean answers from core's `Themes`: the
+synthetic theme with its supports and no file. The theme module (`quarkword-theme-qute`) depends on this module and
+gives it the installed themes' files, so every application with themes resolves its themes' data. The REST module
+never depends on this one: it reads core's `GlobalStylesData` (below).
+
+Inject `GlobalStyles` and call `current()` for the current site's `ResolvedStyles`, or read the narrower interfaces
+other modules already use: blocks-render's `GlobalSettings` (what the block supports read) and core's
+`GlobalStylesData` (what the block editor's routes read).
+
+```java
+ResolvedStyles styles = globalStyles.current();
+JsonNode palette = styles.settings().at("/color/palette");   // wp_get_global_settings()
+boolean themeJson = styles.themeHasThemeJson();               // wp_theme_has_theme_json()
+ThemeJson upToTheme = styles.merged(Origin.THEME);            // get_merged_data('theme')
+```
+
+## Configuration
+
+Every key is checked with the other `quarkword.*` keys and read when the application starts.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `quarkword.global-styles.user-data.guard` | `true` | The user origin is guarded when it is read (D1): a whole preset item or a style value holding `;`, `{`, `}` or `</`, a `css` value holding `</`, and a font family's name or a font face's `src` holding `'`, `)`, `"` or `\` are left out. A single `;` ending a value is tolerated and the value kept as stored. Theme files are never guarded. `false` serves the user's values as WordPress prints them. |
+| `quarkword.global-styles.user-data.max-spacing-scale-steps` | the library's 2,000,000 | The most steps a spacing scale may generate, in any origin (theme files and core too): a scale past it is read as absent with a warning, and the rest of the document is kept (D2). `0` turns the cap off. |
+| `quarkword.global-styles.user-data.max-presets-per-list` | the library's 1,000 | The most items a preset list of the user post may hold: a post past it is read as no user data, with one log line (D2). `0` turns the cap off. |
+| `quarkword.global-styles.user-data.max-depth` | the library's 64 | The deepest nesting the user post may hold: a post past it is read as no user data, with one log line (D2). `0` turns the cap off. |
+| `quarkword.global-styles.cache.max-sites` | `1000` | How many site and theme entries of resolved styles stay in memory; past it, entries are dropped to make room. A negative value fails the start. |
+
+## How a site's styles are resolved
+
+- **The origins, in WordPress's order.** The default origin is WordPress's `theme.json` from the core data jar (see
+  [Core data](#core-data)). The blocks origin comes from the block types registered in the application, in their
+  registration order. The theme origin is, for every theme, the theme supports object (the editor supports, such as
+  a palette or font sizes declared in `quarkword-theme.json`, become theme.json data, as WordPress builds them for a
+  classic theme and for a block theme alike) with the parent's `theme.json` and then the theme's own merged over it,
+  and the theme's block style partials registered. The user origin is the site's user global styles post. The
+  origins are merged as WordPress merges them, and the result answers `wp_get_global_settings()`,
+  `wp_get_global_styles()` and `get_merged_data($origin)` for each origin.
+- **Per theme, once.** What depends only on an installed theme (its origins, the merge up to the theme origin, its
+  style variations, its registered partials, whether it has a `theme.json`, its warnings) is built once per
+  stylesheet, on first use, and never holds site data. A stylesheet no installed theme has reads the default theme's
+  data.
+- **Per site, cached.** The user origin and the full merge are kept per site and theme, at most
+  `cache.max-sites` entries. A site's entries are dropped once a change commits: any write of a `wp_global_styles`
+  post (created, saved, its status changed, trashed, restored, deleted, its text rewritten by an import's
+  backfill), a change of a post's `wp_theme` terms or of a `wp_theme` term, a change of the `stylesheet` or
+  `template` option, and the site's deletion. Other writes (posts of other types, other taxonomies, other options)
+  leave the entry alone, and so does a change made past every service (plain SQL) until one of those changes.
+- **Committed data only.** The user post is read in a transaction of its own, so what is kept is committed data: a
+  request that saves the post and reads the styles before its own commit still sees the styles from before its save.
+  A read racing a save never keeps the styles from before the save, and concurrent reads of one missing entry resolve
+  it once.
+- **Nothing written on a read.** Reading styles never creates a post, a term or a transient; the user post is seeded
+  ahead of time (below).
+- **Style variations.** A theme's style variations are its `styles/**/*.json` files and its parent's (a child's file
+  hides the parent's of the same name), each titled by its file name when it has no title. A selected variation is
+  the user post's content: there is no variation layer between the theme and the user origin, as in WordPress.
+- **Warnings.** WordPress's notices (a theme file that does not decode, with its path) and QuarkWord's own lines (a
+  `theme.json`, style file or flagged user post without `version` is read as holding no data; a user post the caps
+  reject; with the guard on, a post whose values were left out) are logged at WARN, once per theme and once per site,
+  user post and post version, at most 10,000 keys; never the post's content. A site whose post cannot be read is
+  served its theme's styles alone, logged once, and read again on its next request.
+
+## The user global styles post
+
+- **Lookup.** The user post of a theme is the newest published `wp_global_styles` post under the theme's `wp_theme`
+  term, the lower id among equal dates. A theme without one reads the post of the theme its `quarkword-theme.json`
+  declares it compatible with (`compatibleWith`, D3). A child theme reads only its own stylesheet's post (and its own
+  compatible theme's), never its parent's.
+- **Seeding.** Every theme of every site gets a seeded post as WordPress creates it on the first editor visit:
+  WordPress's content (`{"version": 3, "isGlobalStylesUserThemeJSON": true }`), title `Custom Styles`, slug
+  `wp-global-styles-<urlencoded stylesheet>`, comments and pings closed, no author, the theme's `wp_theme` term. It is
+  seeded at start-up for every existing site's active theme (after the theme options), and when a site's
+  `stylesheet` option changes to an installed theme (a new site's first theme included), a moment after the change
+  commits, on a thread of its own. It is never seeded twice, nor when the theme or its compatible theme already has a
+  published post. A seeding that fails is logged with the site and the stylesheet and tried again at the next start
+  or theme switch.
+- **Term slug collisions.** A stylesheet whose `wp_theme` term slug another installed theme's term already holds
+  (such as `a/b` and `A B`) gets no seeded post, logged at each start: the term assignment would file it under the
+  other theme's term, where its post is never found. WordPress files its post there too, never finds it, and adds
+  another on every editor visit. The theme module warns about such themes when the application is built.
+- **The `wp_theme` term.** The seeding and every other assignment of a theme's term to a post by name (the REST API
+  among them) look the term up again under the site's post lock before they create it, so when they give one theme's
+  term at once one of them creates it and the others find it: one term, and every write succeeds.
+- **Import replacement.** A published global styles post that arrives under a theme's `wp_theme` term (an import)
+  deletes that theme's untouched seeded post (its seeded content and title, never modified), so the imported styles
+  apply (D4). An edited seeded post stays, nothing is deleted while the theme has another published global styles post
+  besides the seeded one, and an arriving post that is itself an untouched seeded post deletes nothing. The replacement
+  follows the term assignment: a post that arrives as a draft and is published later replaces nothing (WordPress's
+  importer inserts a post with its final status, so imports are covered).
+
+## Saving and importing
+
+- **The filter.** Saves by a user without `unfiltered_html` (and every save of an import in a network) pass every
+  post's content, whatever its type, through WordPress's global styles filter (`wp_filter_global_styles_post`)
+  before the entity conversion and kses, through the posts module's `GlobalStylesSaveFilter`. Flagged user global
+  styles keep only what WordPress keeps (values whose first declaration is safe, registered blocks, presets keyed by
+  origin, a versioned document's top-level `title`; custom CSS only with `edit_css`), re-encoded as WordPress encodes
+  them, flag last. Content WordPress refuses (an infinite number) is saved empty. A content whose first character
+  after JSON white space is not `{` cannot decode to user global styles and is passed on as it is, without reading
+  the theme.
+- **Forced filters.** When the filters are forced (every import in a network), the saving caller is treated as lacking
+  `edit_css`, so custom CSS is dropped; WordPress checks the real user's `edit_css`, so a super administrator's
+  network import keeps it there.
+- **The guard and the caps.** What the filter keeps can still inject CSS: the guard (D1) leaves it out when the styles
+  are read, and the caps (D2) refuse a post too large to read. Both run at read time on the user origin only, so the
+  stored post stays as WordPress would store it.
+- **Imports.** With this module the WXR importer stores `wp_global_styles` items through the filter while its saves
+  are filtered, as WordPress does, and stores them as written otherwise.
+
+## Core data
+
+WordPress's `theme.json` is read once at start-up from the WordPress core data jar (`quarkword-wp-core-assets`, the GPL
+data built by the quarkword-themes repository) when the application ships it; `theme-i18n.json` ships with it and is not
+used (English only). Without the jar the default origin is empty and one start-up line says so; every read still
+answers. A file over 4 MiB is refused with an error line and read as absent. The file is registered as a native-image
+resource when it is on the build class path.
+
+## WordPress mapping
+
+| QuarkWord | WordPress |
+|---|---|
+| `GlobalStyles.current()` | `WP_Theme_JSON_Resolver` for the current site |
+| `ResolvedStyles.merged()`, `merged(origin)` | `WP_Theme_JSON_Resolver::get_merged_data()`, `get_merged_data($origin)` |
+| `ResolvedStyles.settings()`, `styles()` | `wp_get_global_settings()`, `wp_get_global_styles()` |
+| `ResolvedStyles.themeHasThemeJson()`, `blockTheme()` | `wp_theme_has_theme_json()`, `wp_is_block_theme()` |
+| `ResolvedStyles.styleVariations()` | `WP_Theme_JSON_Resolver::get_style_variations('theme')` |
+| `ResolvedStyles.userPostId()` | `WP_Theme_JSON_Resolver::get_user_global_styles_post_id()`, never creating the post |
+| `ResolvedStyles.mergedWithThemeFileUris(siteUrl)` | `WP_Theme_JSON_Resolver::resolve_theme_file_uris()` on the merged data |
+| `ResolvedGlobalSettings` (blocks-render's `GlobalSettings`) | `wp_get_global_settings()`, `wp_get_global_styles()`, `wp_theme_has_theme_json()` |
+| `ResolvedGlobalStylesData` (core's `GlobalStylesData`) | `get_merged_data('theme')`, `get_style_variations('theme')`, the user post id, a post's content read as user data, `wp_get_global_settings()` |
+| `UserStylesPosts.find` | `WP_Theme_JSON_Resolver::get_user_data_from_wp_global_styles($theme)` without creating |
+| `UserStylesPosts.seed`, `UserPostSeed` | the post `get_user_data_from_wp_global_styles($theme, true)` creates |
+| `GlobalStylesPostFilter` (posts' `GlobalStylesSaveFilter`) | `wp_filter_global_styles_post` on `content_save_pre` |
+| `StylesCacheObserver` | the resolver's static caches and `wp_clean_theme_json_cache()` |
+| `ThemeSourceFiles` | the theme files and supports the resolver reads, `get_theme_file_uri()` |
+
+## Behavior worth knowing
+
+All of it is WordPress's behavior, reproduced on purpose:
+
+- A theme whose `theme.json` has no `version` (or does not decode) gets nothing from it, but still counts as having a
+  `theme.json`. A style file without `version` adds no data, yet still lists as a variation, titled by its file name.
+- A block theme without the `custom-units` support gets `spacing.units` `false` in its theme origin; a classic
+  theme's supports (its editor palette, gradients and font sizes among them) become theme.json data.
+- A child theme's `styles/` file hides its parent's file of the same name; style files are read whatever the case of
+  their `.json` extension.
+- A user post is read only when it is flagged (`isGlobalStylesUserThemeJSON`); an unflagged post reads as no user
+  data, invalid JSON reads as none with WordPress's warning, a version 2 post is migrated, and the seeded post reads
+  as empty user data.
+- A stored value ending in `;` (`"letterSpacing": "-0.96px;"`, as a default theme's style variation ships it) is kept
+  as stored, guard on or off, and prints with a doubled `;;`, as in WordPress.
+- The save filter keeps a versioned document's top-level `title`; a document without `version` loses everything but
+  the flag and the version it is given.
+- WordPress 7.1.3 registers 116 block types: the 115 with a `block.json` in the core data, then `core/post-comments`,
+  which has none and registers last.
+
+## Differences from WordPress
+
+`runtime/src/test/resources/wp-parity-skip.txt` lists each row, and `KnownDifferenceLabelsTest` checks that the two
+list the same rows. No parity session can show any of them, so each is a `none` line.
+
+| Label | Difference |
+|---|---|
+| D1 | The user-origin guard of the theme.json library is on by default: when the user origin is read, a whole preset item or a style value holding `;`, `{`, `}` or `</`, a `css` value holding `</`, and a font family's name or a font face's `src` holding `'`, `)`, `"` or `\` are left out (a single `;` ending a value, after trailing white space, is tolerated and the value kept as stored, as WordPress prints it). WordPress prints them, so a user's value can add page-wide rules or end the style element. Theme files print as WordPress prints them. `quarkword.global-styles.user-data.guard=false` turns the guard off. Security. |
+| D2 | Caps are on by default: a user post past the presets-per-list or depth cap is read as no user data, with one log line, and a spacing scale past its cap, in any origin (theme files and core too), is read as absent with a warning and the rest of the document kept. WordPress reads both, or runs out of memory. Resource limits. |
+| D3 | A theme without a user post of its own reads the post of the theme it declares itself compatible with (`compatibleWith`); WordPress reads only the stylesheet's. |
+| D4 | A published global styles post arriving for a theme (an import) deletes that theme's untouched seeded post, so the arriving styles apply. In WordPress a post created on an earlier read stays and hides imported styles dated before it. |
+| D5 | Java strings: a post content or theme file that is not valid UTF-8 cannot reach the resolver as PHP sees it, and a lone surrogate is read as the theme.json library reads it. |
+| D6 | (no longer a difference: reserved and never used) |
+| D7 | (no longer a difference: reserved and never used) |
+
+## Notes
+
+- No `wp_styles_for_blocks` transient is written: the per-site cache replaces WordPress's caches of block styles.
+- The user post exists from its seeding on (a site's start-up or theme switch), not from the first visit of the site
+  editor; for a moment after a theme switch the new theme has none, and reads see no user data, as they would anyway.
+- English only: `theme-i18n.json` ships with the core data and is not used, so theme.json titles and names are not
+  translated.
+- A theme's block style partials are registered when its data is first built, not lazily on the first request that
+  needs them.
+- Seeding needs the theme's `wp_theme` term to name the stylesheet exactly; a name no term can hold (empty, longer
+  than 200 characters, with a NUL or a lone surrogate) seeds nothing.
+
+## Security notes
+
+- **Theme files are trusted, as in WordPress.** Core, block and theme data print as WordPress prints them.
+- **User data is guarded when it is read** (D1), and capped (D2), after WordPress's save filter, which is weak and
+  copied as it is: a value whose first declaration is safe passes whole, and saves by users with `unfiltered_html`
+  skip it. Turning the guard off serves the user's values as WordPress prints them.
+- **Custom CSS** in a user post is kept by the guard unless it holds `</`; it is written only by users with
+  `unfiltered_html` or `edit_css`.
+- **Logs never hold a post's content**, only its id and the reason it was refused or trimmed.
+- **Every site reads only its own data**: entries are keyed by site and theme, theme data holds no site data, and no
+  static or thread-bound state is kept.
+- **`</style` is the printer's to escape**: this module returns data, and whatever inlines a stylesheet made from it
+  must escape `</style` as WordPress's HTML API does when it prints the element.
+
+## Performance
+
+- Theme data is built once per installed theme. A site's first read (a cache miss: the user post read, the user
+  origin built and merged) took 12 to 30 ms on a development machine, a cached read 1 to 6 ms; the tests bound both
+  at 1 s. Two sites read in turns on 8 threads answered 2,000 reads in about half a second.
+- Hostile user posts (4 MiB, a 100,000-colour palette, 100 and 600 levels deep, `1e999`, invalid JSON) are read
+  within 176 ms through a site's scope (bound 2 s); at the library level a 4 MiB `css` took 22 ms, the palette 72 ms.
+- The cache bounds the number of entries, not their size. The guard keeps a large `css` that holds no `</`, so a
+  post holding megabytes of custom CSS keeps them in its entry, twice (the user and the merged document): lower
+  `cache.max-sites` where many sites hold such posts.
+- Each cache miss reads the user post in a transaction of its own, so it briefly takes a second pooled connection;
+  concurrent misses of one entry wait for one read.
+
+## Parity testing
+
+`mvn -pl extensions/global-styles/deployment -am verify -Pwp-parity -Dtest='GlobalStylesParityTest,BlockTypesParityTest'
+-Dsurefire.failIfNoSpecifiedTests=false` (needs `php` 8.4 and network) boots the pinned WordPress 7.1.3 release without
+a database, one `php` process per session, the theme and the user post given in memory, and compares the resolved
+settings, styles, `wp_theme_has_theme_json()`, the merged data up to each origin, the style variations, the registered
+partials and the user post as read with this module's for WordPress's default themes (read from the release, each
+theme-scope style file also as the user post), a classic theme with and without supports, and QuarkWord's own test
+themes (`src/test/php/wp-content/themes/qwgs-*`). The default themes' variations are also compared with the guard on
+(settings, styles, merged custom data and the global stylesheet's hash). A run ends with `global-styles parity: 50
+sessions, 620 comparisons, 0 differences` and fails below a pinned minimum of 600 comparisons. `BlockTypesParityTest`
+compares the registered core block types (115 equal, `core/post-comments` last). The page runs of
+`integration-tests/core-blocks` compare this module's settings with WordPress's before every run. No WordPress output,
+core data or default theme file is committed: every expected value is WordPress's answer at test time. See
+`testing/wp-oracle`.
+
+## Source policy
+
+Written from a prose description of WordPress's observable behavior and from WordPress's output. WordPress runs as a
+test oracle; no WordPress code, data, regular expression or comment is copied (QUARKWORD-SPEC.md §13).
