@@ -13,6 +13,7 @@ import org.quarkword.globalstyles.runtime.DefaultThemeSourceFiles;
 import org.quarkword.globalstyles.runtime.GlobalStylesConfig;
 import org.quarkword.globalstyles.runtime.GlobalStylesResolver;
 import org.quarkword.globalstyles.runtime.ResolvedGlobalSettings;
+import org.quarkword.globalstyles.runtime.ResolvedGlobalStylesData;
 import org.quarkword.globalstyles.runtime.SeededPostReplacement;
 import org.quarkword.globalstyles.runtime.StylesCacheObserver;
 import org.quarkword.globalstyles.runtime.UserPostSeed;
@@ -45,6 +46,7 @@ class GlobalStylesProcessor {
                 SeededPostReplacement.class,
                 GlobalStylesResolver.class,
                 ResolvedGlobalSettings.class,
+                ResolvedGlobalStylesData.class,
                 StylesCacheObserver.class);
     }
 

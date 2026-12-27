@@ -14,19 +14,25 @@ import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
+import org.quarkword.blocksrender.GlobalSettings;
+import org.quarkword.core.runtime.EmptyGlobalStylesData;
 import org.quarkword.core.theme.BlockTemplatesView;
 import org.quarkword.core.theme.GlobalStylesData;
 import org.quarkword.core.theme.ThemeSupportSet;
 import org.quarkword.core.theme.Themes;
+import org.quarkword.globalstyles.GlobalStyles;
 import org.quarkword.globalstyles.ThemeSourceFiles;
 import org.quarkword.globalstyles.ThemeSourceSet;
 import org.quarkword.globalstyles.runtime.CoreThemeJson;
 import org.quarkword.globalstyles.runtime.DefaultThemeSourceFiles;
 import org.quarkword.globalstyles.runtime.GlobalStylesConfig;
+import org.quarkword.globalstyles.runtime.ResolvedGlobalSettings;
+import org.quarkword.globalstyles.runtime.ResolvedGlobalStylesData;
 
 /**
  * The module's application starts without a theme module: the themes come from core's synthetic theme, the core
- * theme.json from the core data, and the two read interfaces of core answer their empty defaults. Every bean is looked
+ * theme.json from the core data, the global styles read interface and the block supports' global settings are the
+ * module's, and the block templates read interface answers core's empty default. Every bean is looked
  * up through the container, as the modules that use them do, so none is kept only because this test injects it (the
  * configuration, which is no bean of its own, is injected).
  */
@@ -109,10 +115,10 @@ class SkeletonDbTest {
     }
 
     @Test
-    void globalStylesDataAnswersTheEmptyDefault() {
-        GlobalStylesData data = bean(GlobalStylesData.class);
+    void coresEmptyGlobalStylesDataAnswersAsASiteWithoutThemeData() {
+        // the module replaces it; core's default still answers as it did before the module had a bean of its own
+        GlobalStylesData data = new EmptyGlobalStylesData();
 
-        assertThat(data.getClass().getName()).startsWith("org.quarkword.core.runtime.EmptyGlobalStylesData");
         assertThat(data.themeStyles().settings().toString()).isEqualTo("{}");
         assertThat(data.themeStyles().styles().toString()).isEqualTo("{}");
         assertThat(data.styleVariations()).isEmpty();
@@ -124,6 +130,19 @@ class SkeletonDbTest {
         JsonNode settings = data.globalSettings();
         assertThat(settings.isObject()).isTrue();
         assertThat(settings.isEmpty()).isTrue();
+    }
+
+    @Test
+    void theModuleAnswersTheGlobalStylesInterfaces() {
+        assertThat(bean(GlobalStylesData.class)).isInstanceOf(ResolvedGlobalStylesData.class);
+        GlobalSettings settings = bean(GlobalSettings.class);
+        assertThat(settings).isInstanceOf(ResolvedGlobalSettings.class);
+        // the synthetic theme, outside a site: core's defaults, no theme.json
+        assertThat(settings.themeHasThemeJson()).isFalse();
+        assertThat(settings.settings().isObject()).isTrue();
+        assertThat(settings.settings().isEmpty()).isFalse();
+        assertThat(bean(GlobalStyles.class).current().stylesheet()).isEqualTo("qwgs-synthetic");
+        assertThat(bean(GlobalStyles.class).current().userPostId()).isEmpty();
     }
 
     @Test
