@@ -1,6 +1,7 @@
 package org.quarkword.blocksrender.runtime.supports;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -109,7 +110,7 @@ class FluidTypographyTest {
             "0px",
             "0.0005rem",
             "99999999999999999px",
-            "١٢px"
+            "\u0661\u0662px"
         }) {
             assertThat(size("block", "{\"size\":" + JSON.valueToTree(s) + "}"))
                     .as(s)
@@ -165,6 +166,41 @@ class FluidTypographyTest {
                 .contains(classicFluid);
         assertThat(size("classic", "{\"size\":\"3rem\"}", "{\"typography\":{\"fluid\":[1]}}"))
                 .contains(classicFluid);
+    }
+
+    /**
+     * A preset WordPress answers before it reads the settings (no size, an empty size, fluid sizing turned off) is
+     * answered outside a render scope too, as inside one; any other preset needs the request's settings.
+     */
+    @Test
+    void presetsThatReadNoSettingsAnswerOutsideARenderScope() {
+        FluidTypography fluid = on("block");
+        assertThat(fluid.fontSizeValue(json("{\"fluid\":true}"), NullNode.getInstance()))
+                .isEmpty();
+        assertThat(fluid.fontSizeValue(json("{\"size\":null}"), NullNode.getInstance()))
+                .isEmpty();
+        assertThat(fluid.fontSizeValue(json("[\"3rem\"]"), NullNode.getInstance()))
+                .isEmpty();
+        assertThat(fluid.fontSizeValue(json("{\"size\":\"\"}"), NullNode.getInstance()))
+                .contains("");
+        assertThat(fluid.fontSizeValue(json("{\"size\":\"0\"}"), NullNode.getInstance()))
+                .contains("0");
+        assertThat(fluid.fontSizeValue(json("{\"size\":0}"), NullNode.getInstance()))
+                .contains("0");
+        assertThat(fluid.fontSizeValue(json("{\"size\":false}"), NullNode.getInstance()))
+                .contains("");
+        assertThat(fluid.fontSizeValue(json("{\"size\":\"3rem\",\"fluid\":false}"), NullNode.getInstance()))
+                .contains("3rem");
+        // the same answers inside a render scope, where the block theme's settings make other sizes fluid
+        for (String preset : new String[] {
+            "{\"fluid\":true}", "{\"size\":\"\"}", "{\"size\":0}", "{\"size\":\"3rem\",\"fluid\":false}"
+        }) {
+            assertThat(size("block", preset))
+                    .as(preset)
+                    .isEqualTo(fluid.fontSizeValue(json(preset), NullNode.getInstance()));
+        }
+        assertThatThrownBy(() -> fluid.fontSizeValue(json("{\"size\":\"3rem\"}"), NullNode.getInstance()))
+                .isInstanceOf(IllegalStateException.class);
     }
 
     @Test

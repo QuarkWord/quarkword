@@ -11,6 +11,7 @@ import org.jboss.logging.Logger;
 import org.quarkword.blocksrender.GlobalSettings;
 import org.quarkword.blocksrender.runtime.ScopeAccess;
 import org.quarkword.blocksrender.supports.FluidTypography;
+import org.quarkword.lib.wpthemejson.PhpArrays;
 
 /**
  * WordPress's fluid typography on the request's settings snapshot: the theme.json {@code settings.typography.fluid}
@@ -35,7 +36,11 @@ public class DefaultFluidTypography implements FluidTypography {
     @Override
     public Optional<String> fontSizeValue(JsonNode preset, JsonNode settingsOverride) {
         Objects.requireNonNull(preset, "preset");
-        JsonNode site = SettingsSnapshot.of(ScopeAccess.current(), settings).settings();
+        // a preset without a size, with an empty size or with fluid sizing turned off is answered without the
+        // settings, so these cases answer outside a render scope too
+        JsonNode site = readsSettings(preset)
+                ? SettingsSnapshot.of(ScopeAccess.current(), settings).settings()
+                : null;
         org.quarkword.lib.wpthemejson.FluidTypography.Result result =
                 org.quarkword.lib.wpthemejson.FluidTypography.fontSizeValue(preset, override(settingsOverride), site);
         if (!result.warnings().isEmpty() && LOG.isDebugEnabled()) {
@@ -65,6 +70,17 @@ public class DefaultFluidTypography implements FluidTypography {
                         args.minFontSize(),
                         args.maxFontSize(),
                         args.scaleFactor()));
+    }
+
+    /**
+     * Whether WordPress reads the settings for {@code preset}: not for a preset without a {@code size} (or with a
+     * {@code null} one), with a size PHP's {@code empty()} holds true for, or with {@code fluid} set to {@code false};
+     * those return before the settings are read.
+     */
+    private static boolean readsSettings(JsonNode preset) {
+        JsonNode size = preset.path("size");
+        JsonNode fluid = preset.path("fluid");
+        return PhpArrays.isSet(size) && !PhpArrays.isEmpty(size) && !(fluid.isBoolean() && !fluid.booleanValue());
     }
 
     /**
