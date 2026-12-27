@@ -10,7 +10,10 @@ import io.quarkus.agroal.DataSource;
 import io.quarkus.test.QuarkusExtensionTest;
 import jakarta.inject.Inject;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.Callable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -24,8 +27,8 @@ import org.quarkword.posts.PostChanges;
 
 /**
  * One site's global styles never reach another site: two sites of one network with different themes and user posts,
- * read in turns on eight threads, each read their own; a theme switch and a user post save on one site leave the other
- * site's kept styles as they are.
+ * read in turns on eight threads, each read their own, and each site is resolved once however many reads miss at once;
+ * a theme switch and a user post save on one site leave the other site's kept styles as they are.
  */
 class SiteIsolationDbTest {
 
@@ -58,6 +61,10 @@ class SiteIsolationDbTest {
         assertThat(firstSettings.at("/color/palette/theme/0/slug").asText()).isEqualTo("qwdb-sand");
         assertThat(secondSettings.at("/color/palette/theme/0/slug").asText()).isEqualTo("qwdb-slate");
 
+        // every resolved styles object a read was answered with, by site: one per site, as each miss resolves once
+        Set<ResolvedStyles> firstSeen = Collections.synchronizedSet(Collections.newSetFromMap(new IdentityHashMap<>()));
+        Set<ResolvedStyles> secondSeen =
+                Collections.synchronizedSet(Collections.newSetFromMap(new IdentityHashMap<>()));
         List<Callable<Object>> readers = new ArrayList<>();
         for (int thread = 0; thread < THREADS; thread++) {
             int offset = thread;
@@ -68,16 +75,16 @@ class SiteIsolationDbTest {
                     SiteId site = odd ? second : first;
                     JsonNode expected = odd ? secondSettings : firstSettings;
                     String stylesheet = odd ? B : A;
+                    Set<ResolvedStyles> seen = odd ? secondSeen : firstSeen;
                     boolean same = Identities.onSite(site, Identities.anonymous(), () -> {
                         GlobalSettings settings = bean(GlobalSettings.class);
+                        ResolvedStyles current = bean(GlobalStyles.class).current();
+                        seen.add(current);
                         return settings.settings().equals(expected)
                                 && settings.setting("color", "palette")
                                         .orElseThrow()
                                         .equals(expected.at("/color/palette"))
-                                && bean(GlobalStyles.class)
-                                        .current()
-                                        .stylesheet()
-                                        .equals(stylesheet);
+                                && current.stylesheet().equals(stylesheet);
                     });
                     if (!same) {
                         wrong++;
@@ -91,6 +98,8 @@ class SiteIsolationDbTest {
         System.out.println("site isolation: " + REQUESTS + " reads on " + THREADS + " threads in "
                 + (System.nanoTime() - started) / 1_000_000 + " ms");
         assertThat(results).containsOnly(0);
+        assertThat(firstSeen).as("resolutions of the first site").hasSize(1);
+        assertThat(secondSeen).as("resolutions of the second site").hasSize(1);
 
         // the second site's styles, as kept
         ResolvedStyles kept = Styles.current(second);
