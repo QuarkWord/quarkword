@@ -130,6 +130,14 @@ public class ThemeRegistry {
         return view == null ? Optional.empty() : Optional.of(view.theme());
     }
 
+    /**
+     * The installed theme whose stylesheet is exactly {@code stylesheet}, with its parent and lists, as
+     * {@link #active()} gives it while the theme is a site's active theme.
+     */
+    public Optional<ActiveThemeView> view(String stylesheet) {
+        return stylesheet == null ? Optional.empty() : Optional.ofNullable(views.get(stylesheet));
+    }
+
     /** The default theme ({@code quarkword.theme.default}, or the only installed theme). */
     public InstalledTheme defaultTheme() {
         return defaultView.theme();

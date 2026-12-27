@@ -591,6 +591,7 @@ class TemplateResolverDbTest {
         site.option("show_on_front", TextNode.valueOf("posts"));
         site.option("stylesheet", TextNode.valueOf(stylesheet));
         site.option("template", TextNode.valueOf(template));
+        ThemeApp.settleSeeding(site.id);
         site.author = site.user("administrator");
         site.hello = site.post("post", "hello-world");
         site.assign(

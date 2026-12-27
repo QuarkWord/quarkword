@@ -132,6 +132,7 @@ final class DirectoryThemeSourceFiles implements ThemeSourceFiles {
                 Optional.empty(),
                 supports,
                 own.isPresent() ? own : parents,
+                own.isEmpty() && parents.isPresent(),
                 own.isPresent() ? parents : Optional.empty(),
                 styles(child),
                 parent == null ? List.of() : styles(parent),

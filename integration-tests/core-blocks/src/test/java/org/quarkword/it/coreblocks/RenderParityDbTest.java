@@ -12,9 +12,9 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.quarkword.blocksrender.GlobalSettings;
+import org.quarkword.globalstyles.runtime.ResolvedGlobalSettings;
 import org.quarkword.testing.wprenderparity.RenderNormalizer;
 import org.quarkword.testing.wprenderparity.WordPressRenderSite;
-import org.quarkword.theme.runtime.ActiveThemeGlobalSettings;
 
 /**
  * Block renders compared with WordPress 7.1.3 on a real database, on the {@code base} fixtures. Every case file of
@@ -92,12 +92,12 @@ class RenderParityDbTest {
     }
 
     /**
-     * WordPress's recorded settings stand in only for the default theme's run: this run's blocks read the theme
-     * engine's own global settings.
+     * WordPress's recorded settings stand in only for the default theme's run: this run's blocks read the settings the
+     * global styles module resolves for the run's theme.
      */
     @Test
     void theClassicRunsKeepTheirOwnSettings() {
         assertThat(Arc.container().instance(GlobalSettings.class).getBean().getBeanClass())
-                .isEqualTo(ActiveThemeGlobalSettings.class);
+                .isEqualTo(ResolvedGlobalSettings.class);
     }
 }

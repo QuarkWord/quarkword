@@ -87,21 +87,30 @@ class ThemeAppDbTest {
         JsonNode theme = json(item.asString());
         assertThat(theme.get("default_template_types").size()).isEqualTo(26);
         assertThat(theme.get("default_template_part_areas").size()).isEqualTo(4);
-        assertThat(withoutDefaults(theme).toString()).isEqualTo(expected(CLASSIC_ITEM, "localhost"));
+        assertThat(withoutDefaults(theme).toString()).isEqualTo(expected(CLASSIC_ITEM, "localhost", theme));
         // an anonymous caller may not list them
         as(null).get("/wp-json/wp/v2/themes").then().statusCode(401).body("code", equalTo("rest_cannot_view_themes"));
     }
 
     @Test
-    void aSiteSwitchedToAChild() {
+    void aSiteSwitchedToAChild() throws InterruptedException {
         String site = newSite();
         setOption(site, "stylesheet", "\"qwa-child2\"");
         setOption(site, "template", "\"qwa-block\"");
         String host = "localhost" + site;
         // the child is active on that site, with its parent's template URI and the block theme's supports
-        Response item = as("alice").get(site + "/wp-json/wp/v2/themes/qwa-child2?context=edit");
-        item.then().statusCode(200);
-        assertThat(withoutDefaults(json(item.asString())).toString()).isEqualTo(expected(CHILD2_ADMIN, host));
+        // the theme's user global styles post is seeded a moment after the switch commits
+        JsonNode child = null;
+        long end = System.nanoTime() + 20_000_000_000L;
+        while (child == null || child.at("/_links/wp:user-global-styles").isMissingNode() && System.nanoTime() < end) {
+            if (child != null) {
+                Thread.sleep(50);
+            }
+            Response item = as("alice").get(site + "/wp-json/wp/v2/themes/qwa-child2?context=edit");
+            item.then().statusCode(200);
+            child = json(item.asString());
+        }
+        assertThat(withoutDefaults(child).toString()).isEqualTo(expected(CHILD2_ADMIN, host, child));
         assertThat(stylesheets(as("alice").get(site + "/wp-json/wp/v2/themes?status=active")))
                 .containsExactly("qwa-child2:active");
         // the site's index links its own active theme
@@ -250,14 +259,20 @@ class ThemeAppDbTest {
         return copy;
     }
 
-    /** WordPress's recorded record with {@code host} for its host, in the same order and form. */
-    static String expected(String recorded, String host) {
-        return json(recorded.replace("HOST", host)).toString();
+    /**
+     * WordPress's record with this site's host and, for {@code STYLES}, the id of the site's user global styles post,
+     * taken from the answer's link (each side's own post id).
+     */
+    static String expected(String recorded, String host, JsonNode answer) {
+        String href = answer.at("/_links/wp:user-global-styles/0/href").asText();
+        String id = href.substring(href.lastIndexOf('/') + 1);
+        assertThat(id).matches("[1-9][0-9]*");
+        return json(recorded.replace("HOST", host).replace("STYLES", id)).toString();
     }
 
-    // WordPress's records for the same themes (its host is HOST). The user global styles link, which WordPress adds
-    // after writing a global styles post on the first read, and the curie that comes only with it, are left out:
-    // that post is never written on a read.
+    // WordPress's records for the same themes (its host is HOST, the id of the active theme's user global styles post
+    // STYLES): the post exists from the theme's activation on, so the active theme's record links it, as WordPress's
+    // does once its first read of the theme has made the post.
 
     static final String CLASSIC_ITEM =
             "{\"stylesheet\":\"qwa-classic\",\"template\":\"qwa-classic\",\"requires_php\":\"\","
@@ -278,7 +293,9 @@ class ThemeAppDbTest {
                     + "\"template_uri\":\"http://HOST/wp-content/themes/qwa-classic\","
                     + "\"_links\":{\"self\":[{\"href\":\"http://HOST/wp-json/wp/v2/themes/qwa-classic\","
                     + "\"targetHints\":{\"allow\":[\"GET\"]}}],"
-                    + "\"collection\":[{\"href\":\"http://HOST/wp-json/wp/v2/themes\"}]}}";
+                    + "\"collection\":[{\"href\":\"http://HOST/wp-json/wp/v2/themes\"}],"
+                    + "\"wp:user-global-styles\":[{\"href\":\"http://HOST/wp-json/wp/v2/global-styles/STYLES\"}],"
+                    + "\"curies\":[{\"name\":\"wp\",\"href\":\"https://api.w.org/{rel}\",\"templated\":true}]}}";
 
     static final String CHILD2_ADMIN =
             "{\"stylesheet\":\"qwa-child2\",\"template\":\"qwa-block\",\"requires_php\":\"\",\"requires_wp\":\"\","
@@ -301,6 +318,7 @@ class ThemeAppDbTest {
                     + "\"_links\":{\"self\":[{\"href\":\"http://HOST/wp-json/wp/v2/themes/qwa-child2\","
                     + "\"targetHints\":{\"allow\":[\"GET\"]}}],"
                     + "\"collection\":[{\"href\":\"http://HOST/wp-json/wp/v2/themes\"}],"
+                    + "\"wp:user-global-styles\":[{\"href\":\"http://HOST/wp-json/wp/v2/global-styles/STYLES\"}],"
                     + "\"wp:export-theme\":[{\"targetHints\":{\"allow\":[\"GET\"]},"
                     + "\"href\":\"http://HOST/wp-json/wp-block-editor/v1/export\"}],\"curies\":[{\"name\":\"wp\","
                     + "\"href\":\"https://api.w.org/{rel}\",\"templated\":true}]}}";

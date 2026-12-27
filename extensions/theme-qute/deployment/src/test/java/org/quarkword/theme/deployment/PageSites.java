@@ -108,6 +108,7 @@ final class PageSites {
         site.option("blogdescription", TextNode.valueOf("Just another test site"));
         site.option("stylesheet", TextNode.valueOf(theme));
         site.option("template", TextNode.valueOf(theme));
+        ThemeApp.settleSeeding(site.id);
         site.admin = site.member();
         MediaSnapshot image = site.upload();
         site.image = image.post().id().value();

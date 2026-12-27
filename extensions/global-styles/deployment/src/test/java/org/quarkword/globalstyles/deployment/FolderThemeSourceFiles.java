@@ -86,6 +86,7 @@ public class FolderThemeSourceFiles implements ThemeSourceFiles {
                 compatibleWith(stylesheet),
                 ThemeSupportSet.builder().build(),
                 own.or(() -> parent),
+                own.isEmpty() && parent.isPresent(),
                 own.isPresent() ? parent : Optional.empty(),
                 List.of(),
                 List.of(),

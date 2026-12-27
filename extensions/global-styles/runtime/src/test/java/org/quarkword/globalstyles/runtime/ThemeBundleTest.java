@@ -153,6 +153,7 @@ class ThemeBundleTest {
                 sources.compatibleWith(),
                 sources.supports(),
                 sources.themeJson(),
+                sources.themeJsonFromParent(),
                 sources.parentThemeJson(),
                 withoutCard,
                 sources.parentStyles(),
@@ -198,6 +199,7 @@ class ThemeBundleTest {
                 sources.compatibleWith(),
                 sources.supports(),
                 Optional.of("{\"version\":3}"),
+                false,
                 Optional.empty(),
                 sources.styles(),
                 sources.parentStyles(),
@@ -216,6 +218,36 @@ class ThemeBundleTest {
         assertThat(bundle(own("qwgs-block")).warnings())
                 .contains("The file themes/qwgs-block/styles/sections/noversion.json has no \"version\" and is read"
                         + " as holding no data");
+    }
+
+    @Test
+    void aThemeJsonWarningNamesTheFileItCameFrom() {
+        String noVersion = "{\"settings\":{}}";
+        // a child's own file over a parent without one
+        assertThat(bundle(child(Optional.of(noVersion), false)).warnings())
+                .containsExactly("The file themes/qwgs-src-kid/theme.json has no \"version\" and is read as holding no"
+                        + " data");
+        // a child without a file of its own reads its parent's
+        assertThat(bundle(child(Optional.of(noVersion), true)).warnings())
+                .containsExactly(
+                        "The file themes/qwgs-src/theme.json has no \"version\" and is read as holding no" + " data");
+    }
+
+    /** The child theme {@code qwgs-src-kid} of {@code qwgs-src} with one theme.json text and no other file. */
+    private static ThemeSourceSet child(Optional<String> themeJson, boolean fromParent) {
+        return new ThemeSourceSet(
+                "qwgs-src-kid",
+                "qwgs-src",
+                false,
+                true,
+                Optional.empty(),
+                ThemeSupportSet.builder().base().build(),
+                themeJson,
+                fromParent,
+                Optional.empty(),
+                List.of(),
+                List.of(),
+                Map.of());
     }
 
     @Test

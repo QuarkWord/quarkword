@@ -116,6 +116,7 @@ class DegradedSetupsDbTest {
                     Optional.empty(),
                     ThemeSupportSet.builder().build(),
                     Optional.of(text),
+                    false,
                     Optional.empty(),
                     List.of(),
                     List.of(),

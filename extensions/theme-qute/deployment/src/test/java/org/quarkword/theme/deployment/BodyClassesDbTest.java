@@ -669,6 +669,7 @@ class BodyClassesDbTest {
         site.option("blogname", "\"Test\"");
         site.option("stylesheet", JSON.writeValueAsString(stylesheet));
         site.option("template", JSON.writeValueAsString(template));
+        ThemeApp.settleSeeding(site.id);
         site.admin = site.user(
                 "administrator",
                 "Admin",

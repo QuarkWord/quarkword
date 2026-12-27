@@ -275,6 +275,7 @@ public class GlobalStylesResolver implements GlobalStyles {
                 Optional.empty(),
                 ThemeSupportSet.builder().build(),
                 Optional.empty(),
+                false,
                 Optional.empty(),
                 List.of(),
                 List.of(),

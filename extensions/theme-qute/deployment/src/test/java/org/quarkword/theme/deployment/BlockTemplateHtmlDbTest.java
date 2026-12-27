@@ -610,6 +610,7 @@ class BlockTemplateHtmlDbTest {
         site.option("blogdescription", TextNode.valueOf("Just another test site"));
         site.option("stylesheet", TextNode.valueOf(stylesheet));
         site.option("template", TextNode.valueOf(template));
+        ThemeApp.settleSeeding(site.id);
         site.admin = site.member("administrator");
         site.subscriber = site.member("subscriber");
         MediaSnapshot image = site.upload();

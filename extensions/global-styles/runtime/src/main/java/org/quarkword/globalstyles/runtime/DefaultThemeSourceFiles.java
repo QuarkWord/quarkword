@@ -66,6 +66,7 @@ public class DefaultThemeSourceFiles implements ThemeSourceFiles {
                 theme.compatibleWith(),
                 supports,
                 Optional.empty(),
+                false,
                 Optional.empty(),
                 List.of(),
                 List.of(),

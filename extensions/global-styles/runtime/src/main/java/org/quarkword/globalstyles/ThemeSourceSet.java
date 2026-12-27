@@ -21,6 +21,8 @@ import org.quarkword.lib.wpthemejson.VariationFile;
  * @param supports the theme supports, as WordPress holds them once the theme has loaded
  * @param themeJson the theme's {@code theme.json} text, or its parent's when it has none (as
  *     {@code WP_Theme::get_file_path} finds it)
+ * @param themeJsonFromParent whether {@code themeJson} is the parent's file: the theme is a child theme without a
+ *     {@code theme.json} of its own whose parent has one
  * @param parentThemeJson the parent's text, when the theme has a parent and a {@code theme.json} of its own
  * @param styles the theme's own files below {@code styles/} whose name ends in {@code .json} in any case, each path
  *     relative to {@code styles/}
@@ -36,6 +38,7 @@ public record ThemeSourceSet(
         Optional<String> compatibleWith,
         ThemeSupportSet supports,
         Optional<String> themeJson,
+        boolean themeJsonFromParent,
         Optional<String> parentThemeJson,
         List<VariationFile> styles,
         List<VariationFile> parentStyles,

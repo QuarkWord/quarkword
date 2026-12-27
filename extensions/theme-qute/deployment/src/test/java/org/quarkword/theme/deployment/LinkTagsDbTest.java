@@ -688,6 +688,7 @@ class LinkTagsDbTest {
         site.option("blogdescription", TextNode.valueOf("Just another test site"));
         site.option("stylesheet", TextNode.valueOf(stylesheet));
         site.option("template", TextNode.valueOf(stylesheet));
+        ThemeApp.settleSeeding(site.id);
         site.admin = site.user(
                 "administrator",
                 "Admin",

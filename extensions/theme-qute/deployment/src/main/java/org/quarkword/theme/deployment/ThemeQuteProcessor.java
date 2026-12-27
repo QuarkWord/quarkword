@@ -36,7 +36,6 @@ import org.quarkword.theme.TemplateResolver;
 import org.quarkword.theme.ThemeDeclaration;
 import org.quarkword.theme.ThemeFile;
 import org.quarkword.theme.ThemeRegistry;
-import org.quarkword.theme.runtime.ActiveThemeGlobalSettings;
 import org.quarkword.theme.runtime.DeclarationException;
 import org.quarkword.theme.runtime.DeclarationReader;
 import org.quarkword.theme.runtime.DeclaredSupports;
@@ -47,6 +46,7 @@ import org.quarkword.theme.runtime.PageAssembler;
 import org.quarkword.theme.runtime.QuteFiles;
 import org.quarkword.theme.runtime.RecordedTheme;
 import org.quarkword.theme.runtime.RecordedThemes;
+import org.quarkword.theme.runtime.RegistryThemeSourceFiles;
 import org.quarkword.theme.runtime.RegistryThemes;
 import org.quarkword.theme.runtime.ThemeBlockStyles;
 import org.quarkword.theme.runtime.ThemeBlockTemplates;
@@ -137,7 +137,7 @@ class ThemeQuteProcessor {
                 ThemePatternSource.class,
                 ThemeBlockStyles.class,
                 FormatBindingSource.class,
-                ActiveThemeGlobalSettings.class,
+                RegistryThemeSourceFiles.class,
                 HeadContributor.class,
                 FooterContributor.class,
                 DocumentTitle.class,

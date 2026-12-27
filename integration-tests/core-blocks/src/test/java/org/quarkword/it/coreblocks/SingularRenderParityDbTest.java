@@ -84,7 +84,7 @@ class SingularRenderParityDbTest {
     void rendersMatchWordPress() throws Exception {
         assertThat(caseIds()).as("case ids of %s", CASES).allMatch(id -> id.startsWith(CASE_PREFIX));
         assertThat(posts())
-                .as("posts of the run's database before the fixtures are built")
+                .as("posts of the run's database before the fixtures are built, its seeded global styles aside")
                 .isZero();
         RUN.run(root, quarkword);
     }
@@ -97,11 +97,14 @@ class SingularRenderParityDbTest {
                 .toList();
     }
 
-    /** The posts of the application's one site, the main site. */
+    /**
+     * The posts of the application's one site, the main site, other than its user global styles post, which the global
+     * styles module seeds for the active theme when the application starts.
+     */
     private long posts() throws Exception {
         try (Connection connection = dataSource.getConnection();
-                PreparedStatement count =
-                        connection.prepareStatement("select count(*) from qw_post where site_id = ?")) {
+                PreparedStatement count = connection.prepareStatement(
+                        "select count(*) from qw_post where site_id = ? and type <> 'wp_global_styles'")) {
             count.setLong(1, MAIN_SITE);
             try (ResultSet rows = count.executeQuery()) {
                 rows.next();

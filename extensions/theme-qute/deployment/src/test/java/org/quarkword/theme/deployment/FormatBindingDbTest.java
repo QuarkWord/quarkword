@@ -74,6 +74,7 @@ class FormatBindingDbTest {
             if (theme.equals("qwpatternskid")) {
                 site.option("stylesheet", TextNode.valueOf("qwpatternskid"));
                 site.option("template", TextNode.valueOf("qwpatterns"));
+                ThemeApp.settleSeeding(site.id);
             }
             long a = post(site, "post", "a", "A", "2026-01-08T09:00:00Z");
             post(site, "post", "b", "B", "2026-01-08T09:00:00Z");

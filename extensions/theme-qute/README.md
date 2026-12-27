@@ -18,7 +18,8 @@ for each site it is active on.
 The extension brings `quarkword-core`, `quarkword-persistence`, `quarkword-front` (the front-end request a template
 is chosen for), `quarkword-blocks-render` (the block-hooks pass over templates and patterns, the template-part files
 it reads through this module, the template tags the Qute API prints, and the blocks module's pattern registry),
-`quarkword-posts` and `quarkword-taxonomy` (the stored templates and template parts),
+`quarkword-posts` and `quarkword-taxonomy` (the stored templates and template parts), `quarkword-global-styles` (each
+site's theme.json data, which this module feeds with the installed themes' files) and `quarkword-lib-wp-theme-json`,
 `quarkword-lib-wp-kses` (the header sanitising and the escaping of printed values), `quarkword-lib-wp-formatting` (the
 texturized description and title), `quarkword-lib-wp-html` (the skip link), `quarkword-lib-php-url`, the Quarkus HTTP
 layer and Qute (`quarkus-qute`), which renders a theme's Qute files. The core blocks module (`quarkword-core-blocks`)
@@ -582,10 +583,12 @@ renderer (its own minimal page steps aside), and it prints a page as WordPress d
 - `qute/document.html` is the shell's name, never a template: a candidate `document.php` (a stored
   `_wp_page_template`, an attachment whose type names it) passes to the next candidate, as if the file were absent.
   WordPress has no shell file, so a classic theme there could use `document.php` as a template.
-- While the theme module is present, whether the theme has a `theme.json` (`wp_theme_has_theme_json()`) follows the
-  site's active theme: true when the theme or its parent has one, so a group block prints no inner container under
-  such a theme, as in WordPress. The merged global settings and styles are still WordPress's defaults; merging the
-  theme's own is not done yet.
+- The global settings and styles the blocks read (`GlobalSettings`) are the global styles module's: each site's
+  theme.json data merged as WordPress merges it (WordPress's defaults, the blocks', the active theme's with its
+  parent's and its style files, and the site's user global styles), for which this module gives that module the
+  installed themes' files (`RegistryThemeSourceFiles`). Whether the theme has a `theme.json`
+  (`wp_theme_has_theme_json()`) follows the site's active theme: true when the theme or its parent has one, so a
+  group block prints no inner container under such a theme, as in WordPress.
 - The build refuses a Qute file that reaches past the Qute API ("Qute in themes"). A Qute file (a template or a
   shell) that does not parse or fails to render once the application runs (a directory theme's file edited after the
   build) answers 500 with an empty body, and an error naming the theme and the file is logged (D15): once per file
@@ -1024,8 +1027,8 @@ A handle already queued keeps its first place. The queue prints through `StylePr
 budget; the printed handles are kept in the request's render scope, so a later print of the same page skips them.
 WordPress's global styles (`global-styles`, with the `:root` duotone presets appended to them and a block theme's custom
 CSS from its global styles), the block style variation styles, the block custom CSS and the font faces are not printed
-yet (an open gap): they come with the merged theme.json settings and styles. The bare support style tags blocks add
-while they render (`AssetCollector.addSupportStyle`) print in the head at their own priority, after every
+yet (an open gap): they come with the global styles stylesheet of a later slice. The bare support style tags blocks
+add while they render (`AssetCollector.addSupportStyle`) print in the head at their own priority, after every
 `HeadContributor` of that priority, in the order they were added: priority 1 after the title, 10 after the link run.
 Nothing of one request's queue, inline CSS or printed handles reaches another request.
 
@@ -1237,10 +1240,10 @@ What the comparison leaves out is listed, never hidden:
   identifying attributes: the theme.json global styles, the block style variation styles and the font faces (the
   global styles slice), and the import map, module preloads, script modules, module data and scripts (`comment-reply`
   included) (the scripts slice).
-- QuarkWord does not resolve a theme's `theme.json` settings yet (`GlobalSettings` stays the classic answer with the
-  theme's kind in production). The run serves the settings WordPress resolved for the theme, recorded by the harness,
-  through a test-only `GlobalSettings`, so it compares what this module and the blocks print; the stand-in goes when
-  the global styles slice resolves `theme.json`.
+- QuarkWord resolves the theme's settings through the global styles module. The pages run still serves the settings
+  WordPress resolved for the theme, recorded by the harness, through a test-only `GlobalSettings`, so it compares
+  what this module and the blocks print; the stand-in goes once the run compares the resolver's settings with
+  WordPress's.
 - An open gap a page still shows is a line of `integration-tests/core-blocks`'
   `page-parity-known-differences.txt`, tagged with its slice in place of a label, and asserted both ways (it still
   differs, and it is used). Two post pages carry one: WordPress adds a block style variation instance class

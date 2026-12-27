@@ -158,17 +158,13 @@ public final class ThemeBundle {
 
     /**
      * The theme's {@code theme.json} texts: a text that does not decode gives WordPress's warning, an object without
-     * {@code version} (read as having no data) one of QuarkWord's. A child theme whose parent has no file of its own
-     * either reads its own file or, without one, the parent's: the sources do not tell which, and the line names the
-     * parent's, the common case.
+     * {@code version} (read as having no data) one of QuarkWord's. Each line names the file the text came from: a
+     * child theme without a file of its own reads its parent's.
      */
     private static void themeFileWarnings(
             ThemeSourceSet sources, String childPrefix, String parentPrefix, Set<String> warnings) {
-        boolean hasParent = !sources.template().equals(sources.stylesheet());
-        boolean ownFile = !hasParent || sources.parentThemeJson().isPresent();
-        sources.themeJson()
-                .ifPresent(
-                        text -> fileWarnings((ownFile ? childPrefix : parentPrefix) + "/theme.json", text, warnings));
+        String themeJsonPrefix = sources.themeJsonFromParent() ? parentPrefix : childPrefix;
+        sources.themeJson().ifPresent(text -> fileWarnings(themeJsonPrefix + "/theme.json", text, warnings));
         sources.parentThemeJson().ifPresent(text -> fileWarnings(parentPrefix + "/theme.json", text, warnings));
     }
 

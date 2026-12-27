@@ -519,6 +519,7 @@ class RestTemplatesDbTest {
             options.set(site, "stylesheet", TextNode.valueOf(stylesheet), true);
             options.set(site, "template", TextNode.valueOf(stylesheet), true);
         });
+        ThemeApp.settleSeeding(site);
         return site;
     }
 

@@ -37,6 +37,7 @@ class ClassicDataDerivationTest {
                 Optional.empty(),
                 ThemeSupportSet.builder().base().build(),
                 Optional.empty(),
+                false,
                 Optional.empty(),
                 List.of(),
                 List.of(),

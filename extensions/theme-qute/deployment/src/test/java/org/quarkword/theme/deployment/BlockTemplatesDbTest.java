@@ -817,6 +817,7 @@ class BlockTemplatesDbTest {
             options.set(site, "stylesheet", TextNode.valueOf(stylesheet), true);
             options.set(site, "template", TextNode.valueOf(template), true);
         });
+        ThemeApp.settleSeeding(site);
         return site;
     }
 
