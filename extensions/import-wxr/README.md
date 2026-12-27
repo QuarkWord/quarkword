@@ -738,6 +738,12 @@ It needs PHP 8.4 with `mysqli` and a container runtime for WordPress's MySQL, as
 `testing/wp-rest-parity/README.md`), and runs on both databases in CI. The rules of the rewriters are compared with
 WordPress's importer case by case in the module's own tests, from recorded runs.
 
+The deployment module's test applications leave the global styles and core blocks modules out, so that no import
+there seeds user global styles posts: the default surefire run excludes their four artifacts from the class path and
+`ImportWxrApp` excludes them from each application. `ImportGlobalStylesDbTest` and `ImportFilteredGlobalStylesDbTest`
+run in a surefire execution of their own, `with-global-styles`, which keeps them; a new test that needs global styles
+builds its application with `ImportWxrApp.withGlobalStyles` and is added to that execution's list.
+
 ## Differences from WordPress
 
 | Label | Difference |
