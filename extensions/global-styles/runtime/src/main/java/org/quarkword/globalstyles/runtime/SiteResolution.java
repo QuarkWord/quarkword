@@ -84,7 +84,12 @@ public final class SiteResolution {
         } else {
             user = read(environment, post.get(), warnings);
             if (guard) {
-                user = UserOriginGuard.apply(user);
+                ThemeJson guarded = UserOriginGuard.apply(user);
+                if (!guarded.rawData().equals(user.rawData())) {
+                    warnings.add("The user global styles post "
+                            + post.get().id().value() + " holds values that could inject CSS; they are left out");
+                }
+                user = guarded;
             }
         }
         ThemeJson merged = ThemeJsonOrigins.merged(bundle.core(), bundle.blocks(), bundle.theme(), user, Origin.CUSTOM);
@@ -153,6 +158,16 @@ public final class SiteResolution {
         return styles.deepCopy();
     }
 
+    /** The merged settings, not copied: for walking only, never to be changed or handed out. */
+    JsonNode settingsTree() {
+        return settings;
+    }
+
+    /** The merged raw styles, not copied: for walking only, never to be changed or handed out. */
+    JsonNode stylesTree() {
+        return styles;
+    }
+
     /** The id of the user post read, if the site has one. */
     public Optional<PostId> userPostId() {
         return post.map(UserPost::id);
@@ -160,7 +175,8 @@ public final class SiteResolution {
 
     /**
      * What resolving raised: the user content's decode warning, the caps' reason, a line for flagged content without
-     * {@code version}, and every warning of the merged data (the theme's among them). Never the post's content.
+     * {@code version}, a line when the guard left values out, and every warning of the merged data (the theme's among
+     * them). Never the post's content.
      */
     public List<String> warnings() {
         return warnings;

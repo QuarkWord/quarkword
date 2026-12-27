@@ -134,6 +134,17 @@ class SiteResolutionTest {
         // the theme's values are untouched
         assertThat(site.settings().at("/color/palette/theme"))
                 .isEqualTo(BLOCK.mergedUpToTheme().settings().at("/color/palette/theme"));
+        // what the guard left out is said once, without the values
+        assertThat(site.warnings())
+                .containsExactly("The user global styles post 7 holds values that could inject CSS; they are left out");
+        assertThat(SiteResolution.of(BLOCK, post(content), false).warnings()).isEmpty();
+        assertThat(SiteResolution.of(
+                                BLOCK,
+                                post("{\"version\":3,\"isGlobalStylesUserThemeJSON\":true,\"styles\":"
+                                        + "{\"css\":\"body{color:#010101}\"}}"),
+                                true)
+                        .warnings())
+                .isEmpty();
     }
 
     @Test

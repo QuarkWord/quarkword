@@ -100,6 +100,26 @@
         <configuration>
           <reuseForks>false</reuseForks>
         </configuration>
+        <executions>
+          <!-- NoCoreDataDbTest runs alone, without the WordPress core data on the test class path: an application
+               profile cannot change the class path the build and the runtime read the data from. The default run
+               skips it. -->
+          <execution>
+            <id>without-core-data</id>
+            <goals>
+              <goal>test</goal>
+            </goals>
+            <configuration>
+              <test>NoCoreDataDbTest</test>
+              <classpathDependencyExcludes>
+                <classpathDependencyExclude>org.quarkword.testing:quarkword-test-wp-core-blocks</classpathDependencyExclude>
+              </classpathDependencyExcludes>
+              <systemPropertyVariables>
+                <without.optional.modules>wp-core-assets</without.optional.modules>
+              </systemPropertyVariables>
+            </configuration>
+          </execution>
+        </executions>
       </plugin>
     </plugins>
   </build>

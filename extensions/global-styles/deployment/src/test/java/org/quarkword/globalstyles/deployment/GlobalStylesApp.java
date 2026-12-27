@@ -30,7 +30,8 @@ public final class GlobalStylesApp {
     }
 
     /**
-     * As {@link #with}, with the test themes ({@link FolderThemeSourceFiles}) and the JDBC, identity and race helpers.
+     * As {@link #with}, with the test themes ({@link FolderThemeSourceFiles}) and the JDBC, identity, race and styles
+     * helpers.
      */
     public static QuarkusExtensionTest withThemes(Class<?>... classes) {
         return app(true, classes);
@@ -47,7 +48,8 @@ public final class GlobalStylesApp {
                                 Jdbc.class,
                                 Identities.class,
                                 Races.class,
-                                Eventually.class);
+                                Eventually.class,
+                                Styles.class);
                         for (String file : THEME_FILES) {
                             jar.addAsResource("themes/" + file);
                         }

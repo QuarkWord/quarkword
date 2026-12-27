@@ -90,4 +90,34 @@ class ResolutionLogTest {
         }
         assertThat(lines).hasSize(10_000);
     }
+
+    @Test
+    void failuresAreLoggedOnceWithoutContent() {
+        List<String> lines = new ArrayList<>();
+        ResolutionLog log = new ResolutionLog(lines::add);
+
+        log.themeFailed("qwgs-broken", new IllegalStateException("unreadable"));
+        log.themeFailed("qwgs-broken", new IllegalStateException("unreadable again"));
+        assertThat(lines)
+                .containsExactly("Theme qwgs-broken: its data could not be read and it is read as holding no files:"
+                        + " java.lang.IllegalStateException: unreadable");
+
+        lines.clear();
+        SiteId site = new SiteId(6);
+        log.siteFailed(site, "qwgs-block", new IllegalStateException("no database"));
+        log.siteFailed(site, "qwgs-block", new IllegalStateException("still no database"));
+        log.siteFailed(site, "qwgs-block", new IllegalArgumentException("another failure"));
+        log.siteFailed(new SiteId(7), "qwgs-block", new IllegalStateException("no database"));
+        assertThat(lines)
+                .containsExactly(
+                        "Site 6, theme qwgs-block: the user global styles could not be read; the theme's styles are"
+                                + " served alone and the next read tries again: java.lang.IllegalStateException: no"
+                                + " database",
+                        "Site 6, theme qwgs-block: the user global styles could not be read; the theme's styles are"
+                                + " served alone and the next read tries again: java.lang.IllegalArgumentException:"
+                                + " another failure",
+                        "Site 7, theme qwgs-block: the user global styles could not be read; the theme's styles are"
+                                + " served alone and the next read tries again: java.lang.IllegalStateException: no"
+                                + " database");
+    }
 }

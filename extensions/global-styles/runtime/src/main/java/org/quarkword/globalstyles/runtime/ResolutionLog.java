@@ -70,6 +70,35 @@ public final class ResolutionLog {
         }
     }
 
+    /**
+     * Logs that a theme's data could not be built and the theme is read as holding no files, the first time for this
+     * theme. The failure is described by its type and message only.
+     */
+    public void themeFailed(String stylesheet, RuntimeException failure) {
+        Objects.requireNonNull(stylesheet, "stylesheet");
+        Objects.requireNonNull(failure, "failure");
+        if (first("theme-failed|" + stylesheet)) {
+            sink.accept("Theme " + stylesheet + ": its data could not be read and it is read as holding no files: "
+                    + failure);
+        }
+    }
+
+    /**
+     * Logs that a site's user global styles could not be read and the site is served its theme's styles alone (the
+     * next read tries again), the first time for this site, theme and failure type. The failure is described by its
+     * type and message only.
+     */
+    public void siteFailed(SiteId site, String stylesheet, RuntimeException failure) {
+        Objects.requireNonNull(site, "site");
+        Objects.requireNonNull(stylesheet, "stylesheet");
+        Objects.requireNonNull(failure, "failure");
+        if (first("site-failed|" + site.value() + "|" + stylesheet + "|"
+                + failure.getClass().getName())) {
+            sink.accept("Site " + site.value() + ", theme " + stylesheet + ": the user global styles could not be"
+                    + " read; the theme's styles are served alone and the next read tries again: " + failure);
+        }
+    }
+
     /** Whether the key is new within the bound; records it. Takes no lock. */
     private boolean first(String key) {
         if (keys.get() >= WARNED_LIMIT || warned.contains(key)) {
