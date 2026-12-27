@@ -34,10 +34,8 @@ default theme, converted from the pinned release by `testing/wp-default-theme`, 
 - `PageParityDbTest` (`-Pwp-parity`): the same comparison on WordPress's default theme (`twentytwentyfive`), over the
   case files of `src/test/resources/render-cases-pages/` plus one generated case per pattern file of the converted
   theme (`DefaultThemePatternCases`: the pattern block of the file's slug, on the front page), on the `pages` fixtures,
-  as a third application run. Its profile makes the default theme the site's theme, sets the style budget to 0 and
-  selects `RecordedGlobalSettings`, which answers the global settings WordPress resolved for the theme (recorded by the
-  harness's warm-up request): QuarkWord does not resolve a theme's `theme.json` yet, so the run compares what the
-  theme engine and the blocks print. The other runs keep the theme engine's own settings. The probe
+  as a third application run. Its profile makes the default theme the site's theme and sets the style budget to 0;
+  the blocks read the settings the global styles module resolves from the theme's `theme.json`. The probe
   `qw-test/patterns` compares the pattern and category registries. Its page cases request the theme's whole pages:
   the front page, a post, pages and a child page, a page with a custom template, the archives, searches, a path that
   names nothing, the second page of posts, a protected post, a static front page with its posts page, a site that
@@ -49,6 +47,12 @@ default theme, converted from the pinned release by `testing/wp-default-theme`, 
   core-blocks README); a page case (mode `page`, the whole page through the active theme) on its status, head, body
   and main query, with its known differences in `page-parity-known-differences.txt` (labels of the theme engine's
   README). An open gap a later slice closes is tagged with that slice (`M3h`, `M3j`, `M3l`) in place of a label.
+  Before the run, the resolver's settings are compared with WordPress's recorded ones: the settings, styles and
+  `theme.json` flag the global styles module resolves for the run's theme must equal what the harness's warm-up request
+  recorded (`wp_get_global_settings()`, `wp_get_global_styles()`, `wp_theme_has_theme_json()`, each in the shape
+  `json_encode` gives it, key order included); a difference fails the run naming its first path.
+  `RenderParityDbTest` and `PageParityDbTest` also check it in a test of their own (`resolverMatchesWordPressSettings`)
+  and that the blocks read the global styles module's settings (`theResolverServesEveryRun`).
 - `RenderParityFamiliesTest`: which case files and known differences each run, filtered or not, takes.
 - `KnownDifferenceLabelsTest`: `render-parity-known-differences.txt` and the core-blocks README's "Differences from
   WordPress" name the same labels, each used label a current row and each current row used, every entry names a

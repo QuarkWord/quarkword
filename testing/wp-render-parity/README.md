@@ -198,8 +198,9 @@ Set-up, each step a php process (`src/main/resources/org/quarkword/testing/wpren
    theme mods) are stored, then the dump: a copy of every table in a second database, each table's checksum and its
    id counter. The warm-up request also records the active theme's resolved settings and styles
    (`wp_get_global_settings()`, `wp_get_global_styles()`, `wp_theme_has_theme_json()`), served by
-   `globalSettings()` and written to the run folder as `global-settings.json`. The install step cannot record them:
-   it runs in install mode, which loads no theme code, and activates the theme last.
+   `globalSettings()` and written to the run folder as `global-settings.json`; the core-blocks parity runs compare the
+   resolver's settings with these recorded ones before the run. The install step cannot record them: it runs in
+   install mode, which loads no theme code, and activates the theme last.
 
 The custom post types and taxonomies are registered on every request by the harness's must-use plugin
 (`qw-render-mu.php`), from a file the site writes beside it, with WordPress's defaults plus the fixture's arguments.
