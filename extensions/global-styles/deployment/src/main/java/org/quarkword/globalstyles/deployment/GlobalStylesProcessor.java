@@ -5,6 +5,7 @@ import io.quarkus.deployment.annotations.BuildProducer;
 import io.quarkus.deployment.annotations.BuildStep;
 import io.quarkus.deployment.builditem.FeatureBuildItem;
 import io.quarkus.deployment.builditem.nativeimage.NativeImageResourceBuildItem;
+import io.quarkus.deployment.builditem.nativeimage.ReflectiveClassBuildItem;
 import org.quarkword.core.deployment.spi.QuarkWordConfigKeysBuildItem;
 import org.quarkword.globalstyles.GlobalStyles;
 import org.quarkword.globalstyles.ThemeSourceFiles;
@@ -58,5 +59,22 @@ class GlobalStylesProcessor {
         if (Thread.currentThread().getContextClassLoader().getResource(CoreThemeJson.RESOURCE) != null) {
             resources.produce(new NativeImageResourceBuildItem(CoreThemeJson.RESOURCE));
         }
+    }
+
+    /**
+     * The classes Caffeine picks by name for the resolver's cache (strong keys and values, bounded by weight with a
+     * weigher, no expiry, refresh, removal listener or statistics): the cache {@code SSMW}, whose constructor and
+     * static {@code FACTORY} field Caffeine looks up, and its node {@code PSMW}, whose constructor it looks up. The
+     * Quarkus Caffeine extension registers only a fixed selection, which leaves out {@code SSMW}, so a native image
+     * could not build the cache without this.
+     */
+    @BuildStep
+    ReflectiveClassBuildItem weighedCacheClasses() {
+        return ReflectiveClassBuildItem.builder(
+                        "com.github.benmanes.caffeine.cache.SSMW", "com.github.benmanes.caffeine.cache.PSMW")
+                .constructors()
+                .fields()
+                .reason(GlobalStylesProcessor.class.getName())
+                .build();
     }
 }
