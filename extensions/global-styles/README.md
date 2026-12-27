@@ -46,11 +46,12 @@ Every key is checked with the other `quarkword.*` keys and read when the applica
 
 | Key | Default | Meaning |
 |---|---|---|
-| `quarkword.global-styles.user-data.guard` | `true` | The user origin is guarded when it is read (D1): a whole preset item or a style value holding `;`, `{`, `}` or `</`, a `css` value holding `</`, and a font family's name or a font face's `src` holding `'`, `)`, `"` or `\` are left out. A single `;` ending a value is tolerated and the value kept as stored. Theme files are never guarded. `false` serves the user's values as WordPress prints them. |
+| `quarkword.global-styles.user-data.guard` | `true` | The user origin is guarded when it is read (D1): a whole preset item or a style value holding `;`, `{`, `}` or `</`, a `css` value holding `</`, a font family's name or a font face's `src` holding `'`, `)`, `"` or `\`, and a font family text or any other face descriptor with an unclosed quote or a `\` are left out (quoted names such as `"Qw Sans", serif` and settings such as `"liga" 1` are kept). A single `;` ending a value is tolerated and the value kept as stored. Theme files are never guarded. `false` serves the user's values as WordPress prints them. |
 | `quarkword.global-styles.user-data.max-spacing-scale-steps` | the library's 2,000,000 | The most steps a spacing scale may generate, in any origin (theme files and core too): a scale past it is read as absent with a warning, and the rest of the document is kept (D2). `0` turns the cap off. |
 | `quarkword.global-styles.user-data.max-presets-per-list` | the library's 1,000 | The most items a preset list of the user post may hold: a post past it is read as no user data, with one log line (D2). `0` turns the cap off. |
 | `quarkword.global-styles.user-data.max-depth` | the library's 64 | The deepest nesting the user post may hold: a post past it is read as no user data, with one log line (D2). `0` turns the cap off. |
-| `quarkword.global-styles.cache.max-sites` | `1000` | How many site and theme entries of resolved styles stay in memory; past it, entries are dropped to make room. A negative value fails the start. |
+| `quarkword.global-styles.cache.max-sites` | `1000` | How many site and theme entries of resolved styles stay in memory. A site without styles of its own (no user post, the seeded post, or a post that reads as no user data) shares its theme's resolution, and its entry keeps less than 1 KB; a site with styles of its own keeps its own merged document, about 550 KB of heap with WordPress's default theme. Past this bound or `cache.max-bytes`, entries are dropped to make room; a dropped entry is resolved again on the site's next read, so nothing is lost. A negative value fails the start. |
+| `quarkword.global-styles.cache.max-bytes` | `64M` | How much heap the entries may keep together, estimated from what each holds of its own: its user post content and, for a site with styles of its own, its merged document's JSON text, at 14 bytes per character as measured (a merged document of about 39,000 characters with WordPress's default theme kept about 551 KB). Each entry counts at least this bound divided by `cache.max-sites` (67,109 bytes by default), which keeps the number of entries within `cache.max-sites`. At the defaults about 120 sites with styles of their own on that theme fit before entries are dropped, while a site without styles of its own costs under 1 KB. An entry heavier than the whole bound (a post holding about 2.3 MB of `css` at the defaults) is never kept and is resolved again on each read. `0` keeps nothing; a negative value fails the start. |
 
 ## How a site's styles are resolved
 
@@ -66,8 +67,9 @@ Every key is checked with the other `quarkword.*` keys and read when the applica
   style variations, its registered partials, whether it has a `theme.json`, its warnings) is built once per
   stylesheet, on first use, and never holds site data. A stylesheet no installed theme has reads the default theme's
   data.
-- **Per site, cached.** The user origin and the full merge are kept per site and theme, at most
-  `cache.max-sites` entries. A site's entries are dropped once a change commits: any write of a `wp_global_styles`
+- **Per site, cached.** The user origin and the full merge are kept per site and theme, within `cache.max-sites`
+  entries and `cache.max-bytes`; a site without styles of its own shares its theme's merge instead of keeping a copy.
+  A site's entries are dropped once a change commits: any write of a `wp_global_styles`
   post (created, saved, its status changed, trashed, restored, deleted, its text rewritten by an import's
   backfill), a change of a post's `wp_theme` terms or of a `wp_theme` term, a change of the `stylesheet` or
   `template` option, and the site's deletion. Other writes (posts of other types, other taxonomies, other options)
@@ -107,7 +109,8 @@ Every key is checked with the other `quarkword.*` keys and read when the applica
   another on every editor visit. The theme module warns about such themes when the application is built.
 - **The `wp_theme` term.** The seeding and every other assignment of a theme's term to a post by name (the REST API
   among them) look the term up again under the site's post lock before they create it, so when they give one theme's
-  term at once one of them creates it and the others find it: one term, and every write succeeds.
+  term at once one of them creates it and the others find it: one term, and every write succeeds. The WXR importer's
+  own term creation does not take that lock yet, so it can still refuse a term the seeding creates at the same moment.
 - **Import replacement.** A published global styles post that arrives under a theme's `wp_theme` term (an import)
   deletes that theme's untouched seeded post (its seeded content and title, never modified), so the imported styles
   apply (D4). An edited seeded post stays, nothing is deleted while the theme has another published global styles post
@@ -188,7 +191,7 @@ list the same rows. No parity session can show any of them, so each is a `none` 
 
 | Label | Difference |
 |---|---|
-| D1 | The user-origin guard of the theme.json library is on by default: when the user origin is read, a whole preset item or a style value holding `;`, `{`, `}` or `</`, a `css` value holding `</`, and a font family's name or a font face's `src` holding `'`, `)`, `"` or `\` are left out (a single `;` ending a value, after trailing white space, is tolerated and the value kept as stored, as WordPress prints it). WordPress prints them, so a user's value can add page-wide rules or end the style element. Theme files print as WordPress prints them. `quarkword.global-styles.user-data.guard=false` turns the guard off. Security. |
+| D1 | The user-origin guard of the theme.json library is on by default: when the user origin is read, a whole preset item or a style value holding `;`, `{`, `}` or `</`, a `css` value holding `</`, a font family's name or a font face's `src` holding `'`, `)`, `"` or `\`, and a font family text or any other face descriptor with an unclosed quote or a `\` are left out (quoted names such as `"Qw Sans", serif` and settings such as `"liga" 1` are kept; a single `;` ending a value, after trailing white space, is tolerated and the value kept as stored, as WordPress prints it). WordPress prints them, so a user's value can add page-wide rules or end the style element. Theme files print as WordPress prints them. `quarkword.global-styles.user-data.guard=false` turns the guard off. Security. |
 | D2 | Caps are on by default: a user post past the presets-per-list or depth cap is read as no user data, with one log line, and a spacing scale past its cap, in any origin (theme files and core too), is read as absent with a warning and the rest of the document kept. WordPress reads both, or runs out of memory. Resource limits. |
 | D3 | A theme without a user post of its own reads the post of the theme it declares itself compatible with (`compatibleWith`); WordPress reads only the stylesheet's. |
 | D4 | A published global styles post arriving for a theme (an import) deletes that theme's untouched seeded post, so the arriving styles apply. In WordPress a post created on an earlier read stays and hides imported styles dated before it. |
@@ -229,9 +232,15 @@ list the same rows. No parity session can show any of them, so each is a `none` 
   at 1 s. Two sites read in turns on 8 threads answered 2,000 reads in about half a second.
 - Hostile user posts (4 MiB, a 100,000-colour palette, 100 and 600 levels deep, `1e999`, invalid JSON) are read
   within 176 ms through a site's scope (bound 2 s); at the library level a 4 MiB `css` took 22 ms, the palette 72 ms.
-- The cache bounds the number of entries, not their size. The guard keeps a large `css` that holds no `</`, so a
-  post holding megabytes of custom CSS keeps them in its entry, twice (the user and the merged document): lower
-  `cache.max-sites` where many sites hold such posts.
+- The cache is bounded by size as well as by count. Measured over 300 entries with WordPress's default theme, a site
+  without styles of its own keeps less than 1 KB in its entry (about 550 KB before such sites shared their theme's
+  merge), and a site with styles of its own about 551 KB of heap for a merged document of 38,870 characters. The
+  size bound estimates heap at 14 bytes per character of what an entry holds of its own, so at the defaults about
+  120 sites with styles of their own on that theme fit (about 64 MB) before entries are dropped, while sites
+  without styles of their own count their share of the bound (67,109 bytes each, so up to `cache.max-sites` of
+  them). A dropped entry is only resolved again on the site's next read. The guard keeps a large `css` that holds no
+  `</`; a post holding megabytes of custom CSS counts them twice (the post and the merged document), so a few such
+  posts displace many other entries.
 - Each cache miss reads the user post in a transaction of its own, so it briefly takes a second pooled connection;
   concurrent misses of one entry wait for one read.
 
