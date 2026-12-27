@@ -122,6 +122,12 @@ class GlobalStylesSaveFilterDbTest {
     void theFilterIsTheGlobalStylesModules() {
         assertThat(bean(GlobalStylesSaveFilter.class)).isInstanceOf(GlobalStylesPostFilter.class);
         assertThat(bean(GlobalStylesSaveFilter.class).present()).isTrue();
+        // content PHP decodes to no array holding the flag is kept as it is: a byte order mark, a list
+        for (String content : new String[] {"\uFEFF" + INFINITE, "[" + INFINITE + "]"}) {
+            assertThat(bean(GlobalStylesSaveFilter.class).filter(content, new SaveFilters(true, true)))
+                    .as(content)
+                    .contains(content);
+        }
     }
 
     @Test
