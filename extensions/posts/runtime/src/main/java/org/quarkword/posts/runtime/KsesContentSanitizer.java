@@ -2,16 +2,21 @@ package org.quarkword.posts.runtime;
 
 import io.quarkus.arc.DefaultBean;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import java.util.Objects;
 import org.quarkword.lib.wpblocks.WpBlocks;
 import org.quarkword.lib.wpkses.Kses;
 import org.quarkword.lib.wpkses.KsesContext;
 import org.quarkword.posts.ContentSanitizer;
+import org.quarkword.posts.GlobalStylesSaveFilter;
 import org.quarkword.posts.SaveFilters;
 
 /**
  * WordPress's save filters: titles trimmed, then kses with the tag set of the {@code title_save_pre} context; content
- * stripped of block custom CSS, its Windows-1252 entities converted, then kses with the {@code post} tag set; excerpts
- * converted and filtered like content. Kses and the CSS stripping apply only when the caller's filters say so.
+ * stripped of block custom CSS, then, when filtered, passed through the global styles filter (WordPress's
+ * {@code wp_filter_global_styles_post}; content it refuses becomes empty), its Windows-1252 entities converted, then
+ * kses with the {@code post} tag set; excerpts converted and filtered like content. Kses, the global styles filter and
+ * the CSS stripping apply only when the caller's filters say so.
  */
 @DefaultBean
 @ApplicationScoped
@@ -20,6 +25,18 @@ public class KsesContentSanitizer implements ContentSanitizer {
     private static final KsesContext TITLE = KsesContext.named("title_save_pre");
 
     private final Kses kses = Kses.wordPress();
+
+    private final GlobalStylesSaveFilter globalStyles;
+
+    /** Without a global styles filter: content is saved as kses leaves it. */
+    public KsesContentSanitizer() {
+        this(new NoGlobalStylesSaveFilter());
+    }
+
+    @Inject
+    public KsesContentSanitizer(GlobalStylesSaveFilter globalStyles) {
+        this.globalStyles = Objects.requireNonNull(globalStyles, "globalStyles");
+    }
 
     @Override
     public String title(String title, SaveFilters filters) {
@@ -30,6 +47,10 @@ public class KsesContentSanitizer implements ContentSanitizer {
     @Override
     public String content(String content, SaveFilters filters) {
         String text = filters.stripCustomCss() ? WpBlocks.stripCustomCss(content) : content;
+        if (filters.kses()) {
+            // WordPress runs its global styles filter before the entity conversion and kses; its false saves nothing
+            text = globalStyles.filter(text, filters).orElse("");
+        }
         text = PostTextRules.convertInvalidEntities(text);
         return filters.kses() ? kses.post(text) : text;
     }

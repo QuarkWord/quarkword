@@ -2,7 +2,11 @@ package org.quarkword.posts.runtime;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
+import org.quarkword.posts.GlobalStylesSaveFilter;
 import org.quarkword.posts.SaveFilters;
 
 class KsesContentSanitizerTest {
@@ -64,5 +68,74 @@ class KsesContentSanitizerTest {
         assertThat(sanitizer.excerpt("<p onclick=\"x()\">Hi</p>", FILTERED)).isEqualTo("<p>Hi</p>");
         assertThat(sanitizer.excerpt("<p onclick=\"x()\">Hi</p>", SaveFilters.NONE))
                 .isEqualTo("<p onclick=\"x()\">Hi</p>");
+    }
+
+    @Test
+    void theGlobalStylesFilterRunsOnFilteredContentBeforeTheEntitiesAndKses() {
+        Recording styles = new Recording(Optional.of("<p onclick=\"x()\">&#150;</p>"));
+        KsesContentSanitizer filtering = new KsesContentSanitizer(styles);
+        String content = "<!-- wp:paragraph {\"style\":{\"css\":\"color:red\"}} --><p>x</p><!-- /wp:paragraph -->";
+
+        // it gets the content without its custom CSS, and its answer goes through the entities and kses
+        assertThat(filtering.content(content, FILTERED)).isEqualTo("<p>&#8211;</p>");
+        assertThat(styles.seen).containsExactly("<!-- wp:paragraph --><p>x</p><!-- /wp:paragraph -->");
+        assertThat(styles.filters).containsExactly(FILTERED);
+        // with the caller's own filters, custom CSS kept
+        filtering.content("{}", new SaveFilters(true, false));
+        assertThat(styles.filters).containsExactly(FILTERED, new SaveFilters(true, false));
+    }
+
+    @Test
+    void contentTheGlobalStylesFilterRefusesIsSavedEmpty() {
+        KsesContentSanitizer filtering = new KsesContentSanitizer(new Recording(Optional.empty()));
+
+        assertThat(filtering.content("{\"version\":3}", FILTERED)).isEmpty();
+    }
+
+    @Test
+    void unfilteredContentAndExcerptsNeverReachTheGlobalStylesFilter() {
+        Recording styles = new Recording(Optional.of("changed"));
+        KsesContentSanitizer filtering = new KsesContentSanitizer(styles);
+
+        assertThat(filtering.content("{\"a\": 1 }", SaveFilters.NONE)).isEqualTo("{\"a\": 1 }");
+        assertThat(filtering.content("{\"a\": 1 }", new SaveFilters(false, true)))
+                .isEqualTo("{\"a\": 1 }");
+        assertThat(filtering.excerpt("{\"a\": 1 }", FILTERED)).isEqualTo("{\"a\": 1 }");
+        assertThat(filtering.title("{\"a\": 1 }", FILTERED)).isEqualTo("{\"a\": 1 }");
+        assertThat(styles.seen).isEmpty();
+    }
+
+    @Test
+    void withoutAGlobalStylesModuleFilteredContentOnlyGetsKses() {
+        String flagged = "{\"isGlobalStylesUserThemeJSON\":true,\"styles\":{\"color\":{\"text\":\"<b>x</b>\"}}}";
+
+        assertThat(sanitizer.content(flagged, FILTERED)).isEqualTo(flagged);
+        assertThat(new NoGlobalStylesSaveFilter().present()).isFalse();
+    }
+
+    /** A global styles filter that answers one value and records what it was asked. */
+    static final class Recording implements GlobalStylesSaveFilter {
+
+        final Optional<String> answer;
+
+        final List<String> seen = new ArrayList<>();
+
+        final List<SaveFilters> filters = new ArrayList<>();
+
+        Recording(Optional<String> answer) {
+            this.answer = answer;
+        }
+
+        @Override
+        public boolean present() {
+            return true;
+        }
+
+        @Override
+        public Optional<String> filter(String content, SaveFilters filters) {
+            seen.add(content);
+            this.filters.add(filters);
+            return answer;
+        }
     }
 }

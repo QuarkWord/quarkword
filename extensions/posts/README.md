@@ -223,7 +223,8 @@ Every path that writes a post's title, content or excerpt goes through `Posts.cr
 WordPress's `title_save_pre`, `content_save_pre` and `excerpt_save_pre` filters once, for the saving user: kses
 (`wp_filter_kses` on the title, `wp_filter_post_kses` on content and excerpt) and the custom CSS stripping only for a
 user without `unfiltered_html` (or with filtered saves forced, as an import in a network), `trim`, invalid entities
-and tag balancing for everyone:
+and tag balancing for everyone. Content goes through them in WordPress's order: custom CSS stripped, then, when
+filtered, the global styles filter (`GlobalStylesSaveFilter`, below), then the invalid entities converted, then kses:
 
 | Path | Through |
 |---|---|
@@ -527,6 +528,11 @@ not), never null; one that throws stops the call.
   that need the same text without a bean (the block renderer's supports, for one).
 - `SlugSanitizer` (WordPress's `sanitize_title` in its save context, with the `en_US` accent rules) and
   `ContentSanitizer` (the title, content and excerpt save filters with lib-wp-kses) are replaceable beans.
+- `GlobalStylesSaveFilter` (WordPress's `wp_filter_global_styles_post`) runs on the content of every filtered save,
+  whatever the post type, before the entity conversion and kses: content that decodes as flagged user global styles
+  keeps only what WordPress keeps of it, re-encoded as WordPress encodes it, and content the filter refuses (WordPress's
+  `false`) is saved empty. The default bean is absent (`present()` false) and leaves every content unchanged; the
+  global styles module supplies the filter.
 - `AttachmentThumbnails` answers whether an attachment can be a featured image (an image of size `thumbnail` can be
   made for it), which `FeaturedImages.set` asks. The default bean answers true for every attachment; the media module
   replaces it with one that answers from the file it stores.
