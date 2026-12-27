@@ -4,13 +4,13 @@ import static io.restassured.RestAssured.given;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.databind.node.TextNode;
 import io.agroal.api.AgroalDataSource;
 import io.quarkus.agroal.DataSource;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.restassured.response.Response;
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
 import java.net.URL;
 import java.nio.file.Files;
@@ -29,11 +29,13 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.Callable;
 import org.jboss.logging.Logger;
 import org.quarkword.blocks.BlockPatternRegistry;
+import org.quarkword.blocksrender.GlobalSettings;
 import org.quarkword.core.PostId;
 import org.quarkword.core.PostTypeDefinition;
 import org.quarkword.core.SiteContext;
@@ -42,6 +44,7 @@ import org.quarkword.core.TermId;
 import org.quarkword.core.UserId;
 import org.quarkword.front.runtime.PostPassCookies;
 import org.quarkword.front.runtime.PreviewViewer;
+import org.quarkword.lib.wpthemejson.PhpArrays;
 import org.quarkword.media.Media;
 import org.quarkword.media.Upload;
 import org.quarkword.persistence.Options;
@@ -175,7 +178,7 @@ public class QuarkWordRenderSide {
     RenderCaseState state;
 
     @Inject
-    Instance<RecordedGlobalSettings> recorded;
+    GlobalSettings globalSettings;
 
     @Inject
     @DataSource("quarkword")
@@ -608,13 +611,79 @@ public class QuarkWordRenderSide {
     }
 
     /**
-     * Hands what WordPress's warm-up request recorded of the run's theme to {@link RecordedGlobalSettings} when the
-     * run's profile selected it as the application's global settings; any other run keeps its own and ignores it.
+     * Compares the global settings this application resolves for the site's theme with what WordPress's warm-up
+     * request recorded for it: {@code wp_get_global_settings()}, {@code wp_get_global_styles()} and
+     * {@code wp_theme_has_theme_json()}, each in the shape {@code json_encode} gives it, key order included. Fails
+     * naming the first path that differs, with both values there.
      */
-    public void recordedSettings(WordPressRenderSite.GlobalSettingsDump dump) {
-        if (recorded.isResolvable()) {
-            recorded.get().use(dump);
+    public void compareSettings(WordPressRenderSite.GlobalSettingsDump dump) throws Exception {
+        Objects.requireNonNull(dump, "dump");
+        ObjectNode wordpress = JSON.createObjectNode();
+        wordpress.set("settings", PhpArrays.canonical(dump.settings()));
+        wordpress.set("styles", PhpArrays.canonical(dump.styles()));
+        wordpress.put("themeHasThemeJson", dump.themeHasThemeJson());
+        ObjectNode quarkword = asSystem(() -> {
+            ObjectNode resolved = JSON.createObjectNode();
+            resolved.set("settings", PhpArrays.canonical(globalSettings.settings()));
+            resolved.set("styles", PhpArrays.canonical(globalSettings.styles()));
+            resolved.put("themeHasThemeJson", globalSettings.themeHasThemeJson());
+            return resolved;
+        });
+        Optional<String> difference = firstDifference("", wordpress, quarkword);
+        if (difference.isPresent()) {
+            throw new AssertionError("the resolved global settings differ from WordPress's at " + difference.get());
         }
+    }
+
+    /**
+     * The first path where {@code quarkword} differs from {@code wordpress}, with both values there (an object's keys
+     * compared in order, then its values); empty when they are equal.
+     */
+    static Optional<String> firstDifference(String path, JsonNode wordpress, JsonNode quarkword) {
+        if (wordpress.isObject() && quarkword.isObject()) {
+            List<String> left = new ArrayList<>();
+            wordpress.fieldNames().forEachRemaining(left::add);
+            List<String> right = new ArrayList<>();
+            quarkword.fieldNames().forEachRemaining(right::add);
+            for (String key : left) {
+                String at = path.isEmpty() ? key : path + "." + key;
+                if (!quarkword.has(key)) {
+                    return Optional.of(at + ": WordPress " + wordpress.get(key) + ", QuarkWord nothing");
+                }
+                Optional<String> inner = firstDifference(at, wordpress.get(key), quarkword.get(key));
+                if (inner.isPresent()) {
+                    return inner;
+                }
+            }
+            for (String key : right) {
+                if (!wordpress.has(key)) {
+                    String at = path.isEmpty() ? key : path + "." + key;
+                    return Optional.of(at + ": WordPress nothing, QuarkWord " + quarkword.get(key));
+                }
+            }
+            if (!left.equals(right)) {
+                return Optional.of(path + ": keys in the order " + left + " in WordPress, " + right + " in QuarkWord");
+            }
+            return Optional.empty();
+        }
+        if (wordpress.isArray() && quarkword.isArray()) {
+            int shared = Math.min(wordpress.size(), quarkword.size());
+            for (int i = 0; i < shared; i++) {
+                Optional<String> inner = firstDifference(path + "[" + i + "]", wordpress.get(i), quarkword.get(i));
+                if (inner.isPresent()) {
+                    return inner;
+                }
+            }
+            if (wordpress.size() != quarkword.size()) {
+                return Optional.of(
+                        path + ": " + wordpress.size() + " items in WordPress, " + quarkword.size() + " in QuarkWord");
+            }
+            return Optional.empty();
+        }
+        if (wordpress.equals(quarkword)) {
+            return Optional.empty();
+        }
+        return Optional.of(path + ": WordPress " + wordpress + ", QuarkWord " + quarkword);
     }
 
     // ---- one case

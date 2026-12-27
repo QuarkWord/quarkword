@@ -9,7 +9,10 @@ import jakarta.inject.Inject;
 import java.net.URL;
 import java.nio.file.Path;
 import java.util.List;
+import org.junit.jupiter.api.MethodOrderer;
+import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestMethodOrder;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.quarkword.blocksrender.GlobalSettings;
 import org.quarkword.globalstyles.runtime.ResolvedGlobalSettings;
@@ -43,6 +46,7 @@ import org.quarkword.testing.wprenderparity.WordPressRenderSite;
  * both sides go to {@code target/render-parity/}.
  */
 @QuarkusTest
+@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 @EnabledIfSystemProperty(named = "wp.version", matches = ".+")
 class RenderParityDbTest {
 
@@ -87,17 +91,27 @@ class RenderParityDbTest {
     QuarkWordRenderSide quarkword;
 
     @Test
+    @Order(1)
     void rendersMatchWordPress() throws Exception {
         RUN.run(root, quarkword);
     }
 
-    /**
-     * WordPress's recorded settings stand in only for the default theme's run: this run's blocks read the settings the
-     * global styles module resolves for the run's theme.
-     */
+    /** Every run's blocks read the settings the global styles module resolves for the site's theme. */
     @Test
-    void theClassicRunsKeepTheirOwnSettings() {
+    @Order(2)
+    void theResolverServesEveryRun() {
         assertThat(Arc.container().instance(GlobalSettings.class).getBean().getBeanClass())
                 .isEqualTo(ResolvedGlobalSettings.class);
+    }
+
+    /**
+     * The settings, styles and theme.json flag resolved for the harness's classic theme are what WordPress resolved for
+     * it in the run's warm-up request ({@code wp_get_global_settings()}, {@code wp_get_global_styles()},
+     * {@code wp_theme_has_theme_json()}).
+     */
+    @Test
+    @Order(3)
+    void resolverMatchesWordPressSettings() throws Exception {
+        quarkword.compareSettings(RUN.wordpressSettings());
     }
 }

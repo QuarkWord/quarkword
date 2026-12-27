@@ -12,12 +12,16 @@ import java.net.URL;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.MethodOrderer;
+import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestMethodOrder;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.quarkword.blocks.BlockPattern;
 import org.quarkword.blocks.BlockPatternRegistry;
 import org.quarkword.blocksrender.GlobalSettings;
 import org.quarkword.core.SiteId;
+import org.quarkword.globalstyles.runtime.ResolvedGlobalSettings;
 import org.quarkword.persistence.SiteScope;
 import org.quarkword.persistence.SiteScopedNativeSql;
 import org.quarkword.testing.wprenderparity.RenderCase;
@@ -30,13 +34,14 @@ import org.quarkword.testing.wprenderparity.RenderCase;
  * {@link RenderParityRun}) over the case files of {@code render-cases-pages/} plus one generated case per pattern file
  * of the converted default theme ({@link DefaultThemePatternCases}), in an application run of its own: its profile
  * gives the run its own database, makes the default theme the site's theme, prints every file style as a link (the
- * style budget 0, as WordPress's side of a page case) and selects {@link RecordedGlobalSettings}, so the blocks read
- * the settings WordPress resolved from the theme's {@code theme.json} (QuarkWord does not resolve them yet). Every case
- * id starts with {@value #CASE_PREFIX}. Outputs of both sides go to {@code target/render-parity-pages/}.
+ * style budget 0, as WordPress's side of a page case); the blocks read the settings the global styles module resolves
+ * from the theme's {@code theme.json}, which the run first compares with WordPress's. Every case id starts with
+ * {@value #CASE_PREFIX}. Outputs of both sides go to {@code target/render-parity-pages/}.
  */
 @QuarkusTest
 @SiteScopedNativeSql
 @TestProfile(PageParityDbTest.Profile.class)
+@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 @EnabledIfSystemProperty(named = "wp.version", matches = ".+")
 class PageParityDbTest {
 
@@ -62,7 +67,7 @@ class PageParityDbTest {
     static final RenderParityRun RUN =
             new RenderParityRun(CASES, "pages", THEME, MIN_COMPARISONS, OUT, DefaultThemePatternCases::cases);
 
-    /** A database of the run's own, the default theme, the style budget 0 and WordPress's recorded settings. */
+    /** A database of the run's own, the default theme and the style budget 0. */
     public static class Profile implements QuarkusTestProfile {
         @Override
         public Map<String, String> getConfigOverrides() {
@@ -73,8 +78,6 @@ class PageParityDbTest {
                     THEME,
                     "quarkword.theme.inline-styles-limit",
                     "0",
-                    "quarkus.arc.selected-alternatives",
-                    RecordedGlobalSettings.class.getName(),
                     ItParityPatterns.FIXTURES_KEY,
                     "pages");
         }
@@ -93,6 +96,7 @@ class PageParityDbTest {
     SiteScope siteScope;
 
     @Test
+    @Order(1)
     void defaultThemeRendersAsWordPress() throws Exception {
         List<String> ids =
                 RenderParityRun.allCases(CASES).stream().map(RenderCase::id).toList();
@@ -100,11 +104,23 @@ class PageParityDbTest {
         RUN.run(root, quarkword);
     }
 
-    /** WordPress's recorded settings stand in for the theme's resolved settings in this run only. */
+    /** Every run's blocks read the settings the global styles module resolves for the site's theme. */
     @Test
-    void theSettingsStandInServesThisRunOnly() {
+    @Order(2)
+    void theResolverServesEveryRun() {
         assertThat(Arc.container().instance(GlobalSettings.class).getBean().getBeanClass())
-                .isEqualTo(RecordedGlobalSettings.class);
+                .isEqualTo(ResolvedGlobalSettings.class);
+    }
+
+    /**
+     * The settings, styles and theme.json flag resolved for the default theme are what WordPress resolved for it in
+     * the run's warm-up request ({@code wp_get_global_settings()}, {@code wp_get_global_styles()},
+     * {@code wp_theme_has_theme_json()}).
+     */
+    @Test
+    @Order(3)
+    void resolverMatchesWordPressSettings() throws Exception {
+        quarkword.compareSettings(RUN.wordpressSettings());
     }
 
     /**
@@ -112,6 +128,7 @@ class PageParityDbTest {
      * theme's 98, and no pattern of another fixture set.
      */
     @Test
+    @Order(4)
     void theRunRegistersOnlyItsFixturesPatterns() throws Exception {
         List<String> names = siteScope.call(
                 SiteId.of(1),

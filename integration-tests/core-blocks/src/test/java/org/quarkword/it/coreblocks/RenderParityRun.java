@@ -47,6 +47,10 @@ import org.quarkword.testing.wpscenario.ScenarioDatabase;
  * whose cases it matches. An entry whose case-glob matches such cases of two folders, or of none, fails every run. An
  * entry that covers a comparison where both sides agree fails the run, and so does an entry of the run that covers
  * nothing, any other difference, and, without a filter, fewer comparisons than the run's minimum.
+ *
+ * <p>Before the first case, the run compares the global settings the application resolves for the run's theme with
+ * what WordPress's warm-up request recorded for it ({@link QuarkWordRenderSide#compareSettings}): a difference there
+ * fails the run, naming its path, before the pages it would change.
  */
 final class RenderParityRun {
 
@@ -103,6 +107,11 @@ final class RenderParityRun {
     private ParitySkipList audit = ParitySkipList.empty();
 
     private final List<String> masked = new ArrayList<>();
+
+    /**
+     * What WordPress's warm-up request recorded for the run's theme, once a run or {@link #wordpressSettings} took it.
+     */
+    private WordPressRenderSite.GlobalSettingsDump settings;
 
     /**
      * A run of the case files of {@code cases}, each naming the fixture set {@code fixturesName} and the theme
@@ -171,7 +180,9 @@ final class RenderParityRun {
         try (WordPressRenderSite wordpress =
                 WordPressRenderSite.start(files.get(0).fixtures(), theme)) {
             quarkword.build(files.get(0).fixtures(), wordpress.imageEditor());
-            quarkword.recordedSettings(wordpress.globalSettings());
+            settings = wordpress.globalSettings();
+            // a settings difference is a resolver difference: named first, before the pages it would change
+            quarkword.compareSettings(settings);
             dump(
                     out.resolve("ids.json"),
                     JSON.createObjectNode()
@@ -209,6 +220,28 @@ final class RenderParityRun {
                 .as("comparisons that match WordPress but a known difference covers (narrow the entry)")
                 .isEmpty();
         run.assertParity(filter.isPresent() ? 0 : minimum);
+    }
+
+    /**
+     * What WordPress's warm-up request recorded for the run's theme on the run's fixtures: the last run's, else taken
+     * from a WordPress site started for it (a test of the class that runs without the comparison).
+     */
+    WordPressRenderSite.GlobalSettingsDump wordpressSettings() throws IOException {
+        if (settings == null) {
+            assertThat(ScenarioDatabase.runtimeAvailable())
+                    .as("WordPress's settings (-Pwp-parity) need a container runtime")
+                    .isTrue();
+            assertThat(WordPressRenderSite.phpAvailable())
+                    .as("WordPress's settings (-Pwp-parity) need php")
+                    .isTrue();
+            List<RenderCases> files = caseFiles(Optional.empty());
+            assertThat(files).as("case files in %s", cases).isNotEmpty();
+            try (WordPressRenderSite wordpress =
+                    WordPressRenderSite.start(files.get(0).fixtures(), theme)) {
+                settings = wordpress.globalSettings();
+            }
+        }
+        return settings;
     }
 
     /** The cases in batches of at most {@link WordPressRenderSite#MAX_BATCH} units, in order. */
