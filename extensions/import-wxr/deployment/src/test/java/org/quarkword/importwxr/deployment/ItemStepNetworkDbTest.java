@@ -160,7 +160,8 @@ class ItemStepNetworkDbTest {
 
     /**
      * The site holds what WordPress's recorded network import of the same export stored: the two posts in every
-     * field a save filters or leaves alone, their meta, and the terms. The global styles are left out here.
+     * field a save filters or leaves alone, their meta, and the terms. The global styles are left out here, where no
+     * module filters them.
      */
     private void assertSameAsWordPress(JsonNode wordpress, ImportId id) throws Exception {
         assertThat(wordpress.path("who").path("multisite").asBoolean()).isTrue();
@@ -221,7 +222,7 @@ class ItemStepNetworkDbTest {
             assertThat(ours.description())
                     .isEqualTo(their.getValue().path("description").asText());
         }
-        // the global styles: WordPress stored them filtered; here they wait for that filter
+        // the global styles: WordPress stored them filtered; this application has no module that filters them
         assertThat(theirs.get(8002L).path("post_type").asText()).isEqualTo("wp_global_styles");
         ImportStatus status = status(site, id);
         assertThat(status.skipped()).containsEntry("wp_global_styles", 1L).containsEntry("comments", 1L);
@@ -231,8 +232,8 @@ class ItemStepNetworkDbTest {
                 .containsExactly(ImportProblem.about(
                         "post_global_styles_filtered",
                         "Styles",
-                        "The global styles “Styles” were left out: the import's saves are filtered, and global"
-                                + " styles cannot be filtered yet."));
+                        "The global styles \u201cStyles\u201d were left out: the import's saves are filtered, and"
+                                + " global styles cannot be filtered without the global styles module."));
     }
 
     @Test

@@ -113,6 +113,26 @@
       <version>${project.version}</version>
       <scope>test</scope>
     </dependency>
+    <!-- Only for the global styles import tests (their own run below): the module that filters global styles, the
+         core blocks whose styles it keeps, and the WordPress core data they read (GPL, see that module's NOTICE). -->
+    <dependency>
+      <groupId>org.quarkword</groupId>
+      <artifactId>quarkword-global-styles-deployment</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.quarkword</groupId>
+      <artifactId>quarkword-core-blocks-deployment</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.quarkword.testing</groupId>
+      <artifactId>quarkword-test-wp-core-blocks</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
   </dependencies>
   <build>
     <plugins>
@@ -120,6 +140,34 @@
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
         <executions>
+          <!-- Every other test runs without the global styles module and the core blocks: its applications leave them
+               out (ImportWxrApp), and the class path does too, because a class rewrite at build time loads classes
+               from the class path. -->
+          <execution>
+            <id>default-test</id>
+            <configuration>
+              <classpathDependencyExcludes>
+                <classpathDependencyExclude>org.quarkword:quarkword-global-styles</classpathDependencyExclude>
+                <classpathDependencyExclude>org.quarkword:quarkword-global-styles-deployment</classpathDependencyExclude>
+                <classpathDependencyExclude>org.quarkword:quarkword-core-blocks</classpathDependencyExclude>
+                <classpathDependencyExclude>org.quarkword:quarkword-core-blocks-deployment</classpathDependencyExclude>
+              </classpathDependencyExcludes>
+            </configuration>
+          </execution>
+          <!-- The global styles import tests run alone, with the global styles module and the core blocks. The default
+               run skips them. -->
+          <execution>
+            <id>with-global-styles</id>
+            <goals>
+              <goal>test</goal>
+            </goals>
+            <configuration>
+              <test>ImportGlobalStylesDbTest,ImportFilteredGlobalStylesDbTest</test>
+              <systemPropertyVariables>
+                <with.global.styles>true</with.global.styles>
+              </systemPropertyVariables>
+            </configuration>
+          </execution>
           <!-- WithoutOptionalModulesDbTest runs alone, without the modules it leaves out on the test class
                path either: leaving them out of Quarkus's application model is not enough, because a class rewrite
                at build time loads classes from the class path. The default run skips it. -->
@@ -141,6 +189,10 @@
                 <classpathDependencyExclude>org.quarkword:quarkword-rest-wp-v2-deployment</classpathDependencyExclude>
                 <classpathDependencyExclude>org.quarkword:quarkword-front</classpathDependencyExclude>
                 <classpathDependencyExclude>org.quarkword:quarkword-front-deployment</classpathDependencyExclude>
+                <classpathDependencyExclude>org.quarkword:quarkword-global-styles</classpathDependencyExclude>
+                <classpathDependencyExclude>org.quarkword:quarkword-global-styles-deployment</classpathDependencyExclude>
+                <classpathDependencyExclude>org.quarkword:quarkword-core-blocks</classpathDependencyExclude>
+                <classpathDependencyExclude>org.quarkword:quarkword-core-blocks-deployment</classpathDependencyExclude>
               </classpathDependencyExcludes>
               <systemPropertyVariables>
                 <without.optional.modules>media,rest-wp-v2,front</without.optional.modules>

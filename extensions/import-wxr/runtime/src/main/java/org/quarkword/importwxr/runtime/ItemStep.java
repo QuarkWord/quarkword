@@ -37,6 +37,7 @@ import org.quarkword.lib.wxr.WxrItem;
 import org.quarkword.lib.wxr.WxrItemTerm;
 import org.quarkword.lib.wxr.WxrMeta;
 import org.quarkword.lib.wxr.WxrReader;
+import org.quarkword.posts.GlobalStylesSaveFilter;
 import org.quarkword.posts.LinkBuilder;
 import org.quarkword.posts.MetaKeyDefinition;
 import org.quarkword.posts.PostChanges;
@@ -67,7 +68,8 @@ import org.quarkword.taxonomy.Terms;
  * <ol>
  *   <li>A menu item ({@code nav_menu_item}) and a revision are left out and counted. An item of a type the site does
  *       not have is reported with the line WordPress's importer prints and counted. Global styles
- *       ({@code wp_global_styles}) are left out, reported and counted while the import's saves are filtered.
+ *       ({@code wp_global_styles}) are saved through the global styles filter while the import's saves are
+ *       filtered; in an application without a module that filters them they are left out, reported and counted.
  *   <li>An item this import already handled under the same id is left out and counted ({@code duplicate_id}); one an
  *       earlier import of the export mapped, whose post still exists, is left alone ({@code posts_mapped}). An
  *       auto-draft is left out and counted. An attachment is left out and counted in an application without the
@@ -149,7 +151,10 @@ public class ItemStep implements ImportStep {
     /** The meta key of an attachment's alternative text, which the media library keeps with the file. */
     static final String ALT_TEXT = "_wp_attachment_image_alt";
 
-    /** The type of global styles, and the skipped kind its items are counted under while saves are filtered. */
+    /**
+     * The type of global styles, and the skipped kind its items are counted under while saves are filtered and no
+     * module filters global styles.
+     */
     static final String GLOBAL_STYLES = "wp_global_styles";
 
     /** The skipped kind of an item of a type the site does not have, before the type's name. */
@@ -169,7 +174,7 @@ public class ItemStep implements ImportStep {
 
     static final String TERMS_FAILED = "post_terms_failed";
 
-    /** The problem of global styles left out because the import's saves are filtered. */
+    /** The problem of global styles left out because the import's saves are filtered and cannot filter them. */
     static final String GLOBAL_STYLES_FILTERED = "post_global_styles_filtered";
 
     /** The problem of an item that names more terms than an item may, and the skipped kind of the terms left out. */
@@ -235,6 +240,10 @@ public class ItemStep implements ImportStep {
 
     @Inject
     InstallMode mode;
+
+    /** WordPress's filter of global styles content; absent in an application without a module that filters them. */
+    @Inject
+    GlobalStylesSaveFilter globalStyles;
 
     /** The media module's side of the import; unsatisfied in an application without that module. */
     @Inject
@@ -587,8 +596,8 @@ public class ItemStep implements ImportStep {
             TermStep.skipKind(context.counts(), UNKNOWN_TYPE, OTHER_TYPES, type);
             return;
         }
-        if (type.equals(GLOBAL_STYLES) && batch.filters.kses()) {
-            // WordPress filters the styles' JSON for such a save; that filter is not here yet, so nothing is stored
+        if (type.equals(GLOBAL_STYLES) && batch.filters.kses() && !globalStyles.present()) {
+            // WordPress filters the styles' JSON for such a save; without a module that does, nothing is stored
             String shown = AuthorNames.shortened(title);
             context.problems()
                     .add(ImportProblem.about(
@@ -596,7 +605,7 @@ public class ItemStep implements ImportStep {
                             shown,
                             "The global styles \u201c" + shown
                                     + "\u201d were left out: the import's saves are filtered, and"
-                                    + " global styles cannot be filtered yet."));
+                                    + " global styles cannot be filtered without the global styles module."));
             context.counts().skip(GLOBAL_STYLES);
             return;
         }

@@ -13,6 +13,7 @@ import jakarta.enterprise.inject.Any;
 import jakarta.enterprise.inject.spi.Bean;
 import jakarta.inject.Inject;
 import java.time.Duration;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -53,9 +54,16 @@ class WithoutOptionalModulesDbTest {
 
     private static final Duration WAIT = Duration.ofSeconds(120);
 
+    /** The optional neighbours, and the global styles modules no application of this run has. */
+    private static Set<ArtifactKey> withoutGlobalStyles() {
+        Set<ArtifactKey> excluded = new HashSet<>(OPTIONAL_MODULES);
+        excluded.addAll(ImportWxrApp.GLOBAL_STYLES_MODULES);
+        return excluded;
+    }
+
     @RegisterExtension
     static final QuarkusExtensionTest app = new QuarkusExtensionTest()
-            .setExcludedDependencies(OPTIONAL_MODULES)
+            .setExcludedDependencies(withoutGlobalStyles())
             .withApplicationRoot(jar -> jar.addClasses(
                     WithoutOptionalModulesDbTest.class,
                     ItemWorld.class,
