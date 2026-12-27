@@ -8,16 +8,19 @@ import io.quarkus.agroal.DataSource;
 import io.quarkus.maven.dependency.ArtifactKey;
 import io.quarkus.test.QuarkusExtensionTest;
 import jakarta.inject.Inject;
+import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.quarkword.core.SiteId;
+import org.quarkword.globalstyles.FrontStyles;
 import org.quarkword.globalstyles.runtime.CoreThemeJson;
 
 /**
  * Without the WordPress core data on the class path the application starts, says once that the global styles have no
- * core defaults, and every site's styles still answer: its theme's and its user post's, without core's.
+ * core defaults, and every site's styles still answer: its theme's and its user post's, without core's; so do the
+ * global styles its pages print.
  */
 @EnabledIfSystemProperty(named = "without.optional.modules", matches = "wp-core-assets")
 class NoCoreDataDbTest {
@@ -54,5 +57,21 @@ class NoCoreDataDbTest {
         SiteId bare = TestData.site(dataSource, A);
         assertThat(Styles.settings(bare).at("/color/palette/theme/0/slug").asText())
                 .isEqualTo("qwdb-sand");
+    }
+
+    @Test
+    void frontStylesWithoutCoreData() throws Exception {
+        SiteId site = TestData.site(dataSource, A);
+        TestData.stylesPost(
+                dataSource, site, A, "publish", "2026-01-01T09:00:00Z", Styles.palette("qwdb-nocore-page", "#161616"));
+
+        FrontStyles front = Styles.front(site, "http://example.org");
+        List<String> items = front.items(Set.of("wp-block-paragraph")::contains);
+        assertThat(items).isNotEmpty();
+        assertThat(items.get(0)).contains("qwdb-sand", "qwdb-nocore-page", "#161616");
+        assertThat(items)
+                .isEqualTo(FrontStyles.of(Styles.current(site), "http://example.org")
+                        .items(Set.of("wp-block-paragraph")::contains));
+        assertThat(Styles.front(site, "http://example.org")).isSameAs(front);
     }
 }

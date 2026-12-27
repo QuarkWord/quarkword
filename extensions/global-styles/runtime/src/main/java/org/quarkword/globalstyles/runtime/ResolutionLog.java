@@ -2,6 +2,7 @@ package org.quarkword.globalstyles.runtime;
 
 import java.time.Instant;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -11,8 +12,10 @@ import org.jboss.logging.Logger;
 import org.quarkword.core.SiteId;
 
 /**
- * Logs what building a theme's data and resolving a site raised, at WARN: a theme's warnings once per theme, a site's
- * once per (site, theme, user post, post version), leaving out those its theme already logged. At most
+ * Logs what building a theme's data, resolving a site and building front styles raised, at WARN: a theme's warnings
+ * once per theme, a site's once per (site, theme, user post, post version), leaving out those its theme already
+ * logged, and the notices of front styles once per front styles built (per site, theme, version of the site's styles
+ * and page address; for a theme's own styles without a site, per theme and page address). At most
  * {@value #WARNED_LIMIT} keys are remembered; past that nothing more is logged. Never logs a post's content.
  */
 public final class ResolutionLog {
@@ -67,6 +70,40 @@ public final class ResolutionLog {
             if (!themes.contains(warning)) {
                 sink.accept("Site " + site.value() + ", theme " + stylesheet + ": " + warning);
             }
+        }
+    }
+
+    /**
+     * Logs the notices raised while building the front styles of a site's styles for pages of {@code siteUrl}, the
+     * first time for this site, theme, version and address; {@code version} is the number the resolver gave the site's
+     * styles when it made them, so a site's changed styles log again.
+     */
+    public void front(SiteId site, String stylesheet, long version, String siteUrl, List<String> warnings) {
+        Objects.requireNonNull(site, "site");
+        Objects.requireNonNull(stylesheet, "stylesheet");
+        Objects.requireNonNull(siteUrl, "siteUrl");
+        Objects.requireNonNull(warnings, "warnings");
+        if (warnings.isEmpty() || !first("front|" + site.value() + "|" + stylesheet + "|" + version + "|" + siteUrl)) {
+            return;
+        }
+        for (String warning : warnings) {
+            sink.accept("Site " + site.value() + ", theme " + stylesheet + ", pages of " + siteUrl + ": " + warning);
+        }
+    }
+
+    /**
+     * Logs the notices raised while building the front styles of a theme's own styles, without user data, for pages
+     * of {@code siteUrl}, the first time for this theme and address: those styles are built on each read.
+     */
+    public void themeFront(String stylesheet, String siteUrl, List<String> warnings) {
+        Objects.requireNonNull(stylesheet, "stylesheet");
+        Objects.requireNonNull(siteUrl, "siteUrl");
+        Objects.requireNonNull(warnings, "warnings");
+        if (warnings.isEmpty() || !first("theme-front|" + stylesheet + "|" + siteUrl)) {
+            return;
+        }
+        for (String warning : warnings) {
+            sink.accept("Theme " + stylesheet + ", pages of " + siteUrl + ": " + warning);
         }
     }
 

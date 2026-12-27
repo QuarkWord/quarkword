@@ -8,6 +8,7 @@ import io.quarkus.deployment.builditem.nativeimage.NativeImageResourceBuildItem;
 import io.quarkus.deployment.builditem.nativeimage.ReflectiveClassBuildItem;
 import org.quarkword.core.deployment.spi.QuarkWordConfigKeysBuildItem;
 import org.quarkword.globalstyles.GlobalStyles;
+import org.quarkword.globalstyles.PageGlobalStyles;
 import org.quarkword.globalstyles.ThemeSourceFiles;
 import org.quarkword.globalstyles.runtime.CoreThemeJson;
 import org.quarkword.globalstyles.runtime.DefaultThemeSourceFiles;
@@ -16,6 +17,7 @@ import org.quarkword.globalstyles.runtime.GlobalStylesPostFilter;
 import org.quarkword.globalstyles.runtime.GlobalStylesResolver;
 import org.quarkword.globalstyles.runtime.ResolvedGlobalSettings;
 import org.quarkword.globalstyles.runtime.ResolvedGlobalStylesData;
+import org.quarkword.globalstyles.runtime.ResolvedPageGlobalStyles;
 import org.quarkword.globalstyles.runtime.SeededPostReplacement;
 import org.quarkword.globalstyles.runtime.StylesCacheObserver;
 import org.quarkword.globalstyles.runtime.UserPostSeed;
@@ -49,6 +51,8 @@ class GlobalStylesProcessor {
                 GlobalStylesResolver.class,
                 ResolvedGlobalSettings.class,
                 ResolvedGlobalStylesData.class,
+                PageGlobalStyles.class,
+                ResolvedPageGlobalStyles.class,
                 StylesCacheObserver.class,
                 GlobalStylesPostFilter.class);
     }

@@ -13,11 +13,13 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.locks.ReentrantLock;
 import org.quarkword.blocks.BlockTypeRegistry;
 import org.quarkword.core.SiteContext;
 import org.quarkword.core.SiteId;
 import org.quarkword.core.theme.ThemeSupportSet;
+import org.quarkword.globalstyles.FrontStyles;
 import org.quarkword.globalstyles.GlobalStyles;
 import org.quarkword.globalstyles.ResolvedStyles;
 import org.quarkword.globalstyles.ThemeSourceFiles;
@@ -33,7 +35,9 @@ import org.quarkword.posts.SanitizeTitle;
  * ({@code quarkword.global-styles.cache.max-bytes}) and by their number
  * ({@code quarkword.global-styles.cache.max-sites}); an entry whose user origin reads as empty shares its theme's
  * resolution without a user post, so it holds little more than its post; the front styles a site's styles keep per
- * page address count toward its entry's size as they are built. The user post is read in a
+ * page address count toward its entry's size as they are built, and the notices of each build are logged once. The
+ * theme's own styles without user data, served outside a site and to a site whose user post cannot be read, keep no
+ * front styles: those are built on each read. The user post is read in a
  * transaction of its own, so what is kept is committed data, never a caller's uncommitted change (a caller therefore
  * reads its own change to the post once it has committed). A read racing a change never leaves the styles from before
  * the change in the cache: a read keeps what it resolved only in the entry it found before reading, and the change
@@ -95,6 +99,9 @@ public class GlobalStylesResolver implements GlobalStyles {
     private final int leastWeight;
     private final Map<String, Installed> themes = new ConcurrentHashMap<>();
     private final ResolutionLog log = new ResolutionLog();
+    /** The number the next site's styles get: their front styles' notices are logged once per number and address. */
+    private final AtomicLong versions = new AtomicLong();
+
     private volatile String defaultStylesheet;
 
     @Inject
@@ -296,6 +303,7 @@ public class GlobalStylesResolver implements GlobalStyles {
             }
             SiteResolution resolution = resolved.get();
             SiteResolution bare = installed.withoutUser().resolution();
+            long version = versions.incrementAndGet();
             SiteStyles styles = new SiteStyles(
                     resolution,
                     ResolvedStyles.of(
@@ -303,7 +311,10 @@ public class GlobalStylesResolver implements GlobalStyles {
                             installed.blockTheme(),
                             installed.disableLayoutStyles(),
                             sources,
-                            front -> reweigh(key, slot, weight(resolution, bare, front, leastWeight))));
+                            (siteUrl, front, kept) -> {
+                                reweigh(key, slot, weight(resolution, bare, kept, leastWeight));
+                                frontBuilt(key, version, siteUrl, front);
+                            }));
             slot.weight = weight(resolution, bare, 0, leastWeight);
             slot.value = styles;
             // weighed again now that it holds its styles; a slot the cache dropped meanwhile stays out of it
@@ -321,6 +332,19 @@ public class GlobalStylesResolver implements GlobalStyles {
     private void reweigh(Key key, Slot slot, int weight) {
         slot.weight = weight;
         cache.asMap().replace(key, slot, slot);
+    }
+
+    /**
+     * The front styles of the site and theme {@code key}, of the site's styles numbered {@code version}, were built
+     * for pages of {@code siteUrl}: their notices are logged, once per version and address.
+     */
+    void frontBuilt(Key key, long version, String siteUrl, FrontStyles front) {
+        log.front(key.site(), key.stylesheet(), version, siteUrl, front.warnings());
+    }
+
+    /** The front styles of a theme's own styles without user data were built: their notices are logged once. */
+    void themeFrontBuilt(String stylesheet, String siteUrl, FrontStyles front) {
+        log.themeFront(stylesheet, siteUrl, front.warnings());
     }
 
     private Optional<SiteResolution> resolve(SiteId id, Installed installed) {
@@ -396,12 +420,20 @@ public class GlobalStylesResolver implements GlobalStyles {
         log.bundle(bundle);
         SiteResolution bare = SiteResolution.of(bundle, Optional.empty(), guard);
         boolean disableLayoutStyles = set.supports().has("disable-layout-styles");
+        String stylesheet = bundle.stylesheet();
         return new Installed(
                 bundle,
                 set.blockTheme(),
                 disableLayoutStyles,
                 set.compatibleWith(),
-                new SiteStyles(bare, ResolvedStyles.of(bare, set.blockTheme(), disableLayoutStyles, sources)));
+                new SiteStyles(
+                        bare,
+                        ResolvedStyles.shared(
+                                bare,
+                                set.blockTheme(),
+                                disableLayoutStyles,
+                                sources,
+                                (siteUrl, front, kept) -> themeFrontBuilt(stylesheet, siteUrl, front))));
     }
 
     /** The default theme: the one the sources name without a site, else the first installed theme. */

@@ -21,18 +21,32 @@ import org.quarkword.lib.wpthemejson.ThemeJsonEnvironment;
 /**
  * One site's resolved global styles at one moment; immutable apart from the front styles it keeps per page address
  * ({@link #front}). The resolver makes one per site and theme and keeps it until the site's styles change, so the
- * front styles go with it; sites never share one. Every tree it returns is a copy.
+ * front styles go with it; sites never share one. A theme's own styles without user data, which the resolver serves
+ * outside a site, keep no front styles ({@link #shared}). Every tree it returns is a copy.
  */
 public final class ResolvedStyles {
 
     /** The most page addresses whose front styles are kept. */
     public static final int FRONT_ADDRESSES = 4;
 
+    /** Told of each front styles build. */
+    @FunctionalInterface
+    public interface FrontBuilt {
+
+        /**
+         * The front styles {@code front} were just built for pages of {@code siteUrl}; {@code keptCharacters} is the
+         * characters the kept front styles hold together (an address dropped to make room left out), 0 when the
+         * styles keep none. Styles that keep front styles call it while locked, so the calls come in order.
+         */
+        void built(String siteUrl, FrontStyles front, long keptCharacters);
+    }
+
     private final SiteResolution resolution;
     private final boolean blockTheme;
     private final boolean disableLayoutStyles;
     private final ThemeSourceFiles files;
-    private final LongConsumer frontKept;
+    private final boolean keepFront;
+    private final FrontBuilt frontBuilt;
 
     /** The front styles by page address, the least recently used first; guarded by itself. */
     private final Map<String, FrontStyles> front = new LinkedHashMap<>(8, 0.75f, true) {
@@ -47,12 +61,14 @@ public final class ResolvedStyles {
             boolean blockTheme,
             boolean disableLayoutStyles,
             ThemeSourceFiles files,
-            LongConsumer frontKept) {
-        this.resolution = resolution;
+            boolean keepFront,
+            FrontBuilt frontBuilt) {
+        this.resolution = Objects.requireNonNull(resolution, "resolution");
         this.blockTheme = blockTheme;
         this.disableLayoutStyles = disableLayoutStyles;
-        this.files = files;
-        this.frontKept = frontKept;
+        this.files = Objects.requireNonNull(files, "files");
+        this.keepFront = keepFront;
+        this.frontBuilt = Objects.requireNonNull(frontBuilt, "frontBuilt");
     }
 
     /**
@@ -85,10 +101,36 @@ public final class ResolvedStyles {
             boolean disableLayoutStyles,
             ThemeSourceFiles files,
             LongConsumer frontKept) {
-        Objects.requireNonNull(resolution, "resolution");
-        Objects.requireNonNull(files, "files");
         Objects.requireNonNull(frontKept, "frontKept");
-        return new ResolvedStyles(resolution, blockTheme, disableLayoutStyles, files, frontKept);
+        return of(resolution, blockTheme, disableLayoutStyles, files, (siteUrl, front, kept) -> frontKept.accept(kept));
+    }
+
+    /**
+     * As {@link #of(SiteResolution, boolean, boolean, ThemeSourceFiles)}; {@code frontBuilt} is told of each front
+     * styles build, with the characters the kept front styles then hold together: the resolver weighs its cache entry
+     * again with them and logs the build's notices.
+     */
+    public static ResolvedStyles of(
+            SiteResolution resolution,
+            boolean blockTheme,
+            boolean disableLayoutStyles,
+            ThemeSourceFiles files,
+            FrontBuilt frontBuilt) {
+        return new ResolvedStyles(resolution, blockTheme, disableLayoutStyles, files, true, frontBuilt);
+    }
+
+    /**
+     * Styles the resolver may serve more than one site (a theme's own styles without user data): their front styles
+     * are built on each call and never kept, so no site reads front styles a read for another built, and they hold
+     * nothing beyond their resolution. {@code frontBuilt} is told of each build, with 0 kept characters.
+     */
+    public static ResolvedStyles shared(
+            SiteResolution resolution,
+            boolean blockTheme,
+            boolean disableLayoutStyles,
+            ThemeSourceFiles files,
+            FrontBuilt frontBuilt) {
+        return new ResolvedStyles(resolution, blockTheme, disableLayoutStyles, files, false, frontBuilt);
     }
 
     /** The stylesheet of the theme the styles were resolved for. */
@@ -168,10 +210,16 @@ public final class ResolvedStyles {
     /**
      * The front styles for pages of {@code siteUrl}, built on first use and kept with these styles: at most
      * {@value #FRONT_ADDRESSES} addresses, the least recently used dropped first. A build holds the styles' lock, so
-     * an address is built once however many pages ask for it at the same time.
+     * an address is built once however many pages ask for it at the same time. Styles made with {@link #shared}
+     * build them on each call and keep none.
      */
     public FrontStyles front(String siteUrl) {
         Objects.requireNonNull(siteUrl, "siteUrl");
+        if (!keepFront) {
+            FrontStyles built = FrontStyles.of(this, siteUrl);
+            frontBuilt.built(siteUrl, built, 0);
+            return built;
+        }
         synchronized (front) {
             FrontStyles kept = front.get(siteUrl);
             if (kept != null) {
@@ -183,7 +231,7 @@ public final class ResolvedStyles {
             for (FrontStyles styles : front.values()) {
                 characters += styles.characters();
             }
-            frontKept.accept(characters);
+            frontBuilt.built(siteUrl, built, characters);
             return built;
         }
     }

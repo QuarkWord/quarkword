@@ -120,4 +120,50 @@ class ResolutionLogTest {
                                 + " served alone and the next read tries again: java.lang.IllegalStateException: no"
                                 + " database");
     }
+
+    @Test
+    void frontNoticesAreLoggedOncePerStylesVersionAndAddress() {
+        List<String> lines = new ArrayList<>();
+        ResolutionLog log = new ResolutionLog(lines::add);
+        List<String> notices = List.of("qwgs notice one", "qwgs notice two");
+        SiteId site = new SiteId(3);
+
+        log.front(site, "qwgs-block", 1, "http://a.example", notices);
+        log.front(site, "qwgs-block", 1, "http://a.example", notices);
+        assertThat(lines)
+                .containsExactly(
+                        "Site 3, theme qwgs-block, pages of http://a.example: qwgs notice one",
+                        "Site 3, theme qwgs-block, pages of http://a.example: qwgs notice two");
+
+        // another address, another version of the site's styles, another site: each logged once more
+        lines.clear();
+        log.front(site, "qwgs-block", 1, "https://a.example", notices);
+        log.front(site, "qwgs-block", 2, "http://a.example", notices);
+        log.front(new SiteId(4), "qwgs-block", 1, "http://a.example", notices);
+        log.front(new SiteId(4), "qwgs-block", 1, "http://a.example", notices);
+        assertThat(lines).hasSize(6);
+
+        // the theme's own styles without a site, however often they are built
+        lines.clear();
+        log.themeFront("qwgs-block", "http://a.example", List.of("qwgs notice one"));
+        log.themeFront("qwgs-block", "http://a.example", List.of("qwgs notice one"));
+        assertThat(lines).containsExactly("Theme qwgs-block, pages of http://a.example: qwgs notice one");
+
+        // nothing to say takes no key
+        lines.clear();
+        log.front(site, "qwgs-block", 7, "http://a.example", List.of());
+        log.themeFront("qwgs-block", "http://b.example", List.of());
+        assertThat(lines).isEmpty();
+    }
+
+    @Test
+    void frontNoticesStayWithinTheBound() {
+        List<String> lines = new ArrayList<>();
+        ResolutionLog log = new ResolutionLog(lines::add);
+        for (int i = 1; i <= ResolutionLog.WARNED_LIMIT + 5; i++) {
+            log.front(new SiteId(i), "qwgs-block", 1, "http://a.example", List.of("qwgs notice"));
+        }
+        log.site(new SiteId(1), invalid(9, "2026-01-01T00:00:00Z"));
+        assertThat(lines).hasSize(10_000);
+    }
 }

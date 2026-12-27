@@ -7,7 +7,9 @@ import java.util.concurrent.Callable;
 import org.quarkword.blocksrender.GlobalSettings;
 import org.quarkword.core.PostId;
 import org.quarkword.core.SiteId;
+import org.quarkword.globalstyles.FrontStyles;
 import org.quarkword.globalstyles.GlobalStyles;
+import org.quarkword.globalstyles.PageGlobalStyles;
 import org.quarkword.globalstyles.ResolvedStyles;
 import org.quarkword.globalstyles.ThemeSourceFiles;
 import org.quarkword.globalstyles.runtime.GlobalStylesResolver;
@@ -16,7 +18,10 @@ import org.quarkword.globalstyles.runtime.UserStylesPosts;
 import org.quarkword.posts.PostChanges;
 import org.quarkword.posts.Posts;
 
-/** Reads of a site's resolved global styles as a visitor, and the same resolution made past the cache. */
+/**
+ * Reads of a site's resolved global styles and page global styles as a visitor, and the same resolution made past the
+ * cache.
+ */
 public final class Styles {
 
     private Styles() {}
@@ -45,6 +50,12 @@ public final class Styles {
     public static ResolvedStyles current(SiteId site) throws Exception {
         return Identities.onSite(
                 site, Identities.anonymous(), () -> bean(GlobalStyles.class).current());
+    }
+
+    /** The site's front styles for pages of {@code siteUrl}, as a visitor's page reads them. */
+    public static FrontStyles front(SiteId site, String siteUrl) throws Exception {
+        return Identities.onSite(
+                site, Identities.anonymous(), () -> bean(PageGlobalStyles.class).front(siteUrl));
     }
 
     /** The site's global settings as the block supports read them. */
