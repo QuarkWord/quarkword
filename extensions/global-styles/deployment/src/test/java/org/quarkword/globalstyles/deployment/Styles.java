@@ -31,10 +31,14 @@ public final class Styles {
                 + "\"}}}";
     }
 
-    /** A flagged user content adding one palette colour of the user's. */
+    /**
+     * A flagged user content adding one palette colour of the user's, keyed by its origin as the editor writes it (a
+     * save by a user without {@code unfiltered_html}, the system included, keeps it; a flat list it would drop).
+     */
     public static String palette(String slug, String color) {
-        return "{\"version\":3,\"isGlobalStylesUserThemeJSON\":true,\"settings\":{\"color\":{\"palette\":[{\"slug\":\""
-                + slug + "\",\"color\":\"" + color + "\",\"name\":\"" + slug + "\"}]}}}";
+        return "{\"version\":3,\"isGlobalStylesUserThemeJSON\":true,\"settings\":{\"color\":{\"palette\":"
+                + "{\"custom\":[{\"slug\":\"" + slug + "\",\"color\":\"" + color + "\",\"name\":\"" + slug
+                + "\"}]}}}}";
     }
 
     /** The site's resolved styles, as a visitor's request reads them. */

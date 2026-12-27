@@ -11,6 +11,7 @@ import org.quarkword.globalstyles.ThemeSourceFiles;
 import org.quarkword.globalstyles.runtime.CoreThemeJson;
 import org.quarkword.globalstyles.runtime.DefaultThemeSourceFiles;
 import org.quarkword.globalstyles.runtime.GlobalStylesConfig;
+import org.quarkword.globalstyles.runtime.GlobalStylesPostFilter;
 import org.quarkword.globalstyles.runtime.GlobalStylesResolver;
 import org.quarkword.globalstyles.runtime.ResolvedGlobalSettings;
 import org.quarkword.globalstyles.runtime.ResolvedGlobalStylesData;
@@ -47,7 +48,8 @@ class GlobalStylesProcessor {
                 GlobalStylesResolver.class,
                 ResolvedGlobalSettings.class,
                 ResolvedGlobalStylesData.class,
-                StylesCacheObserver.class);
+                StylesCacheObserver.class,
+                GlobalStylesPostFilter.class);
     }
 
     /** The core theme.json, read at run time: a native image holds it when the core data is on the class path. */

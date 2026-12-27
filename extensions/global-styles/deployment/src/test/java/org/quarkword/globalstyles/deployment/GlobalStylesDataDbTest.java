@@ -105,8 +105,7 @@ class GlobalStylesDataDbTest {
         assertThat(flagged.styles().get("color").toString()).isEqualTo("{\"text\":\"#111111\"}");
         assertThat(flagged.styles().get("css").asText()).isEqualTo("p{margin:0}");
         assertThat(flagged.styles().has("title")).isFalse();
-        // this application registers no core block types, so the block's styles are read as WordPress reads styles
-        // of an unregistered block
+        // the block's styles are read as the user origin reads them with the registered block types
         JsonNode read = UserContent.read(
                         bean(GlobalStylesResolver.class).bundle(A).environment(), content)
                 .data()
