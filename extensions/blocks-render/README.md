@@ -101,10 +101,12 @@ ThemeSupports theme;       // current_theme_supports: theme.has("html5", "captio
   request state the core renderers keep in WordPress's statics (see "Request state and the shared chains"). Outside a
   request context, `ScopeAccess.run(work)` gives the outermost call a fresh scope that nested calls share, and
   `ScopeAccess.current()` finds it.
-- `GlobalSettings` answers the merged theme.json data the block supports read. The default bean holds WordPress
-  7.1.3's values for a classic theme without theme.json (`themeHasThemeJson()` false): the twelve-colour palette, the
-  gradients, duotone presets, font and spacing sizes, root `styles.spacing.blockGap` of `24px`, and no
-  `settings.spacing.blockGap`, `position`, `layout` or `viewport`. A theme module replaces the bean.
+- `GlobalSettings` answers the merged theme.json data the block supports read. With the global styles module
+  (`quarkword-global-styles`) it is that module's bean: each site's settings and styles resolved from WordPress's
+  defaults, the block types, the active theme and the site's user global styles. Without it the default bean
+  (`ClassicGlobalSettings`) holds WordPress 7.1.3's values for a classic theme without theme.json
+  (`themeHasThemeJson()` false): the twelve-colour palette, the gradients, duotone presets, font and spacing sizes,
+  root `styles.spacing.blockGap` of `24px`, and no `settings.spacing.blockGap`, `position`, `layout` or `viewport`.
 - `ThemeSupports` answers `current_theme_supports` and `get_theme_support` (`support(feature, key)`) for the current
   site's active theme, read from core's `Themes` on every call, with its content width, stylesheet and kind. Without
   a theme module that is core's synthetic theme (`quarkword.theme.synthetic.*`, core's README), which by default
@@ -256,7 +258,9 @@ for each, and an application or a theme module replaces one by declaring its own
   `wp_get_computed_fluid_typography_value` on the request's global settings; the typography supports and the
   block-level presets call it for every font size they print. The default bean hands the request's settings to the
   theme.json library's `FluidTypography` (`libs/wp-theme-json`), which computes the sizes, and logs WordPress's
-  notices at debug level with the preset's slug. A list or an object as a preset's `size` gives no value.
+  notices at debug level with the preset's slug. A list or an object as a preset's `size` gives no value. A preset
+  WordPress answers before reading the settings (no `size`, an empty one, or `fluid` set to `false`) is answered
+  outside a render scope too; any other needs the request's scope.
 - `ViewportMediaQueries` is `WP_Theme_JSON::get_viewport_media_queries`: the theme's `settings.viewport` breakpoints
   (or 480px and 782px) as the media queries the responsive layouts, block visibility and block states use.
 - `RegisteredBlockStyles` is `WP_Block_Styles_Registry`: the layout support asks it whether a block's `is-style-*`
@@ -1324,7 +1328,7 @@ priority is WordPress's, the position the order of the callbacks registered at t
 | `ScopeRenderChains` | `get_the_title`, `post_password_required`, `get_the_password_form`, `the_content()`, `the_excerpt()`, `_wp_apply_block_content_filters`, `generate_postdata`'s page state, `get_the_content()`, `wp_link_pages`, `apply_filters('the_content')`, `apply_filters('the_title')`, `WP_Embed::run_shortcode`, `WP_Embed::autoembed`, the text pass of `get_the_block_template_html` | |
 | `WpIds`, `PhpJsonEncode` | `wp_unique_id_from_values`, `wp_json_encode` | |
 | `CollectedAssets`, `StoredStyles`, `CollectedRenderedAssets` | `wp_enqueue_style`/`_script`, `wp_add_inline_style`, `wp_enqueue_stored_styles`, `wp_enqueue_block_support_styles` and the inline style printer | `wp_head`, `wp_footer` |
-| `ClassicGlobalSettings` | `wp_get_global_settings`, `wp_get_global_styles` (classic theme) | |
+| `ClassicGlobalSettings` | `wp_get_global_settings`, `wp_get_global_styles` (classic theme, without the global styles module) | |
 | `ActiveThemeSupports` | `current_theme_supports`, `get_theme_support` | |
 
 ## Behavior worth knowing
