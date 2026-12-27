@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.UnaryOperator;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
@@ -19,6 +20,10 @@ import org.quarkword.blocksrender.runtime.ScopeAccess;
 import org.quarkword.blocksrender.runtime.SupportsPipelines;
 import org.quarkword.lib.wpstyleengine.StyleEngine;
 import org.quarkword.lib.wpstyleengine.StylesheetOptions;
+import org.quarkword.lib.wpthemejson.DuotoneRoot;
+import org.quarkword.lib.wpthemejson.Origin;
+import org.quarkword.lib.wpthemejson.ThemeJson;
+import org.quarkword.lib.wpthemejson.ThemeJsonEnvironment;
 
 /**
  * The duotone support: the render filter's classes and the three collections it records (block rules,
@@ -406,6 +411,186 @@ class DuotoneTest {
                         + "{filter:var(--wp--preset--duotone--);}");
         assertThat(unset.duotone().path("presets").asText())
                 .isEqualTo(":root{--wp--preset--duotone--:url(#wp-duotone-);}");
+    }
+
+    /** A block theme fixture with a theme.json; the classic {@link #CLASSIC} has none. */
+    private static final String BLOCK = "block";
+
+    /** The user's duotone presets of the probe: one with the empty slug, one whose slug is not in kebab case. */
+    private static final String USER_PRESETS =
+            "[{\"name\":\"Blank\",\"slug\":\"\",\"colors\":[\"#0a0a0a\",\"#fafafa\"]},"
+                    + "{\"name\":\"Ink\",\"slug\":\"Qw_Ink\",\"colors\":[\"#101010\",\"#f0f0f0\"]}]";
+
+    private static final String INK_ROOT = ":root{--wp--preset--duotone--Qw_Ink:url(#wp-duotone-qw-ink);}";
+    private static final String BLANK_ROOT = ":root{--wp--preset--duotone--:url(#wp-duotone-);}";
+    private static final String TYPE_STYLE = "var:preset|duotone|qw-ink";
+
+    /** What one page marked: the HTML, the used presets' custom properties and the styles printed at its end. */
+    record Marked(String html, String presetsCss, String printed, int rules) {}
+
+    /**
+     * Renders {@code markup} on {@code theme} with the fixture's default presets and the user's {@link #USER_PRESETS}
+     * merged (as WordPress merged them: default, then custom), the image type's global-styles duotone when
+     * {@code typeDuotone} is given, then runs the end-of-page duotone step.
+     */
+    static Marked marked(String theme, String markup, String typeDuotone) {
+        ObjectNode duotone = ThemeFixture.load(theme)
+                .globalSettings()
+                .settings()
+                .path("color")
+                .path("duotone")
+                .deepCopy();
+        duotone.set("custom", json(USER_PRESETS));
+        return marked(theme, markup, duotone, typeDuotone);
+    }
+
+    static Marked marked(String theme, String markup, JsonNode duotone, String typeDuotone) {
+        ObjectNode setup = JSON.createObjectNode();
+        setup.set("qwDuotoneSettings", duotone);
+        if (typeDuotone != null) {
+            setup.putObject("themeJson")
+                    .putObject("styles")
+                    .putObject("blocks")
+                    .putObject("core/image")
+                    .putObject("filter")
+                    .put("duotone", typeDuotone);
+        }
+        return ScopeAccess.run(() -> {
+            RenderScope scope = ScopeAccess.current();
+            DuotoneHarness.installThemeJson(scope, theme, setup);
+            String html = SupportsPipelines.doBlocks(theme, markup);
+            DuotoneState state = DuotoneState.of(scope);
+            boolean hasThemeJson = ThemeFixture.load(theme).globalSettings().themeHasThemeJson();
+            state.footerAssets(scope.assets(), hasThemeJson, false);
+            return new Marked(
+                    html,
+                    state.presetsCss(),
+                    scope.assets().printStoredStyles(),
+                    state.rules().size());
+        });
+    }
+
+    /**
+     * The presets {@code markup} marks used, as WordPress printed them: on a block theme the {@code :root} rule it
+     * appends to {@code global-styles} ({@code ""} for none) and no duotone handle; on a classic theme without a
+     * theme.json the same rule as the first item of {@code core-block-supports-duotone}, or no {@code :root} at all.
+     */
+    private static void assertMarks(String markup, String typeDuotone, String root) {
+        Marked block = marked(BLOCK, markup, typeDuotone);
+        assertThat(block.presetsCss()).as("block theme: " + markup).isEqualTo(root);
+        assertThat(block.printed()).as("block theme: " + markup).doesNotContain(DuotoneState.HANDLE);
+        Marked classic = marked(CLASSIC, markup, typeDuotone);
+        assertThat(classic.presetsCss()).as("classic: " + markup).isEqualTo(root);
+        if (root.isEmpty()) {
+            assertThat(classic.printed()).as("classic: " + markup).doesNotContain(":root{");
+        } else {
+            assertThat(classic.printed())
+                    .as("classic: " + markup)
+                    .contains("<style id=\"core-block-supports-duotone-inline-css\">\n" + root + "\n");
+        }
+    }
+
+    /**
+     * php (an own block theme and an own classic theme, the user's presets above): both preset forms find the preset
+     * by the kebab case of its slug, and its custom property keeps the slug as the preset writes it; that slug as
+     * written finds nothing and is a plain CSS value.
+     */
+    @Test
+    void ha60PresetFromAttributeIsMarked() {
+        assertMarks(image("\"var:preset|duotone|qw-ink\""), null, INK_ROOT);
+        assertMarks(image("\"var(--wp--preset--duotone--qw-ink)\""), null, INK_ROOT);
+        assertThat(marked(BLOCK, image("\"var(--wp--preset--duotone--qw-ink)\""), null)
+                        .html())
+                .isEqualTo(IMAGE.replace("wp-block-image", "wp-block-image wp-duotone-qw-ink"));
+        assertMarks(image("\"var:preset|duotone|Qw_Ink\""), null, "");
+        assertThat(marked(BLOCK, image("\"var:preset|duotone|Qw_Ink\""), null).html())
+                .contains("wp-duotone-varpresetduotoneqw_ink-");
+    }
+
+    /** php: an image without the attribute takes the preset its type's global styles name, and marks it. */
+    @Test
+    void ha60PresetFromTheTypesGlobalStyleIsMarked() {
+        String plain = "<!-- wp:image -->" + IMAGE + "<!-- /wp:image -->";
+        assertMarks(plain, TYPE_STYLE, INK_ROOT);
+        assertThat(marked(BLOCK, plain, TYPE_STYLE).html())
+                .isEqualTo(IMAGE.replace("wp-block-image", "wp-block-image wp-duotone-qw-ink"));
+        assertMarks(plain, null, "");
+    }
+
+    /**
+     * php: {@code unset} names no preset, so it is the empty-slug preset's reference and marks it; a raw colour list
+     * marks nothing, even when the empty-slug preset exists; marks keep first-use order.
+     */
+    @Test
+    void ha60UnsetMarksTheSluglessKeyAndRawColoursNothing() {
+        assertMarks(image("\"unset\""), null, BLANK_ROOT);
+        assertThat(marked(BLOCK, image("\"unset\""), null).html())
+                .isEqualTo(IMAGE.replace("wp-block-image", "wp-block-image wp-duotone-"));
+        assertMarks(image("[\"#000000\",\"#ffffff\"]"), null, "");
+        assertMarks(
+                image("\"unset\"") + image("\"var:preset|duotone|qw-ink\"") + image("[\"#000000\",\"#ffffff\"]"),
+                null,
+                ":root{--wp--preset--duotone--:url(#wp-duotone-);"
+                        + "--wp--preset--duotone--Qw_Ink:url(#wp-duotone-qw-ink);}");
+        assertMarks(
+                image("\"var:preset|duotone|qw-ink\"") + image("\"unset\""),
+                null,
+                ":root{--wp--preset--duotone--Qw_Ink:url(#wp-duotone-qw-ink);"
+                        + "--wp--preset--duotone--:url(#wp-duotone-);}");
+    }
+
+    /** php: a block whose type has no duotone support (a paragraph) gets no class, no rule and marks nothing. */
+    @Test
+    void ha60UnsupportedBlocksMarkNothing() {
+        String paragraph =
+                "<!-- wp:paragraph {\"style\":{\"color\":{\"duotone\":\"var:preset|duotone|qw-ink\"}}} -->\n<p>x</p>\n"
+                        + "<!-- /wp:paragraph -->";
+        assertMarks(paragraph, null, "");
+        Marked out = marked(BLOCK, paragraph, null);
+        assertThat(out.html()).doesNotContain("duotone");
+        assertThat(out.rules()).isZero();
+        assertThat(marked(CLASSIC, paragraph, null).printed()).doesNotContain(DuotoneState.HANDLE);
+    }
+
+    /**
+     * The custom properties the renderer collects equal the library's rule for the slugs the blocks referenced, over
+     * a merged document the library builds from a theme without presets and the user's presets above.
+     */
+    @Test
+    void presetsCssMatchesTheLibrary() {
+        ThemeJsonEnvironment environment = ThemeJsonEnvironment.of(List.of(), UnaryOperator.identity());
+        ThemeJson merged = environment
+                .create(json("{\"version\":3}"), Origin.THEME)
+                .merge(environment.create(
+                        json("{\"version\":3,\"settings\":{\"color\":{\"duotone\":" + USER_PRESETS + "}}}"),
+                        Origin.CUSTOM));
+        JsonNode duotone = merged.settings().path("color").path("duotone");
+        assertThat(duotone.path("custom")).hasSize(2);
+        Object[][] rows = {
+            {image("\"var:preset|duotone|qw-ink\""), List.of("qw-ink")},
+            {image("\"var(--wp--preset--duotone--qw-ink)\""), List.of("qw-ink")},
+            {image("\"unset\""), List.of("")},
+            {image("\"var:preset|duotone|Qw_Ink\""), List.of("Qw_Ink")},
+            {image("[\"#000000\",\"#ffffff\"]"), List.of()},
+            {image("\"unset\"") + image("\"var:preset|duotone|qw-ink\"") + image("\"unset\""), List.of("", "qw-ink", "")
+            },
+        };
+        for (Object[] row : rows) {
+            String markup = (String) row[0];
+            @SuppressWarnings("unchecked")
+            List<String> slugs = (List<String>) row[1];
+            String library = DuotoneRoot.css(merged, slugs);
+            assertThat(marked(BLOCK, markup, duotone, null).presetsCss())
+                    .as(markup)
+                    .isEqualTo(library);
+            assertThat(marked(CLASSIC, markup, duotone, null).presetsCss())
+                    .as(markup)
+                    .isEqualTo(library);
+        }
+        assertThat(DuotoneRoot.css(merged, List.of("qw-ink"))).isEqualTo(INK_ROOT);
+        assertThat(marked(BLOCK, "<!-- wp:image -->" + IMAGE + "<!-- /wp:image -->", duotone, TYPE_STYLE)
+                        .presetsCss())
+                .isEqualTo(DuotoneRoot.css(merged, List.of("qw-ink")));
     }
 
     private static void footer(String theme, String markup, boolean scriptDebug, Consumer<RenderScope> check) {
