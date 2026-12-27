@@ -1,3 +1,8 @@
 # Deliberate differences between quarkword-global-styles and WordPress 7.1.3 (README "Differences from WordPress").
 # Format: <case-id-or-glob> <aspect-or-glob> <item> <reason>. A case of "none" documents a difference no oracle
 # case can show. An entry whose comparisons all match WordPress fails the run: delete it.
+none none D1 the guard-on aspects compare default theme variations, which hold no value the guard drops
+none none D2 the caps on user data are off in parity runs; no oracle case reaches them
+none none D3 a session names one theme and its user post; the compatible theme's post is a database lookup
+none none D4 the import replacement deletes a seeded post in the database; the sessions hold no database
+none none D5 php reads bytes and Java strings; no session holds text that is not valid UTF-8
