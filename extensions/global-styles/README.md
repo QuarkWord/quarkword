@@ -8,7 +8,8 @@ Each site's result is kept in memory until something it was read from changes. T
 styles post of a theme, seeds it as WordPress creates it, and filters global styles on filtered saves and imports as
 WordPress does. The theme.json work itself (migration, construction, merging, the content filter) is the theme.json
 library's (`libs/wp-theme-json`); this module reads the inputs, wires the library's guard and caps, and keeps the
-results per site. It prints nothing: the stylesheet and the other front-end parts are the theme module's.
+results per site. It also writes the items of the `global-styles` inline style a front-end page prints, once per site
+and page address; the theme module prints them where WordPress does.
 
 ## Coordinates
 
@@ -40,6 +41,9 @@ boolean themeJson = styles.themeHasThemeJson();               // wp_theme_has_th
 ThemeJson upToTheme = styles.merged(Origin.THEME);            // get_merged_data('theme')
 ```
 
+`PageGlobalStyles.front(siteUrl)` gives the current site's `FrontStyles` for pages of `siteUrl`; a page calls
+`items(queued)` with its style queue to get the items of its `global-styles` inline style ("Global styles on pages").
+
 ## Configuration
 
 Every key is checked with the other `quarkword.*` keys and read when the application starts.
@@ -51,7 +55,7 @@ Every key is checked with the other `quarkword.*` keys and read when the applica
 | `quarkword.global-styles.user-data.max-presets-per-list` | the library's 1,000 | The most items a preset list of the user post may hold: a post past it is read as no user data, with one log line (D2). `0` turns the cap off. |
 | `quarkword.global-styles.user-data.max-depth` | the library's 64 | The deepest nesting the user post may hold: a post past it is read as no user data, with one log line (D2). `0` turns the cap off. |
 | `quarkword.global-styles.cache.max-sites` | `1000` | How many site and theme entries of resolved styles stay in memory. A site without styles of its own (no user post, the seeded post, or a post that reads as no user data) shares its theme's resolution, and its entry keeps less than 1 KB; a site with styles of its own keeps its own merged document, about 550 KB of heap with WordPress's default theme. Past this bound or `cache.max-bytes`, entries are dropped to make room; a dropped entry is resolved again on the site's next read, so nothing is lost. A negative value fails the start. |
-| `quarkword.global-styles.cache.max-bytes` | `64M` | How much heap the entries may keep together, estimated from what each holds of its own: its user post content and, for a site with styles of its own, its merged document's JSON text, at 14 bytes per character as measured (a merged document of about 39,000 characters with WordPress's default theme kept about 551 KB). Each entry counts at least this bound divided by `cache.max-sites` (67,109 bytes by default), which keeps the number of entries within `cache.max-sites`. At the defaults about 120 sites with styles of their own on that theme fit before entries are dropped, while a site without styles of its own costs under 1 KB. An entry heavier than the whole bound (a post holding about 2.3 MB of `css` at the defaults) is never kept and is resolved again on each read. `0` keeps nothing; a negative value fails the start. |
+| `quarkword.global-styles.cache.max-bytes` | `64M` | How much heap the entries may keep together, estimated from what each holds of its own: its user post content and, for a site with styles of its own, its merged document's JSON text, at 14 bytes per character as measured (a merged document of about 39,000 characters with WordPress's default theme kept about 551 KB). Each entry counts at least this bound divided by `cache.max-sites` (67,109 bytes by default), which keeps the number of entries within `cache.max-sites`. At the defaults about 120 sites with styles of their own on that theme fit before entries are dropped, while a site without styles of its own costs under 1 KB. The front styles a site keeps per page address count too, at 2 bytes per character of their text: about 52 KB per address with WordPress's default theme (25,963 characters), up to four addresses, so a site without styles of its own weighs the 67,109-byte floor with one address and about 208 KB with four; an entry is weighed again when an address is added. An entry heavier than the whole bound (a post holding about 2.3 MB of `css` at the defaults) is never kept and is resolved again on each read, and its pages write their front styles again each time (3 to 15 ms with that theme). `0` keeps nothing, with the same cost on every page; a negative value fails the start. |
 
 ## How a site's styles are resolved
 
@@ -87,7 +91,12 @@ Every key is checked with the other `quarkword.*` keys and read when the applica
   `theme.json`, style file or flagged user post without `version` is read as holding no data; a user post the caps
   reject; with the guard on, a post whose values were left out) are logged at WARN, once per theme and once per site,
   user post and post version, at most 10,000 keys; never the post's content. A site whose post cannot be read is
-  served its theme's styles alone, logged once, and read again on its next request.
+  served its theme's styles alone, logged once, and read again on its next request. The notices raised while the
+  front styles are written (a custom CSS holding a closing style tag) are logged at WARN too, once per version of a
+  site's styles and page address, and once per theme and address for the theme's own styles outside a site. They
+  share the one bound of 10,000 keys with the other warnings: a site whose styles are written again and again (a busy
+  network whose entries are dropped and resolved again, each time a new version) takes a key for each, and once the
+  bound is reached later warnings of every kind are no longer logged.
 
 ## The user global styles post
 
@@ -117,6 +126,34 @@ Every key is checked with the other `quarkword.*` keys and read when the applica
   besides the seeded one, and an arriving post that is itself an untouched seeded post deletes nothing. The replacement
   follows the term assignment: a post that arrives as a draft and is published later replaces nothing (WordPress's
   importer inserts a post with its final status, so imports are covered).
+
+## Global styles on pages
+
+- **What a page prints.** `FrontStyles` holds, for one site's resolved styles and one page address, the items of the
+  `global-styles` inline style as WordPress's `wp_enqueue_global_styles()` leaves them, with every block item kept:
+  the first item (the stylesheet without block nodes, then, on a block theme, the root custom CSS of the merged
+  styles), then one item per block node of the stylesheet. `items(queued)` picks a page's items from its style queue,
+  as WordPress loads block assets on demand: the first item, every item of a block outside `core/`, and the item of a
+  `core/` block only when its style handle (`wp-block-<name>`) is queued. The theme's file URIs (`file:./…`) are
+  resolved for the page address. A classic theme's first item holds no root custom CSS, as in WordPress.
+  `allItems()` is the list WordPress prints with block assets not on demand, which no page of QuarkWord prints (there
+  is no switch for it); the parity tests compare it.
+- **What is kept and what drops it.** The front styles are written once per version of a site's styles and page
+  address, and kept inside the site's own `ResolvedStyles` (at most four addresses, the least recently used dropped
+  first). They go with the site's cache entry: saving the user post, switching the theme, an import replacing the
+  seeded post, or any other change listed above drops them, and the next page writes them again. Sites never share
+  front styles, nor the `ResolvedStyles` that keeps them. The theme's own styles, served outside a resolved site and
+  to a site whose post cannot be read, keep none: they write the front styles on each call. Nothing is written to the
+  database (no `wp_styles_for_blocks` transient).
+- **The stylesheet.** `ResolvedStyles.stylesheet(siteUrl)` is `wp_get_global_stylesheet()` for pages of that
+  address; it is written on each call and never kept. No page prints it: the parity tests and the block editor read
+  it.
+- **No Customizer CSS.** There is no Customizer, so no Additional CSS joins the first item (the theme module's D3).
+- **An empty first item.** When the first item is empty or `"0"`, `items` answers no item at all, and the theme
+  module then registers no `global-styles` (so the blocks' custom CSS, which depends on it, prints nothing either).
+  WordPress reaches that state only through its theme.json data filters, which QuarkWord does not offer; with
+  WordPress's core data the root's rules are always written, so no theme reaches it there. In that state QuarkWord
+  prints what WordPress prints: no `global-styles`, no blocks' custom CSS, and every other style in its place.
 
 ## Saving and importing
 
@@ -156,6 +193,12 @@ resource when it is on the build class path.
 | `ResolvedStyles.styleVariations()` | `WP_Theme_JSON_Resolver::get_style_variations('theme')` |
 | `ResolvedStyles.userPostId()` | `WP_Theme_JSON_Resolver::get_user_global_styles_post_id()`, never creating the post |
 | `ResolvedStyles.mergedWithThemeFileUris(siteUrl)` | `WP_Theme_JSON_Resolver::resolve_theme_file_uris()` on the merged data |
+| `ResolvedStyles.stylesheet(siteUrl)` | `wp_get_global_stylesheet()`, written on each call, never cached |
+| `ResolvedStyles.callerFacts()` | `wp_is_block_theme()`, `wp_theme_has_theme_json()` and the `disable-layout-styles` support, as the stylesheet reads them |
+| `ResolvedStyles.front(siteUrl)`, `FrontStyles.of(styles, siteUrl)` | the items `wp_enqueue_global_styles()` adds to `global-styles`, every block item kept |
+| `FrontStyles.items(queued)` | the same items with block assets loaded on demand (`wp_should_load_block_assets_on_demand()`) |
+| `FrontStyles.allItems()` | the same items with block assets not loaded on demand |
+| `PageGlobalStyles.front(siteUrl)` (`ResolvedPageGlobalStyles`) | the current site's `wp_enqueue_global_styles()` at `wp_enqueue_scripts` |
 | `ResolvedGlobalSettings` (blocks-render's `GlobalSettings`) | `wp_get_global_settings()`, `wp_get_global_styles()`, `wp_theme_has_theme_json()` |
 | `ResolvedGlobalStylesData` (core's `GlobalStylesData`) | `get_merged_data('theme')`, `get_style_variations('theme')`, the user post id, a post's content read as user data, `wp_get_global_settings()` |
 | `UserStylesPosts.find` | `WP_Theme_JSON_Resolver::get_user_data_from_wp_global_styles($theme)` without creating |
@@ -198,6 +241,7 @@ list the same rows. No parity session can show any of them, so each is a `none` 
 | D5 | Java strings: a post content or theme file that is not valid UTF-8 cannot reach the resolver as PHP sees it, and a lone surrogate is read as the theme.json library reads it. |
 | D6 | (no longer a difference: reserved and never used) |
 | D7 | (no longer a difference: reserved and never used) |
+| D8 | (no longer a difference: reserved and never used) |
 
 ## Notes
 
@@ -243,6 +287,14 @@ list the same rows. No parity session can show any of them, so each is a `none` 
   posts displace many other entries.
 - Each cache miss reads the user post in a transaction of its own, so it briefly takes a second pooled connection;
   concurrent misses of one entry wait for one read.
+- A page address's front styles are written once per version of a site's styles (about 26,000 characters with
+  WordPress's default theme: the first item 16,633, the block items the rest) and then read from memory: the first
+  build took 15 ms in a fresh JVM on a development machine (3 ms warm), a kept read 0.3 to 16 microseconds; through a
+  site's scope a new site's first page read took 6 to 14 ms and a kept one about 1 ms. Picking a page's items by its
+  queue does not write the stylesheet again: 500 generated queues compared with the library's own pick took 0.8 s in
+  all, each library call writing the stylesheet. The theme's own styles, served outside a site or to a site whose
+  post cannot be read, keep no front styles and write them on each call (3 to 15 ms with that theme), so they cost
+  no memory outside `cache.max-bytes`.
 
 ## Parity testing
 
@@ -253,8 +305,13 @@ settings, styles, `wp_theme_has_theme_json()`, the merged data up to each origin
 partials and the user post as read with this module's for WordPress's default themes (read from the release, each
 theme-scope style file also as the user post), a classic theme with and without supports, and QuarkWord's own test
 themes (`src/test/php/wp-content/themes/qwgs-*`). The default themes' variations are also compared with the guard on
-(settings, styles, merged custom data and the global stylesheet's hash). A run ends with `global-styles parity: 50
-sessions, 620 comparisons, 0 differences` and fails below a pinned minimum of 600 comparisons. `BlockTypesParityTest`
+(settings, styles, merged custom data and the global stylesheet's hash). Every session also compares WordPress's
+global stylesheet (`wp_get_global_stylesheet()`, by its sha256 and size) and the front end's `global-styles` items for
+an empty queue, for every core block's style handle, for the session's own queue and with block assets not on demand.
+QuarkWord's own `qwgs-front` (root and block custom CSS, also with the `disable-layout-styles` support) and
+`qwgs-classic-css` (a classic theme whose `theme.json` holds root custom CSS) are among the own themes. A run ends with
+`global-styles parity: 53 sessions, 915 comparisons, 0 differences` and fails below a pinned minimum of 900
+comparisons. `BlockTypesParityTest`
 compares the registered core block types (115 equal, `core/post-comments` last). The page runs of
 `integration-tests/core-blocks` compare this module's settings with WordPress's before every run. No WordPress output,
 core data or default theme file is committed: every expected value is WordPress's answer at test time. See
