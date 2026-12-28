@@ -524,8 +524,11 @@ final class RenderFunctions {
         String markup = in.path("markup").asText("");
         return ScopeAccess.runIn(scope, () -> {
             scope.styleStores().clear();
-            // the case's theme.json viewport breakpoints (as bt-141 has them), for the request group
+            // the case's theme.json block style variations (as bt-110 has them), for the request group
             JsonNode themeJson = in.path("themeJson");
+            Optional<ObjectNode> variationStyles =
+                    LibraryVariationCss.of(theme).stylesWithVariationsOf(themeJson, in.path("blockStyles"));
+            // the case's theme.json viewport breakpoints (as bt-141 has them), for the request group
             if (themeJson.has("version") && themeJson.path("settings").has("viewport")) {
                 FixedGlobalSettings fixture = ThemeFixture.load(theme).globalSettings();
                 ObjectNode settings = fixture.settings().deepCopy();
@@ -540,7 +543,17 @@ final class RenderFunctions {
                     settings.set("viewport", given);
                 }
                 SettingsSnapshot.of(
-                        scope, new FixedGlobalSettings(settings, fixture.styles(), fixture.themeHasThemeJson()));
+                        scope,
+                        new FixedGlobalSettings(
+                                settings,
+                                variationStyles.map(JsonNode.class::cast).orElseGet(fixture::styles),
+                                fixture.themeHasThemeJson()));
+            } else if (variationStyles.isPresent()) {
+                FixedGlobalSettings fixture = ThemeFixture.load(theme).globalSettings();
+                SettingsSnapshot.of(
+                        scope,
+                        new FixedGlobalSettings(
+                                fixture.settings(), variationStyles.get(), fixture.themeHasThemeJson()));
             }
             // the case's theme.json block duotone and duotone presets
             DuotoneHarness.installThemeJson(scope, theme, in);

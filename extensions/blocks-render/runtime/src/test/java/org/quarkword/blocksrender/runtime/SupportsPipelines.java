@@ -22,7 +22,6 @@ import org.quarkword.blocksrender.runtime.supports.GroupInnerContainerFilter;
 import org.quarkword.blocksrender.runtime.supports.ImageOuterContainerFilter;
 import org.quarkword.blocksrender.runtime.supports.InlineNoteMarkersFilter;
 import org.quarkword.blocksrender.runtime.supports.LayoutFilter;
-import org.quarkword.blocksrender.runtime.supports.NoVariationCss;
 import org.quarkword.blocksrender.runtime.supports.ParentLayoutDataFilter;
 import org.quarkword.blocksrender.runtime.supports.PositionFilter;
 import org.quarkword.blocksrender.runtime.supports.PresetsClassFilter;
@@ -73,7 +72,7 @@ public final class SupportsPipelines {
 
     /**
      * A pipeline for {@code theme} whose variation filter asks {@code variationCss} for the instance
-     * stylesheets (the shared pipelines ask the shipped {@code NoVariationCss}); not cached.
+     * stylesheets (the shared pipelines ask {@link LibraryVariationCss}); not cached.
      */
     public static Pipeline pipeline(String theme, BlockStyleVariationCss variationCss) {
         return new Pipeline(RenderFunctions.supportsTypes(), filterSet(filters(theme, variationCss)));
@@ -120,9 +119,12 @@ public final class SupportsPipelines {
                 theme, () -> ScopeAccess.run(() -> pipeline(theme).doBlocks(markup, TestBlocks.Context.NONE)));
     }
 
-    /** The support filters on the theme's settings, in the order WordPress runs them (the {@code SupportOrder}). */
+    /**
+     * The support filters on the theme's settings, in the order WordPress runs them (the {@code SupportOrder}), the
+     * instance stylesheets of block style variations written by the theme.json library ({@link LibraryVariationCss}).
+     */
     static List<Object> filters(String theme) {
-        return filters(theme, new NoVariationCss());
+        return filters(theme, LibraryVariationCss.of(theme));
     }
 
     /** {@link #filters(String)} with {@code variationCss} behind the variation filter. */

@@ -47,10 +47,10 @@ class BlocksRenderParityTest {
     static final Path SKIPS = Path.of("src/test/resources/render-parity-skip.txt");
     static final Path FAILURES = Path.of("target/wp-parity-failures.json");
     /**
-     * Pinned at the first green total with the block-supports families (133,660 comparisons on twelve themes),
-     * rounded down to the next 1,000.
+     * Pinned at the first green total with block style variation instances rendered through the theme.json library
+     * (133,778 comparisons on twelve themes), rounded down to the next 100.
      */
-    static final int MIN_COMPARISONS = 133_000;
+    static final int MIN_COMPARISONS = 133_700;
     /** Generated cases per family, each family seeded {@code blocks-render-<family>}. */
     static final int GENERATED_PER_FAMILY = 2_000;
 

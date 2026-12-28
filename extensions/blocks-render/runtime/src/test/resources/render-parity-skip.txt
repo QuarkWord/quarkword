@@ -48,41 +48,8 @@ t10-gal-g50 do_shortcode D30 a right-to-left locale floats the items right; Quar
 none do_shortcode D31 a seeded RAND(n), comment_count (no comments are stored) and the title/name collation: gallery and playlist orders QuarkWord cannot reproduce
 t10-gal-cur-locked do_shortcode D32 WordPress checks the post being rendered as any parent (no password cookie here); QuarkWord renders a post only once it may be shown and shows its gallery
 t10-gal-cur-private do_shortcode D32 WordPress checks the post being rendered as any parent (an anonymous viewer here); QuarkWord renders a post only once it may be shown and shows its gallery
-# Block style variations get no instance class and no block-style-variation-styles CSS until M3h (README D33);
-# the instance number is still taken, so the later ids are WordPress's. The recorded block theme request group keeps the
-# tight variation's inline CSS from bs-block-92 on, which the group's later items report too.
-bs-block-92 html D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss the group gets no is-style-tight--1
-bt-101 html D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss the group gets no is-style-section-1--1
-bt-104 html D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss the group gets no is-style-section-2--1
-bt-105 html D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss the button gets no is-style-outline--1
-bt-106 html D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss the paragraph gets no is-style-text-annotation--1
-bt-110 html D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss the group gets no is-style-qwv--1
-bt-160 html D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss the group gets no is-style-section-1--1, so its wp-settings and wp-custom-css hashes are those of the className without it
-e3t5-p8-v2 html D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss the group gets no is-style-tight--N
-e3t5-p8-v3 html D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss the group gets no is-style-tight--N
-e3t5-p8-v4 html D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss the group gets no is-style-tight--N
-e3t5-p8-v5 html D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss the group gets no is-style-tight--N
-e3t5-p8-v9 html D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss the group gets no is-style-tight--N
-bs-block-92 inline D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss block-style-variation-styles has no CSS
-bs-block-93 inline D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss block-style-variation-styles has no CSS
-bs-block-94 inline D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss block-style-variation-styles has no CSS
-bs-block-95 inline D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss block-style-variation-styles has no CSS
-bs-block-96 inline D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss block-style-variation-styles has no CSS
-bs-block-97 inline D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss block-style-variation-styles has no CSS
-bs-block-98 inline D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss block-style-variation-styles has no CSS
-bs-block-99 inline D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss block-style-variation-styles has no CSS
-bs-block-1?? inline D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss block-style-variation-styles has no CSS
-bt-101 inline D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss block-style-variation-styles has no CSS
-bt-104 inline D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss block-style-variation-styles has no CSS
-bt-105 inline D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss block-style-variation-styles has no CSS
-bt-106 inline D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss block-style-variation-styles has no CSS
-bt-110 inline D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss block-style-variation-styles has no CSS
-bt-160 inline D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss block-style-variation-styles has no CSS
-e3t5-p8-v2 inline D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss block-style-variation-styles has no CSS
-e3t5-p8-v3 inline D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss block-style-variation-styles has no CSS
-e3t5-p8-v4 inline D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss block-style-variation-styles has no CSS
-e3t5-p8-v5 inline D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss block-style-variation-styles has no CSS
-e3t5-p8-v9 inline D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss block-style-variation-styles has no CSS
+# Block style variations without the global styles module (README D33).
+none html D33 the shipped NoVariationCss renders no instance stylesheet and gives no instance class without the global styles module; this comparison renders the instances through the theme.json library as that module does
 none supports_call D34 a block style variation ref that is an array is a PHP TypeError (explode) in WordPress; VariationsTest pins QuarkWord dropping the key
 # The audio and video shortcodes. A width that must shrink to the content width while it or the height has no
 # number stops WordPress with a type error (README D35); MediaPlayersTest pins QuarkWord keeping the given dimensions.

@@ -46,7 +46,7 @@ class LayoutFilterTest {
         // the variation class is-style-tight--1 comes from the block style variation support, not from layout
         ReaderItems.Item item = LayoutItems.item(127);
         SupportsPipelines.Rendered out = SupportsPipelines.render(item.theme(), item.in());
-        assertThat(out.html()).isEqualTo(item.html().replace(" is-style-tight--1", ""));
+        assertThat(out.html()).isEqualTo(item.html());
         assertThat(out.css()).isEqualTo(item.css());
     }
 

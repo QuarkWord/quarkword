@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.quarkword.blocksrender.RenderScope;
+import org.quarkword.blocksrender.runtime.LibraryVariationCss;
 import org.quarkword.blocksrender.runtime.Pipeline;
 import org.quarkword.blocksrender.runtime.ScopeAccess;
 import org.quarkword.blocksrender.runtime.SupportsPipelines;
@@ -29,8 +30,9 @@ import org.quarkword.blocksrender.supports.BlockStyleVariationCss;
  * {@code render_block_data} filter that takes an instance number and asks the {@link BlockStyleVariationCss} bean for
  * the instance's stylesheet, and the {@code render_block} filter that copies the instance class. The verification
  * items as WordPress 7.1.3 recorded them (bt.jsonl, Twenty Twenty-Five): those whose CSS WordPress renders from
- * theme.json run with a recording bean that answers WordPress's recorded CSS and pins what the filter hands it; with
- * the shipped {@link NoVariationCss} the same blocks get no class but still take their number (README D33). Other
+ * theme.json run with a recording bean that answers WordPress's recorded CSS and pins what the filter hands it, and
+ * through the shared pipelines, whose bean writes the stylesheet with the theme.json library; with the shipped
+ * {@link NoVariationCss} the same blocks get no class but still take their number (README D33). Other
  * inputs were settled with php through the parity driver.
  */
 class VariationsTest {
@@ -176,14 +178,51 @@ class VariationsTest {
         // README D33: WordPress gives bt-101's group is-style-section-1--1 and its CSS; the number is still taken, so
         // the request's next unique id is the one WordPress gives
         String markup = ReaderItems.readerD(101).path("markup").asText();
+        Pipeline shipped = SupportsPipelines.pipeline(THEME, new NoVariationCss());
         String[] out = ScopeAccess.run(() -> new String[] {
-            SupportsPipelines.page(THEME, markup).html(), ScopeAccess.current().uniqueId("x-")
+            SupportsPipelines.page(THEME, shipped, markup).html(),
+            ScopeAccess.current().uniqueId("x-")
         });
         assertThat(out[0])
                 .isEqualTo("<div class=\"wp-block-group is-style-section-1 is-layout-flow"
                         + " wp-block-group-is-layout-flow\"><p>a</p></div>");
         assertThat(out[1]).isEqualTo("x-2");
-        assertThat(ScopeAccess.run(() -> SupportsPipelines.page(THEME, markup).inline()))
+        assertThat(ScopeAccess.run(
+                        () -> SupportsPipelines.page(THEME, shipped, markup).inline()))
+                .isEmpty();
+    }
+
+    @ParameterizedTest(name = "BT-G{0}")
+    @ValueSource(ints = {101, 104, 105, 106})
+    void libraryInstanceStylesheetsMatchTheRecording(int g) {
+        // the shared pipelines write the instance stylesheet as the global styles module does
+        ElementsTest.assertRecorded(
+                g,
+                SupportsPipelines.page(
+                        THEME, ReaderItems.readerD(g).path("markup").asText()));
+    }
+
+    @Test
+    void libraryInstanceOfACaseVariationReadsTheSitesFluidTypography() {
+        // bt-110 merges a variation into the theme's styles: its inner paragraph's 20px is fluid on the site's settings
+        JsonNode item = ReaderItems.readerD(110);
+        JsonNode setup = item.path("setup");
+        ObjectNode styles = LibraryVariationCss.of(THEME)
+                .stylesWithVariationsOf(setup.path("themeJson"), setup.path("blockStyles"))
+                .orElseThrow();
+        SupportsPipelines.Page page = ScopeAccess.run(() -> {
+            installStyles(ScopeAccess.current(), styles);
+            return SupportsPipelines.page(THEME, item.path("markup").asText());
+        });
+        ElementsTest.assertRecorded(110, page);
+    }
+
+    @Test
+    void aCaseVariationOfAStyleNobodyRegisteredIsDropped() {
+        // without bt-110's registered style the theme's variation is not kept, as WordPress drops it
+        JsonNode setup = ReaderItems.readerD(110).path("setup");
+        assertThat(LibraryVariationCss.of(THEME)
+                        .stylesWithVariationsOf(setup.path("themeJson"), JSON.createObjectNode()))
                 .isEmpty();
     }
 

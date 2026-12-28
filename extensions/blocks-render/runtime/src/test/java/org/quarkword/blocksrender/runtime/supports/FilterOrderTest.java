@@ -21,6 +21,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.quarkword.blocksrender.RenderScope;
 import org.quarkword.blocksrender.runtime.DuotoneHarness;
+import org.quarkword.blocksrender.runtime.Pipeline;
 import org.quarkword.blocksrender.runtime.PipelineBeanOrder;
 import org.quarkword.blocksrender.runtime.ScopeAccess;
 import org.quarkword.blocksrender.runtime.SupportsPipelines;
@@ -228,9 +229,14 @@ class FilterOrderTest {
 
     /** A render on a fresh scope: the driver's {@code html}, {@code css}, {@code inline} and {@code duotone}. */
     static ObjectNode render(String theme, String markup) {
+        return render(theme, SupportsPipelines.pipeline(theme), markup);
+    }
+
+    /** {@link #render(String, String)} through {@code pipeline}. */
+    static ObjectNode render(String theme, Pipeline pipeline, String markup) {
         return ScopeAccess.run(() -> {
             RenderScope scope = ScopeAccess.current();
-            SupportsPipelines.Page page = SupportsPipelines.page(theme, markup);
+            SupportsPipelines.Page page = SupportsPipelines.page(theme, pipeline, markup);
             ObjectNode out = JSON.createObjectNode();
             out.put("html", page.html());
             out.put("css", page.css());
@@ -261,22 +267,32 @@ class FilterOrderTest {
     }
 
     /**
-     * A group with ten render-time supports: WordPress's class order, store and custom CSS. The theme's
-     * {@code is-style-section-1} variation renders no CSS and gives no instance class until the theme-styles module
-     * (README D33): the group lacks {@code is-style-section-1--1} and {@code block-style-variation-styles}, and as its
+     * A group with ten render-time supports and the theme's {@code is-style-section-1} variation: WordPress's class
+     * order, store, custom CSS and instance stylesheet. The hashed {@code wp-settings-} and {@code wp-custom-css-}
+     * classes cover the {@code className} with the instance class in it, as in WordPress.
+     */
+    @Test
+    void manyRenderTimeSupportsOnOneGroup() {
+        JsonNode item = ReaderItems.readerD(160);
+        assertThat(item.path("html").asText())
+                .endsWith("class=\"wp-block-group is-style-section-1 wp-settings-c02cc94b89f27bd452779a3af0e6cf72"
+                        + " wp-elements-1 has-global-padding is-layout-constrained wp-block-group-is-layout-constrained"
+                        + " has-background is-style-section-1--1 wp-block-hidden-tablet has-custom-css"
+                        + " wp-custom-css-b7f9037b wp-states-d55333b9\"><p>a</p></div>");
+        assertThat(render(THEME, item.path("markup").asText())).isEqualTo(recorded(item));
+    }
+
+    /**
+     * The same group with the shipped {@link NoVariationCss} (an application without the global styles module, README
+     * D33): the group lacks {@code is-style-section-1--1} and {@code block-style-variation-styles}, and as its
      * {@code className} keeps no instance class, the hashed {@code wp-settings-} and {@code wp-custom-css-} classes
      * are those WordPress gives the same block where the variation is not registered (php, theme {@code qwclassic}:
      * {@code wp-settings-0c0e10fb616b760ffa7f01ba5ea7d69c}, {@code wp-custom-css-8a2179e0}).
      */
     @Test
-    void manyRenderTimeSupportsOnOneGroup() {
+    void manyRenderTimeSupportsOnOneGroupWithoutVariationCss() {
         JsonNode item = ReaderItems.readerD(160);
         String html = item.path("html").asText();
-        assertThat(html)
-                .endsWith("class=\"wp-block-group is-style-section-1 wp-settings-c02cc94b89f27bd452779a3af0e6cf72"
-                        + " wp-elements-1 has-global-padding is-layout-constrained wp-block-group-is-layout-constrained"
-                        + " has-background is-style-section-1--1 wp-block-hidden-tablet has-custom-css"
-                        + " wp-custom-css-b7f9037b wp-states-d55333b9\"><p>a</p></div>");
         ObjectNode expected = recorded(item);
         expected.put(
                 "html",
@@ -292,7 +308,8 @@ class FilterOrderTest {
                 inline.path("wp-block-custom-css")
                         .asText()
                         .replace("wp-custom-css-b7f9037b", "wp-custom-css-8a2179e0"));
-        assertThat(render(THEME, item.path("markup").asText())).isEqualTo(expected);
+        Pipeline shipped = SupportsPipelines.pipeline(THEME, new NoVariationCss());
+        assertThat(render(THEME, shipped, item.path("markup").asText())).isEqualTo(expected);
     }
 
     /** One php answer of {@code /supports-cases/first-tags.jsonl}. */
