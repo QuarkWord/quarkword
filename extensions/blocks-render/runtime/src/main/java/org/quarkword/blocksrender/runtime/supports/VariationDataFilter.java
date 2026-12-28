@@ -29,9 +29,10 @@ import org.quarkword.lib.wpblocks.Block;
  * whose {@code styles.blocks.<block>.variations.<name>} in the merged styles is not PHP-empty. That variation takes the
  * request's next unique id, {@code <name>--<n>} ({@code wp_unique_id}), whatever comes of it; its {@code ref} values
  * are resolved ({@link #resolveRefs}) and the {@link BlockStyleVariationCss} bean renders the instance's stylesheet.
- * Non-empty CSS becomes inline CSS of the style handle {@code block-style-variation-styles}, which is enqueued, and
- * the block's {@code className} gains {@code is-style-<instance>}; the variation class filter then copies that class
- * to the first tag.
+ * Non-empty CSS becomes inline CSS of the style handle {@code block-style-variation-styles} and the block's
+ * {@code className} gains {@code is-style-<instance>}; the variation class filter then copies that class to the first
+ * tag. The render does not queue the handle: WordPress queues it at {@code wp_enqueue_scripts}, whatever renders, so
+ * the page's printer queues it when it holds inline CSS.
  */
 @ApplicationScoped
 @Priority(SupportOrder.DATA_VARIATION)
@@ -96,7 +97,6 @@ public class VariationDataFilter implements BlockDataFilter {
             return parsed;
         }
         scope.assets().addInlineStyle(HANDLE, stylesheet);
-        scope.assets().enqueueStyle(HANDLE);
         return parsed.withAttribute("className", TextNode.valueOf(className.textValue() + " is-style-" + instance));
     }
 

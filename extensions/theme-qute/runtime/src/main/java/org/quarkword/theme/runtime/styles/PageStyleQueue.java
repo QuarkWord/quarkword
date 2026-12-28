@@ -2,6 +2,7 @@ package org.quarkword.theme.runtime.styles;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -18,12 +19,13 @@ import org.quarkword.theme.ResolvedTemplate;
  *   <li>the handles the request's rendering queued, in the order they were first queued (the empty-template alert's
  *       style before the blocks'), except the two the {@code wp_enqueue_scripts} callbacks of priority 1 queue;
  *   <li>then what the {@code wp_enqueue_scripts} callbacks queue, in their order: at priority 1
- *       {@code block-style-variation-styles} and {@code wp-block-custom-css}, each when the rendering queued it; at
- *       priority 10 {@code wp-block-library}; {@code classic-theme-styles} when neither the theme nor its parent has a
- *       {@code theme.json}; {@code global-styles}; the stored styles with CSS ({@code core-block-supports}, then
- *       {@code wp-style-engine-{store}}); the skip link's style {@code wp-block-template-skip-link} when the page's
- *       block template has content (the empty-template alert counts, a template without a {@code main} too); the
- *       active theme's declared styles.
+ *       {@code block-style-variation-styles} when the rendering added inline CSS to it (the block style variation
+ *       instances never queue it themselves) or queued it, and {@code wp-block-custom-css} when the rendering queued
+ *       it; at priority 10 {@code wp-block-library}; {@code classic-theme-styles} when neither the theme nor its
+ *       parent has a {@code theme.json}; {@code global-styles}; the stored styles with CSS
+ *       ({@code core-block-supports}, then {@code wp-style-engine-{store}}); the skip link's style
+ *       {@code wp-block-template-skip-link} when the page's block template has content (the empty-template alert
+ *       counts, a template without a {@code main} too); the active theme's declared styles.
  * </ol>
  * A handle already queued keeps its first place. The two handles of priority 1 depend on {@code wp-block-library} and
  * {@code global-styles} ({@link GlobalStylesSource}), so those two print just before the first of them.
@@ -52,7 +54,12 @@ public class PageStyleQueue {
      * {@code assets}.
      */
     public List<String> canvasQueue(PageContext page, AssetCollector assets) {
-        return queue(page, assets.styles(), assets.storedStyleCss().keySet(), templateHasContent(page));
+        return queue(
+                page.theme().themeJsonLists().present(),
+                rendered(assets),
+                assets.storedStyleCss().keySet(),
+                templateHasContent(page),
+                themeStyles.handles());
     }
 
     /**
@@ -65,10 +72,36 @@ public class PageStyleQueue {
      * as late styles in the footer; the block-support styles it stores later are not printed.
      */
     public List<String> slotQueue(PageContext page, AssetCollector assets) {
-        return queue(page, assets.styles(), assets.storedStyleCss().keySet(), false);
+        return queue(
+                page.theme().themeJsonLists().present(),
+                rendered(assets),
+                assets.storedStyleCss().keySet(),
+                false,
+                themeStyles.handles());
     }
 
-    private List<String> queue(PageContext page, List<String> rendered, Set<String> stored, boolean skipLink) {
+    /**
+     * The handles the rendering queued, and the block style variation styles when the rendering added inline CSS to
+     * them: WordPress queues that handle at {@code wp_enqueue_scripts} whatever renders, and it prints only with CSS.
+     */
+    static List<String> rendered(AssetCollector assets) {
+        List<String> rendered = assets.styles();
+        String variations = GlobalStylesSource.VARIATION_STYLES;
+        if (rendered.contains(variations) || assets.inlineStyles(variations).isEmpty()) {
+            return rendered;
+        }
+        List<String> out = new ArrayList<>(rendered);
+        out.add(variations);
+        return out;
+    }
+
+    /**
+     * The queue for a theme with a {@code theme.json} ({@code themeJson}) whose rendering queued {@code rendered}
+     * (with {@link #rendered}'s addition) and stored {@code stored}, with the skip link when {@code skipLink}, and the
+     * theme's declared styles {@code themeHandles}.
+     */
+    static List<String> queue(
+            boolean themeJson, List<String> rendered, Set<String> stored, boolean skipLink, List<String> themeHandles) {
         Set<String> queue = new LinkedHashSet<>();
         queue.add(AssetCollector.AUTO_SIZES_HANDLE);
         for (String handle : rendered) {
@@ -83,7 +116,7 @@ public class PageStyleQueue {
             }
         }
         queue.add(BLOCK_LIBRARY);
-        if (!page.theme().themeJsonLists().present()) {
+        if (!themeJson) {
             queue.add(HoistedStyles.CLASSIC_THEME_STYLES);
         }
         queue.add(GlobalStylesSource.GLOBAL_STYLES);
@@ -91,7 +124,7 @@ public class PageStyleQueue {
         if (skipLink) {
             queue.add(SKIP_LINK);
         }
-        queue.addAll(themeStyles.handles());
+        queue.addAll(themeHandles);
         return List.copyOf(queue);
     }
 
