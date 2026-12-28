@@ -727,10 +727,14 @@ unregistered one does) and whose `style.css` is text that is not blank and holds
 inline CSS of the enqueued handle `wp-block-custom-css`, once per request for each distinct text. The class filters
 (`ElementsClassFilter`, `VariationClassFilter`, `CustomCssClassFilter`) copy a hand-written `wp-elements-…`,
 `is-style-…--N` or `wp-custom-css-…` class as well, as WordPress does. WordPress declares both inline handles with
-the dependencies `wp-block-library` and `global-styles` (a classic theme registers no `global-styles`, and WordPress
-reports it); the handles print in the order they were queued, before the stored block-supports CSS, and their
-dependencies are neither printed nor checked (D6). Custom CSS is stripped from the content an
-author without `edit_css` saves by the posts module (`SaveFilters.stripCustomCss`, `wp_strip_custom_css_from_blocks`).
+the dependencies `wp-block-library` and `global-styles`, and the theme module registers them so: on every kind of page
+they print after `wp-block-library` and the `global-styles` element (on a classic theme's page too, where the
+`global-styles` element takes the place of WordPress's global styles placeholder), and nothing when the page's global
+styles have no item, as WordPress prints nothing for a handle whose dependency is not registered (the theme module's
+README, "Where styles print"). Without the theme module the handles print in the order they were queued, before the
+stored block-supports CSS, and their dependencies are neither printed nor checked (D6). Custom CSS is stripped from
+the content an author without `edit_css` saves by the posts module (`SaveFilters.stripCustomCss`,
+`wp_strip_custom_css_from_blocks`).
 
 ### Block supports: duotone
 
@@ -747,7 +751,11 @@ other text gives `wp-duotone-` plus the request's next `RenderScope.uniqueId` of
 (`wp-duotone-unset-1`) with the text as the filter; an array of colours gives the same of the colours joined by dashes
 (their values as PHP writes them) with `filter:url(#<id>)` and an SVG filter; a number or a boolean adds the empty class
 (a trailing space after the existing classes) and records nothing. The class goes on the first tag; the rule is recorded
-even when there is no tag. `DuotoneState` (one per scope, so the ids and collections of a second post of the request
+even when there is no tag. Only a preset reference marks a preset used (its custom property and SVG filter printed): a
+text that names no preset (`unset`) reads as the slug `""`, so when the presets hold one with an empty slug it gives
+`wp-duotone-` and marks that preset, whose custom property is `--wp--preset--duotone--`; a list of colours marks no
+preset, even then; a block whose type has no duotone support marks nothing. The presets are marked in first-use order.
+`DuotoneState` (one per scope, so the ids and collections of a second post of the request
 continue the first one's) holds the rules, the used presets and the SVG filters in first-use order; `DuotoneSvg` writes
 WordPress's filter markup (minified unless `quarkword.blocks-render.script-debug`) with the tables of `DuotoneColors`
 (hex, `rgb()` and `hsl()` as WordPress parses them; anything else is left out of the tables and logged at debug).
@@ -763,8 +771,11 @@ style `core-block-supports-duotone` with the used presets' `:root` custom proper
 per request after every post. WordPress's classic page renders its content after `wp_head`, so its store never gets the
 rules: only a block theme's page stores them, and a classic page prints `core-block-supports-duotone`, which
 WordPress's template buffer moves into the head right after `core-block-supports`, while the SVG filters stay at the end
-of the body. The `:root` block a block theme appends to the `global-styles` inline style (`presetsCss()`) waits for the
-theme.json stylesheet (M3h).
+of the body. With the theme module, a page places the used presets' custom properties (`presetsCss()`,
+`:root{--wp--preset--duotone--<slug>:url(#wp-duotone-<slug>);}`) as WordPress does: a block theme's canvas appends them
+to its `global-styles` inline style (with or without a `theme.json`) and prints no `core-block-supports-duotone`, while
+every classic theme's page, with or without a `theme.json`, prints them in `core-block-supports-duotone` and never in
+`global-styles` (the theme module's README, "Where styles print").
 
 ### Block supports: block-level presets and visibility
 
