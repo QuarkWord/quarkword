@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 class PageNormalizerTest {
@@ -138,18 +139,18 @@ class PageNormalizerTest {
                 + SPECULATION + "\n</body>\n</html>\n";
         assertThat(PageNormalizer.withoutOpenGaps(none)).isSameAs(none);
 
-        // the list: the elements of the two slices, in their order
+        // the list: the elements of the two slices, in their order, each with its identifying attributes
         assertThat(PageNormalizer.GAPS)
-                .extracting(PageNormalizer.Gap::tag, PageNormalizer.Gap::slice)
+                .extracting(PageNormalizer.Gap::tag, PageNormalizer.Gap::identifying, PageNormalizer.Gap::slice)
                 .containsExactly(
-                        tuple("style", "M3h"),
-                        tuple("style", "M3h"),
-                        tuple("script", "M3j"),
-                        tuple("link", "M3j"),
-                        tuple("script", "M3j"),
-                        tuple("script", "M3j"),
-                        tuple("script", "M3j"),
-                        tuple("script", "M3j"));
+                        tuple("style", Map.of("id", "block-style-variation-styles-inline-css"), "M3h"),
+                        tuple("style", Map.of("class", "wp-fonts-local"), "M3h"),
+                        tuple("script", Map.of("id", "wp-importmap", "type", "importmap"), "M3j"),
+                        tuple("link", Map.of("rel", "modulepreload"), "M3j"),
+                        tuple("script", Map.of("type", "module", "id", "*-js-module"), "M3j"),
+                        tuple("script", Map.of("id", "wp-script-module-data-*"), "M3j"),
+                        tuple("script", Map.of("id", "*-js", "src", "*"), "M3j"),
+                        tuple("script", Map.of("id", "*-js-before|*-js-after|*-js-extra"), "M3j"));
 
         // ten thousand elements in a 4 MiB page, within the bound
         StringBuilder big = new StringBuilder();
