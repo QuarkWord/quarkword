@@ -591,6 +591,68 @@ class HostileInputTest {
                         tags.length(),
                         () -> GlobalStylesheet.inlineItem(tags, new java.util.ArrayList<>())))
                 .hasSize(tags.length() - "<style></style>".length());
+
+        // block style variation instances: a megabyte of custom CSS with style tags, 3,000 inner blocks with
+        // variations, a 100,000-part selector, a long instance name
+        ThemeJsonEnvironment instances = VariationInstanceCssTest.ENVIRONMENT;
+        String css = "</style><script>x</script>&{a:b}".repeat(30_000);
+        ObjectNode variation = NODES.objectNode().put("css", css);
+        variation.putObject("color").put("text", "red;}body{color:blue");
+        String sheet = boundedByOutput(
+                "a megabyte of instance CSS",
+                css.length(),
+                () -> VariationInstanceCss.css(
+                                instances,
+                                "core/group",
+                                "qw-bad--1",
+                                variation,
+                                NODES.objectNode(),
+                                NODES.objectNode(),
+                                NODES.nullNode(),
+                                NODES.objectNode())
+                        .css());
+        assertThat(sheet)
+                .startsWith(":root :where(.wp-block-group.is-style-qw-bad--1){")
+                .contains("<script>x</script>");
+        ObjectNode inner = NODES.objectNode();
+        for (int i = 0; i < 3_000; i++) {
+            inner.putObject("qw/b-" + i)
+                    .put("css", "a:b")
+                    .putObject("variations")
+                    .putObject("qw-v");
+        }
+        inner.putObject("core/paragraph").putObject("color").put("text", "red");
+        String name = "qw-" + "x".repeat(100_000) + "--1";
+        String innerSheet = boundedByOutput(
+                "3,000 inner blocks on a long instance name",
+                inner.toString().length() + name.length(),
+                () -> VariationInstanceCss.css(
+                                instances,
+                                "core/group",
+                                name,
+                                NODES.objectNode(),
+                                NODES.objectNode(),
+                                inner,
+                                NODES.nullNode(),
+                                NODES.objectNode())
+                        .css());
+        assertThat(innerSheet)
+                .contains(".is-style-" + name + " p){color: red;}")
+                .doesNotContain("qw-v");
+        String instanceItems = boundedByOutput(
+                "a 100,000-part selector in an instance",
+                selector.length(),
+                () -> VariationInstanceCss.css(
+                                wide,
+                                "qwtj/x",
+                                "qw-wide--1",
+                                SanitizerTest.json("{\"color\":{\"text\":\"red\"},\"spacing\":{\"blockGap\":\"1px\"}}"),
+                                SanitizerTest.json("{\"link\":{\"color\":{\"text\":\"blue\"}}}"),
+                                NODES.objectNode(),
+                                NODES.nullNode(),
+                                NODES.objectNode())
+                        .css());
+        assertThat(instanceItems).contains(".is-style-qw-wide--1").contains("{color: red;}");
     }
 
     // user data safety: the content filter, remove_insecure_properties, the user-origin guard and the caps

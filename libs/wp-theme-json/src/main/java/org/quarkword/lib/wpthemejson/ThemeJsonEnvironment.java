@@ -56,6 +56,33 @@ public final class ThemeJsonEnvironment {
     }
 
     /**
+     * A copy of {@code base} whose registry has {@code styleName} appended to {@code blockName}'s names: the block type
+     * maps and every other block's metadata are shared with {@code base}, that block's metadata is derived again, and
+     * the schema cache is the copy's own.
+     */
+    private ThemeJsonEnvironment(ThemeJsonEnvironment base, String blockName, String styleName) {
+        this.blocks = base.blocks;
+        this.sanitizeTitle = base.sanitizeTitle;
+        this.limits = base.limits;
+        this.blockTypes = base.blockTypes;
+        this.blockTypesByName = base.blockTypesByName;
+        Map<String, List<String>> styles = new LinkedHashMap<>(base.registeredStyles);
+        List<String> names = new ArrayList<>(styles.getOrDefault(blockName, List.of()));
+        if (!names.contains(styleName)) {
+            names.add(styleName);
+        }
+        styles.put(blockName, List.copyOf(names));
+        this.registeredStyles = Collections.unmodifiableMap(styles);
+        Map<String, BlockMetadata> computed = new LinkedHashMap<>(base.metadata);
+        BlockTypeData type = base.blockTypesByName.get(blockName);
+        if (type != null) {
+            computed.put(blockName, BlockMetadata.of(type, this.registeredStyles.get(blockName)));
+        }
+        this.metadata = Collections.unmodifiableMap(computed);
+        this.metadataList = List.copyOf(computed.values());
+    }
+
+    /**
      * An environment of the given block types, in registration order, and WordPress's {@code sanitize_title} (the
      * posts module's, for example), with the default {@link UserDataLimits}. A name given twice keeps its first
      * position and its last data.
@@ -76,6 +103,16 @@ public final class ThemeJsonEnvironment {
         Map<String, List<String>> copy = new LinkedHashMap<>();
         stylesByBlock.forEach((block, names) -> copy.put(Objects.requireNonNull(block, "block"), List.copyOf(names)));
         return new ThemeJsonEnvironment(blocks, sanitizeTitle, Collections.unmodifiableMap(copy), limits);
+    }
+
+    /**
+     * This environment with {@code styleName} registered for {@code blockName} as well, as WordPress registers a block
+     * style variation instance for the call that writes its stylesheet. Only that block's metadata is derived again.
+     */
+    ThemeJsonEnvironment withStyleAdded(String blockName, String styleName) {
+        Objects.requireNonNull(blockName, "blockName");
+        Objects.requireNonNull(styleName, "styleName");
+        return new ThemeJsonEnvironment(this, blockName, styleName);
     }
 
     /** The same environment with other caps ({@link UserDataLimits#none()} reads every document as WordPress does). */
