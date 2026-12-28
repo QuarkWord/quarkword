@@ -20,6 +20,7 @@ import org.quarkword.globalstyles.runtime.ResolvedGlobalStylesData;
 import org.quarkword.globalstyles.runtime.ResolvedPageGlobalStyles;
 import org.quarkword.globalstyles.runtime.SeededPostReplacement;
 import org.quarkword.globalstyles.runtime.StylesCacheObserver;
+import org.quarkword.globalstyles.runtime.ThemeJsonVariationCss;
 import org.quarkword.globalstyles.runtime.UserPostSeed;
 import org.quarkword.globalstyles.runtime.UserStylesPosts;
 
@@ -37,7 +38,10 @@ class GlobalStylesProcessor {
         return QuarkWordConfigKeysBuildItem.of("global-styles", "quarkword.global-styles", GlobalStylesConfig.class);
     }
 
-    /** The beans the resolver looks up, whether or not an application injects them. */
+    /**
+     * The beans the resolver looks up, whether or not an application injects them, and the block style variation
+     * stylesheets the block supports look up.
+     */
     @BuildStep
     UnremovableBeanBuildItem unremovable() {
         return UnremovableBeanBuildItem.beanTypes(
@@ -54,7 +58,8 @@ class GlobalStylesProcessor {
                 PageGlobalStyles.class,
                 ResolvedPageGlobalStyles.class,
                 StylesCacheObserver.class,
-                GlobalStylesPostFilter.class);
+                GlobalStylesPostFilter.class,
+                ThemeJsonVariationCss.class);
     }
 
     /** The core theme.json, read at run time: a native image holds it when the core data is on the class path. */

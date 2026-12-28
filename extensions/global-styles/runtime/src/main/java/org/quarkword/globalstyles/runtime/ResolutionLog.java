@@ -14,8 +14,10 @@ import org.quarkword.core.SiteId;
 /**
  * Logs what building a theme's data, resolving a site and building front styles raised, at WARN: a theme's warnings
  * once per theme, a site's once per (site, theme, user post, post version), leaving out those its theme already
- * logged, and the notices of front styles once per front styles built (per site, theme, version of the site's styles
- * and page address; for a theme's own styles without a site, per theme and page address). At most
+ * logged, the notices of front styles once per front styles built (per site, theme, version of the site's styles
+ * and page address; for a theme's own styles without a site, per theme and page address), and the notices of writing
+ * a block style variation instance's stylesheet once per site, theme, version of the site's styles, block type and
+ * variation (for a theme's own styles, per theme, block type and variation). At most
  * {@value #WARNED_LIMIT} keys are remembered; past that nothing more is logged. Never logs a post's content.
  */
 public final class ResolutionLog {
@@ -104,6 +106,48 @@ public final class ResolutionLog {
         }
         for (String warning : warnings) {
             sink.accept("Theme " + stylesheet + ", pages of " + siteUrl + ": " + warning);
+        }
+    }
+
+    /**
+     * Logs the notices raised while writing the stylesheet of an instance of the block style variation
+     * {@code variation} of {@code blockName}, the first time for this site, theme, version of the site's styles, block
+     * type and variation.
+     */
+    public void variation(
+            SiteId site, String stylesheet, long version, String blockName, String variation, List<String> warnings) {
+        Objects.requireNonNull(site, "site");
+        Objects.requireNonNull(stylesheet, "stylesheet");
+        Objects.requireNonNull(blockName, "blockName");
+        Objects.requireNonNull(variation, "variation");
+        Objects.requireNonNull(warnings, "warnings");
+        if (warnings.isEmpty()
+                || !first("variation|" + site.value() + "|" + stylesheet + "|" + version + "|" + blockName + "|"
+                        + variation)) {
+            return;
+        }
+        for (String warning : warnings) {
+            sink.accept("Site " + site.value() + ", theme " + stylesheet + ", block style variation " + variation
+                    + " of " + blockName + ": " + warning);
+        }
+    }
+
+    /**
+     * Logs the notices raised while writing the stylesheet of an instance of the block style variation
+     * {@code variation} of {@code blockName} from a theme's own styles, without user data, the first time for this
+     * theme, block type and variation.
+     */
+    public void themeVariation(String stylesheet, String blockName, String variation, List<String> warnings) {
+        Objects.requireNonNull(stylesheet, "stylesheet");
+        Objects.requireNonNull(blockName, "blockName");
+        Objects.requireNonNull(variation, "variation");
+        Objects.requireNonNull(warnings, "warnings");
+        if (warnings.isEmpty() || !first("theme-variation|" + stylesheet + "|" + blockName + "|" + variation)) {
+            return;
+        }
+        for (String warning : warnings) {
+            sink.accept("Theme " + stylesheet + ", block style variation " + variation + " of " + blockName + ": "
+                    + warning);
         }
     }
 

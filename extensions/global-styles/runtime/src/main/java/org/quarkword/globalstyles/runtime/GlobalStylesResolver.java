@@ -58,8 +58,11 @@ public class GlobalStylesResolver implements GlobalStyles {
             Optional<String> compatibleWith,
             SiteStyles withoutUser) {}
 
-    /** A site's resolution and the styles the API hands out for it. */
-    record SiteStyles(SiteResolution resolution, ResolvedStyles styles) {}
+    /**
+     * A site's resolution and the styles the API hands out for it, with the number the resolver gave them (0 for a
+     * theme's own styles without user data).
+     */
+    record SiteStyles(SiteResolution resolution, ResolvedStyles styles, long version) {}
 
     /**
      * A cache entry: empty until its first reader resolves the site; one reader resolves at a time. Its weight is the
@@ -314,7 +317,8 @@ public class GlobalStylesResolver implements GlobalStyles {
                             (siteUrl, front, kept) -> {
                                 reweigh(key, slot, weight(resolution, bare, kept, leastWeight));
                                 frontBuilt(key, version, siteUrl, front);
-                            }));
+                            }),
+                    version);
             slot.weight = weight(resolution, bare, 0, leastWeight);
             slot.value = styles;
             // weighed again now that it holds its styles; a slot the cache dropped meanwhile stays out of it
@@ -345,6 +349,33 @@ public class GlobalStylesResolver implements GlobalStyles {
     /** The front styles of a theme's own styles without user data were built: their notices are logged once. */
     void themeFrontBuilt(String stylesheet, String siteUrl, FrontStyles front) {
         log.themeFront(stylesheet, siteUrl, front.warnings());
+    }
+
+    /**
+     * Logs the notices raised while writing the stylesheet of an instance of the block style variation
+     * {@code variation} of {@code blockName} from {@code styles}: once per version of the current site's styles, block
+     * type and variation, within the budget the notices of front styles share; styles the cache does not hold for the
+     * current site (a theme's own styles without user data) log once per theme, block type and variation.
+     */
+    public void variationNotices(ResolvedStyles styles, String blockName, String variation, List<String> notices) {
+        Objects.requireNonNull(styles, "styles");
+        Objects.requireNonNull(blockName, "blockName");
+        Objects.requireNonNull(variation, "variation");
+        Objects.requireNonNull(notices, "notices");
+        if (notices.isEmpty()) {
+            return;
+        }
+        String stylesheet = styles.stylesheet();
+        Optional<SiteId> id = siteId();
+        if (id.isPresent()) {
+            Slot slot = cache.getIfPresent(new Key(id.get(), stylesheet));
+            SiteStyles held = slot == null ? null : slot.value;
+            if (held != null && held.styles() == styles) {
+                log.variation(id.get(), stylesheet, held.version(), blockName, variation, notices);
+                return;
+            }
+        }
+        log.themeVariation(stylesheet, blockName, variation, notices);
     }
 
     private Optional<SiteResolution> resolve(SiteId id, Installed installed) {
@@ -433,7 +464,8 @@ public class GlobalStylesResolver implements GlobalStyles {
                                 set.blockTheme(),
                                 disableLayoutStyles,
                                 sources,
-                                (siteUrl, front, kept) -> themeFrontBuilt(stylesheet, siteUrl, front))));
+                                (siteUrl, front, kept) -> themeFrontBuilt(stylesheet, siteUrl, front)),
+                        0));
     }
 
     /** The default theme: the one the sources name without a site, else the first installed theme. */
