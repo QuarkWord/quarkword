@@ -45,6 +45,7 @@ import org.quarkword.theme.runtime.qute.PageTokens;
 import org.quarkword.theme.runtime.qute.PostApis;
 import org.quarkword.theme.runtime.qute.QutePage;
 import org.quarkword.theme.runtime.qute.QutePage.Kind;
+import org.quarkword.theme.runtime.styles.BlockCanvasStyles;
 import org.quarkword.theme.runtime.styles.PrintedStyles;
 
 /**
@@ -69,7 +70,10 @@ import org.quarkword.theme.runtime.styles.PrintedStyles;
  *       main loop get WordPress's loading attributes; the template renders where the shell first prints {@code body}
  *       (a repeated {@code body} prints the same text), and the page's footer is marked started (WordPress's
  *       {@code get_footer}) when it is done, or when the pass ends if the shell never prints {@code body}. For
- *       {@code head} and {@code footer} the shell prints the page's stand-ins ({@link PageTokens}).
+ *       {@code head} and {@code footer} the shell prints the page's stand-ins ({@link PageTokens}); on a block theme's
+ *       Qute page the head's styles are taken when the shell first prints {@code head}
+ *       ({@link BlockCanvasStyles#headReached}), so the blocks it rendered above the head count as WordPress's blocks
+ *       rendered before its head.
  *   <li>Then the head ({@code HeadContributor} beans) and the footer ({@code FooterContributor} beans), so what the
  *       page queued and counted is there when they print; they take the place of their stand-ins. On a classic theme
  *       the footer is assembled first, so the head holds the styles the footer queued, where WordPress's hoist moves
@@ -138,6 +142,9 @@ public class ThemePageRenderer implements FrontRenderer {
     @Inject
     PostApis postApis;
 
+    @Inject
+    BlockCanvasStyles canvasStyles;
+
     /** The source of each page's stand-ins for its head and footer. */
     private final SecureRandom random = new SecureRandom();
 
@@ -190,6 +197,13 @@ public class ThemePageRenderer implements FrontRenderer {
             case ResolvedTemplate.None none -> "";
         };
         PageTokens tokens = PageTokens.create(random);
+        PageContext context = new PageContext(
+                request,
+                shown,
+                password == null ? PasswordState.NOT_REQUIRED : password,
+                template,
+                theme,
+                links.siteUrl());
         // the main query's posts, shared by the roots posts and post
         PostApis.PagePosts[] posts = new PostApis.PagePosts[1];
         Supplier<PostApis.PagePosts> pagePosts = () -> {
@@ -203,7 +217,12 @@ public class ThemePageRenderer implements FrontRenderer {
         page[0] = QutePage.builder()
                 .root("lang", () -> new RawString(languageAttributes()))
                 .root("charset", () -> new RawString(Kses.escAttr(api.charset())))
-                .root("head", tokens::head)
+                .root("head", () -> {
+                    // a block theme's Qute page takes its head's styles when the shell first prints the head (a root
+                    // is computed once), as WordPress's head prints before a PHP template's content
+                    canvasStyles.headReached(context);
+                    return tokens.head();
+                })
                 .root(
                         "bodyClass",
                         () -> new RawString(String.join(" ", bodyClasses.classes(request, shown, List.of()))))
@@ -233,24 +252,17 @@ public class ThemePageRenderer implements FrontRenderer {
             scope.ifPresent(RenderScope::startFooter);
         }
         scope.ifPresent(s -> PrintedStyles.of(s).bodyRendered(s.assets().styles()));
-        PageContext context = new PageContext(
-                request,
-                shown,
-                password == null ? PasswordState.NOT_REQUIRED : password,
-                template,
-                theme,
-                links.siteUrl());
-        String head;
+        String headMarkup;
         String footer;
         if (theme.active().blockTheme()) {
-            head = assembler.head(context);
+            headMarkup = assembler.head(context);
             footer = assembler.footer(context);
         } else {
             // a classic theme's head holds what the footer queued too, as WordPress's hoist moves it there
             footer = assembler.footer(context);
-            head = assembler.head(context);
+            headMarkup = assembler.head(context);
         }
-        String filled = tokens.fill(html.get(), head, footer);
+        String filled = tokens.fill(html.get(), headMarkup, footer);
         return new FrontAnswer(request.status(), Map.of(), filled.getBytes(StandardCharsets.UTF_8));
     }
 

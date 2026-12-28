@@ -22,9 +22,9 @@ import org.quarkword.security.SystemIdentity;
  *
  * <ul>
  *   <li>a block theme whose page a Qute template prints: the head holds only what WordPress's head queues before the
- *       content renders (the classic theme styles after the block library when the theme has no {@code theme.json});
- *       the block styles the content queued print as late styles in the footer, and the block-support styles it
- *       stored are not printed at all;
+ *       content renders (the classic theme styles after the block library when the theme has no {@code theme.json},
+ *       then the global styles); the block styles the content queued print as late styles in the footer, and the
+ *       block-support styles it stored are not printed at all;
  *   <li>a classic theme with a {@code theme.json} whose page is a block template of the database: the blocks' styles
  *       in the head in the order they rendered, the blank lines of the hoist after the block library, and the stored
  *       block-support styles and the duotone styles just before {@code </head>};
@@ -33,12 +33,12 @@ import org.quarkword.security.SystemIdentity;
  * </ul>
  *
  * <p>Each expected value is the one WordPress printed for the same theme files, rows and request with every stylesheet
- * linked (an inline budget of 0, as the application is configured here) and no site icon. On a block canvas the
- * {@code global-styles} element is written as its digest line, in WordPress's head and in the head printed here
- * alike. On the other page kinds the global styles are not printed yet, so their expected heads are WordPress's
- * without its {@code global-styles} element: exactly the bytes from {@code <style id="global-styles-inline-css">}
- * through its {@code </style>} and the one line feed after it are removed; every other byte stays. The host and the
- * post's id are this test's own.
+ * linked (an inline budget of 0, as the application is configured here) and no site icon. On a block theme's page
+ * (its block canvas or a Qute template) the {@code global-styles} element is written as its digest line, in
+ * WordPress's head and in the head printed here alike. On a classic theme's page the global styles are not printed
+ * yet, so its expected head is WordPress's without its {@code global-styles} element: exactly the bytes from
+ * {@code <style id="global-styles-inline-css">} through its {@code </style>} and the one line feed after it are
+ * removed; every other byte stays. The host and the post's id are this test's own.
  */
 class MixedLayoutsDbTest {
 
@@ -103,8 +103,12 @@ class MixedLayoutsDbTest {
         String h = site.home;
         site.content(site.first, String.format(MIXED_POST, site.image, site.large));
         RawHttp.Answer page = site.get(SINGLE, "");
-        assertThat(PageSites.head(page, "<head>\n\t<meta charset=\"UTF-8\" />\n\t"))
-                .isEqualTo(HeadLines.ROBOTS + HeadLines.AUTO + HeadLines.library(h) + links(site));
+        assertThat(GlobalStylesDigests.digested(PageSites.head(page, "<head>\n\t<meta charset=\"UTF-8\" />\n\t")))
+                .isEqualTo(HeadLines.ROBOTS
+                        + HeadLines.AUTO
+                        + HeadLines.library(h)
+                        + GlobalStylesDigests.CORE
+                        + links(site));
         // the content's block styles are late styles at the end of the footer; its support styles are lost
         String text = page.text();
         String footer = text.substring(text.indexOf("</figure>"), text.indexOf("</body>"));
@@ -118,11 +122,12 @@ class MixedLayoutsDbTest {
         PageSites.Site site = sites().site("qwpatterns");
         String h = site.home;
         RawHttp.Answer page = site.get(SINGLE, "");
-        assertThat(PageSites.head(page, "<head>\n\t<meta charset=\"UTF-8\" />\n\t"))
+        assertThat(GlobalStylesDigests.digested(PageSites.head(page, "<head>\n\t<meta charset=\"UTF-8\" />\n\t")))
                 .isEqualTo(HeadLines.ROBOTS
                         + HeadLines.AUTO
                         + HeadLines.library(h)
                         + HeadLines.classicThemeStyles(h)
+                        + GlobalStylesDigests.CORE
                         + links(site));
     }
 

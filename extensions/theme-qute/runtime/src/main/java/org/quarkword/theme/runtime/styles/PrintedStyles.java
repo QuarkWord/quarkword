@@ -10,8 +10,9 @@ import org.quarkword.blocksrender.RenderScope;
 /**
  * What one request's page has printed of its styles: the handles printed (WordPress's {@code wp_styles()->done}), so
  * a later print skips them, the ones it printed inline, whether the block rules of the duotone support were stored, the
- * handles the page's body had queued when it finished rendering, and the styles a classic theme's page prints just
- * before {@code </head>}. It lives in the request's render scope and ends with it.
+ * handles the page's body had queued when it finished rendering, the styles a classic theme's page prints just before
+ * {@code </head>}, and the head styles of a block theme's Qute page, taken when its shell printed the head. It lives in
+ * the request's render scope and ends with it.
  */
 public final class PrintedStyles {
 
@@ -20,6 +21,7 @@ public final class PrintedStyles {
     private boolean blockRulesStored;
     private List<String> bodyQueue;
     private String beforeHeadEnd = "";
+    private String slotHead;
 
     private PrintedStyles() {}
 
@@ -63,6 +65,18 @@ public final class PrintedStyles {
 
     void beforeHeadEnd(String markup) {
         beforeHeadEnd = markup == null ? "" : markup;
+    }
+
+    /**
+     * The styles of a block theme's Qute page printed when its shell printed the head; empty when the shell has not
+     * printed it.
+     */
+    Optional<String> slotHead() {
+        return Optional.ofNullable(slotHead);
+    }
+
+    void slotHead(String markup) {
+        slotHead = markup == null ? "" : markup;
     }
 
     /** Marks the duotone block rules stored; whether they were not stored before. */

@@ -30,9 +30,9 @@ import org.quarkword.security.SystemIdentity;
  * registered here with small stylesheets of the test's own (WordPress's are not shipped yet), as the expected bytes
  * were recorded with the same files registered in their place. The Qute page's head is compared whole; on the canvas,
  * whose core block and skip link stylesheets WordPress inlines and QuarkWord links, only the head's start and the two
- * elements. Each expected head is WordPress's without its {@code global-styles} element (exactly the bytes from
- * {@code <style id="global-styles-inline-css">} through its {@code </style>} and the one line feed after it), which is
- * not printed yet. The host and the post's id are this test's own.
+ * elements. On the Qute page WordPress's {@code global-styles} element, which follows the two, is written as its
+ * digest line, in WordPress's head and in the head printed here alike. The host and the post's id are this test's
+ * own.
  */
 class ClassicThemeStylesInlinedDbTest {
 
@@ -45,6 +45,7 @@ class ClassicThemeStylesInlinedDbTest {
                     jar -> PageSites.theme(
                             jar, "qwpatterns", Map.of("qute/single.html", "{#loop}{post.content}{/loop}\n")),
                     ClassicThemeStylesInlinedDbTest.class,
+                    GlobalStylesDigests.class,
                     HeadLines.class,
                     PageSites.class,
                     Jdbc.class,
@@ -69,8 +70,12 @@ class ClassicThemeStylesInlinedDbTest {
         String h = site.home;
         RawHttp.Answer page = site.get(SINGLE, "");
         assertThat(page.status()).isEqualTo(200);
-        assertThat(PageSites.head(page, "<head>\n\t<meta charset=\"UTF-8\" />\n\t"))
-                .isEqualTo(HeadLines.ROBOTS + HeadLines.AUTO + libraryAndClassic(h) + HeadLines.singleLinks(site));
+        assertThat(GlobalStylesDigests.digested(PageSites.head(page, "<head>\n\t<meta charset=\"UTF-8\" />\n\t")))
+                .isEqualTo(HeadLines.ROBOTS
+                        + HeadLines.AUTO
+                        + libraryAndClassic(h)
+                        + GlobalStylesDigests.CORE
+                        + HeadLines.singleLinks(site));
     }
 
     @Test

@@ -27,6 +27,9 @@ import org.quarkword.theme.ResolvedTemplate;
  * </ol>
  * A handle already queued keeps its first place. The two handles of priority 1 depend on {@code wp-block-library} and
  * {@code global-styles} ({@link GlobalStylesSource}), so those two print just before the first of them.
+ *
+ * <p>The head of a block theme's page printed by a Qute template has the same order, without the skip link, with what
+ * the blocks rendered before the shell printed its head, as WordPress's head prints before a PHP template's content.
  */
 @ApplicationScoped
 public class PageStyleQueue {
@@ -49,9 +52,25 @@ public class PageStyleQueue {
      * {@code assets}.
      */
     public List<String> canvasQueue(PageContext page, AssetCollector assets) {
+        return queue(page, assets.styles(), assets.storedStyleCss().keySet(), templateHasContent(page));
+    }
+
+    /**
+     * The style queue at {@code wp_head} 8 of the block theme's page {@code page} printed by a Qute template, as the
+     * shell prints its head: WordPress prints that head before the content renders, so what is queued is what the
+     * blocks rendered so far queued ({@code assets}: the blocks the shell renders above its head), in the canvas's
+     * order, then what the head's hooks queue: {@code wp-block-library}, {@code classic-theme-styles} when neither the
+     * theme nor its parent has a {@code theme.json}, {@code global-styles}, the stored styles with CSS and the active
+     * theme's declared styles (no skip link: there is no block template). The handles the content queues later print
+     * as late styles in the footer; the block-support styles it stores later are not printed.
+     */
+    public List<String> slotQueue(PageContext page, AssetCollector assets) {
+        return queue(page, assets.styles(), assets.storedStyleCss().keySet(), false);
+    }
+
+    private List<String> queue(PageContext page, List<String> rendered, Set<String> stored, boolean skipLink) {
         Set<String> queue = new LinkedHashSet<>();
         queue.add(AssetCollector.AUTO_SIZES_HANDLE);
-        List<String> rendered = assets.styles();
         for (String handle : rendered) {
             if (!PRIORITY_ONE.contains(handle)) {
                 queue.add(handle);
@@ -68,27 +87,9 @@ public class PageStyleQueue {
             queue.add(HoistedStyles.CLASSIC_THEME_STYLES);
         }
         queue.add(GlobalStylesSource.GLOBAL_STYLES);
-        queue.addAll(assets.storedStyleCss().keySet());
-        if (templateHasContent(page)) {
+        queue.addAll(stored);
+        if (skipLink) {
             queue.add(SKIP_LINK);
-        }
-        queue.addAll(themeStyles.handles());
-        return List.copyOf(queue);
-    }
-
-    /**
-     * The style queue at {@code wp_head} 8 of the block theme's page {@code page} printed by a Qute template: WordPress
-     * prints that head before the content renders, so only what its hooks queue is there:
-     * {@code wp-img-auto-sizes-contain}, {@code wp-block-library}, {@code classic-theme-styles} when neither the theme
-     * nor its parent has a {@code theme.json}, and the active theme's declared styles. The handles the content queues
-     * print as late styles in the footer; the block-support styles it stores are not printed.
-     */
-    public List<String> slotQueue(PageContext page) {
-        Set<String> queue = new LinkedHashSet<>();
-        queue.add(AssetCollector.AUTO_SIZES_HANDLE);
-        queue.add(BLOCK_LIBRARY);
-        if (!page.theme().themeJsonLists().present()) {
-            queue.add(HoistedStyles.CLASSIC_THEME_STYLES);
         }
         queue.addAll(themeStyles.handles());
         return List.copyOf(queue);

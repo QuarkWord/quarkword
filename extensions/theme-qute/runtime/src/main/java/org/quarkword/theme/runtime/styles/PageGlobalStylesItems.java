@@ -36,17 +36,33 @@ public class PageGlobalStylesItems {
     private final Failures failures = new Failures();
 
     /**
-     * The items on a block theme's canvas page whose style queue at {@code wp_enqueue_scripts} is {@code queue} and
-     * whose rendering used {@code scope}: the stylesheet item, the block items of the non-core blocks and of the core
-     * blocks whose style is queued, then, when there are items, the custom properties of the duotone presets the
+     * The items on a block theme's page whose head prints after blocks rendered (its canvas, or a Qute template's page
+     * whose shell rendered blocks above its head), whose style queue at {@code wp_enqueue_scripts} is {@code queue} and
+     * whose rendering so far used {@code scope}: the stylesheet item, the block items of the non-core blocks and of the
+     * core blocks whose style is queued, then, when there are items, the custom properties of the duotone presets the
      * blocks used ({@code WP_Duotone::output_global_styles}) as one more item, stored as {@code wp_add_inline_style}
      * stores it. Empty when the site's global styles cannot be written.
      */
     public List<String> canvas(PageContext page, List<String> queue, RenderScope scope) {
-        List<String> items;
+        List<String> items = items(page, queue);
+        if (items.isEmpty()) {
+            return List.of();
+        }
+        String duotone = inlineItem(DuotoneState.of(scope).presetsCss());
+        if (duotone.isEmpty() || duotone.equals("0")) {
+            return items;
+        }
+        List<String> all = new ArrayList<>(items.size() + 1);
+        all.addAll(items);
+        all.add(duotone);
+        return List.copyOf(all);
+    }
+
+    /** The items for the style queue {@code queue}; empty when the site's global styles cannot be written. */
+    private List<String> items(PageContext page, List<String> queue) {
         try {
             Set<String> queued = new HashSet<>(queue);
-            items = pageGlobalStyles.front(page.siteUrl()).items(queued::contains);
+            return pageGlobalStyles.front(page.siteUrl()).items(queued::contains);
         } catch (RuntimeException e) {
             // a page is served without global styles rather than failing; the first failure of its kind is a warning
             if (failures.first(page.siteUrl(), e.getClass().getName())) {
@@ -59,17 +75,6 @@ public class PageGlobalStylesItems {
             }
             return List.of();
         }
-        if (items.isEmpty()) {
-            return List.of();
-        }
-        String duotone = inlineItem(DuotoneState.of(scope).presetsCss());
-        if (duotone.isEmpty() || duotone.equals("0")) {
-            return items;
-        }
-        List<String> all = new ArrayList<>(items.size() + 1);
-        all.addAll(items);
-        all.add(duotone);
-        return List.copyOf(all);
     }
 
     /**

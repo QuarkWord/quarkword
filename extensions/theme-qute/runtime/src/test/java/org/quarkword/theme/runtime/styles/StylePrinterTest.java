@@ -491,6 +491,34 @@ class StylePrinterTest {
     }
 
     @Test
+    void aLateHandleWithAnUnknownDependencyDropsOnlyItself() {
+        // the custom CSS of the blocks depends on the block library, printed already, and on the global styles, not
+        // registered: it prints nothing, and the block styles queued after it still print
+        Map<String, RegisteredStyle> styles = new LinkedHashMap<>();
+        styles.put("wp-block-library", core("wp-block-library", SITE + "/lib.css"));
+        styles.put(
+                "wp-block-custom-css",
+                new RegisteredStyle(
+                        "wp-block-custom-css",
+                        Optional.empty(),
+                        List.of("wp-block-library", "global-styles"),
+                        Optional.empty(),
+                        "all",
+                        Optional.empty()));
+        styles.put("wp-block-paragraph", core("wp-block-paragraph", SITE + "/p.css"));
+        styles.put("wp-block-group", core("wp-block-group", SITE + "/g.css"));
+        StylePrinter printer = printer(styles, Map.of("wp-block-custom-css", List.of(".c{}")), 0);
+        Set<String> printed = new HashSet<>(Set.of("wp-block-library"));
+        assertThat(printer.print(
+                        List.of("wp-block-custom-css", "wp-block-paragraph", "wp-block-group"),
+                        SITE,
+                        Map.of(),
+                        printed))
+                .isEqualTo(link("wp-block-paragraph", SITE + "/p.css?ver=7.1.3")
+                        + link("wp-block-group", SITE + "/g.css?ver=7.1.3"));
+    }
+
+    @Test
     void cyclesUnknownDepsAndMissingFilesTerminate() {
         // WordPress runs out of memory on a cycle and on a self-dependency; here the cycle is cut where it closes
         Map<String, RegisteredStyle> styles = new LinkedHashMap<>();
