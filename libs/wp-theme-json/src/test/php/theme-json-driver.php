@@ -104,6 +104,13 @@
  *   fonts_from_theme_json  WP_Font_Face_Resolver::get_fonts_from_theme_json();
  *   fonts_from_variations  WP_Font_Face_Resolver::get_fonts_from_style_variations();
  *   fonts_from_settings    {settings}: WP_Font_Face_Resolver's private parse_settings(settings).
+ Block style variation instance function (the instances share the request's unique id counter):
+ *   variation_instance {block, className}: wp_render_block_style_variation_support_styles on a block of that name
+ *                      whose className attribute is className, with no inner blocks: {className: the block's
+ *                      className after the call, css: the inline style the call added to
+ *                      block-style-variation-styles ("" for none), variations: the merged data's variations of the
+ *                      block, warnings: the case's notices except the resolver's and wp_add_inline_style's,
+ *                      inlineStyleNotices: wp_add_inline_style's notices}.
  * The typed tree writes an array as ["a", [[key, value]...]] with keys ["i", "<int>"] or ["s", "<string>"], an int as
  * ["i", "<digits>"], a float as ["f", "<16 hex digits of its IEEE 754 bits, big-endian>"], a string as ["s", text], a
  * boolean as ["b", value] and null as ["n"].
@@ -659,6 +666,46 @@ function qwtj_fn_fonts(array $c) {
         case 'fonts_from_settings':
             return (new ReflectionMethod(WP_Font_Face_Resolver::class, 'parse_settings'))
                 ->invoke(null, $c['settings']);
+    }
+    return qwtj_fn_variations($c);
+}
+
+// block style variation instances: block-style-variation-styles
+
+/** The case's notices raised by wp_add_inline_style (the caller's, not the stylesheet's), without the prefix. */
+function qwtj_inline_style_messages(array $c) {
+    $out = array();
+    foreach ($GLOBALS['qwtj_notices'][$c['id']] ?? array() as $notice) {
+        if (str_starts_with($notice, '_doing_it_wrong(wp_add_inline_style)')) {
+            $out[] = substr($notice, strpos($notice, '): ') + 3);
+        }
+    }
+    return $out;
+}
+
+function qwtj_fn_variations(array $c) {
+    switch ($c['fn']) {
+        case 'variation_instance':
+            $before = wp_styles()->get_data('block-style-variation-styles', 'after');
+            $before = is_array($before) ? count($before) : 0;
+            $block = array(
+                'blockName' => $c['block'],
+                'attrs' => array('className' => $c['className']),
+                'innerBlocks' => array(),
+                'innerHTML' => '',
+                'innerContent' => array(),
+            );
+            $rendered = wp_render_block_style_variation_support_styles($block);
+            $after = wp_styles()->get_data('block-style-variation-styles', 'after');
+            $added = is_array($after) ? array_slice($after, $before) : array();
+            $merged = WP_Theme_JSON_Resolver::get_merged_data()->get_raw_data();
+            return array(
+                'className' => $rendered['attrs']['className'] ?? null,
+                'css' => implode("\n", $added),
+                'variations' => $merged['styles']['blocks'][$c['block']]['variations'] ?? null,
+                'warnings' => array_values(array_diff(qwtj_caller_messages($c), qwtj_inline_style_messages($c))),
+                'inlineStyleNotices' => qwtj_inline_style_messages($c),
+            );
     }
     throw new InvalidArgumentException('no driver function ' . $c['fn']);
 }

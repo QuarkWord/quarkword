@@ -20,7 +20,10 @@ import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.quarkword.testing.wporacle.GeneratedCases;
 import org.quarkword.testing.wporacle.OracleJson;
+import org.quarkword.testing.wporacle.ParityRun;
+import org.quarkword.testing.wporacle.ParitySkipList;
 
 /**
  * Whole global stylesheets: the library's against WordPress's for whole theme chains, booted per session. The parity
@@ -697,5 +700,174 @@ class StylesheetParityTest {
                         .path("css")
                         .asText())
                 .isEqualTo(wordpress);
+    }
+
+    // block style variation instances
+
+    /** The generated variation instances, spread over four sessions. */
+    static final int VARIATION_INSTANCE_CASES = 480;
+    /** The green run's comparisons rounded down to a multiple of 100. */
+    static final int VARIATION_INSTANCE_MIN_COMPARISONS = 1_400;
+
+    /**
+     * The site settings of the four sessions: none, fluid typography, viewport breakpoints, and fluid typography with
+     * a wide size and one breakpoint.
+     */
+    private static final List<String> INSTANCE_SETTINGS = List.of(
+            "{}",
+            "{\"typography\":{\"fluid\":true}}",
+            "{\"viewport\":{\"mobile\":\"600px\",\"tablet\":\"64em\"}}",
+            "{\"typography\":{\"fluid\":true},\"viewport\":{\"mobile\":\"40em\"},"
+                    + "\"layout\":{\"wideSize\":\"1120px\"}}");
+
+    /**
+     * Generated variation data on core blocks, held by the user's styles of a session that registers each variation
+     * name for its block: WordPress renders a block whose class names the variation and adds the instance's stylesheet
+     * to {@code block-style-variation-styles}; the library writes the same stylesheet, and raises the same notices,
+     * for the instance name WordPress took, from the generated data and from the variation as WordPress's merged data
+     * holds it (the form the callers pass). Inner block variations, registered or not, never print.
+     */
+    @Test
+    @EnabledIfSystemProperty(named = "wp.version", matches = ".+")
+    void variationInstancesMatchWordPress() throws Exception {
+        ReleaseTree.ensure();
+        long start = System.nanoTime();
+        List<ObjectNode> data = GeneratedCases.sample(
+                ThemeJsonArbitraries.variationInstances(), "variation-instance", VARIATION_INSTANCE_CASES);
+        List<String> blocks = ThemeJsonArbitraries.INSTANCE_BLOCKS;
+        List<ParityCases.ParityCase> cases = new ArrayList<>();
+        Map<String, ParityCases.Session> sessions = new LinkedHashMap<>();
+        for (int s = 0; s < INSTANCE_SETTINGS.size(); s++) {
+            ObjectNode content = NODES.objectNode().put("version", 3).put("isGlobalStylesUserThemeJSON", true);
+            JsonNode settings = OracleJson.MAPPER.readTree(INSTANCE_SETTINGS.get(s));
+            if (!settings.isEmpty()) {
+                content.set("settings", settings);
+            }
+            ObjectNode variations = content.putObject("styles").putObject("blocks");
+            ObjectNode registry = NODES.objectNode();
+            // an inner block variation name the registry knows, so the removal is seen with the name registered
+            registry.putArray("core/paragraph").add("qwtj-soft");
+            List<String> ids = new ArrayList<>();
+            for (int i = s; i < data.size(); i += INSTANCE_SETTINGS.size()) {
+                String block = blocks.get(i % blocks.size());
+                String name = "qwv-" + i;
+                variations
+                        .withObjectProperty(block)
+                        .withObjectProperty("variations")
+                        .set(name, data.get(i));
+                (registry.has(block) ? (ArrayNode) registry.get(block) : registry.putArray(block)).add(name);
+                ids.add("instance-" + i);
+            }
+            ParityCases.Session session = ParityCases.Session.of("qwtj-empty")
+                    .withUserContent(OracleJson.MAPPER.writeValueAsString(content))
+                    .withBlockStyles(registry);
+            String settingsId = "instance-settings-" + s;
+            cases.add(new ParityCases.ParityCase(settingsId, "global_settings", NODES.objectNode(), session));
+            sessions.put(settingsId, session);
+            for (String id : ids) {
+                int i = Integer.parseInt(id.substring("instance-".length()));
+                String block = blocks.get(i % blocks.size());
+                ObjectNode in = NODES.objectNode().put("block", block).put("className", "is-style-qwv-" + i);
+                cases.add(new ParityCases.ParityCase(id, "variation_instance", in, session));
+            }
+        }
+        Map<String, ParityCases.Answer> answers = ParityCases.run(cases);
+        // no difference is excused: the aspect has no skip entries of its own
+        ParityRun run = new ParityRun("lib-wp-theme-json", ParitySkipList.empty(), INSTANCE_FAILURES);
+        Map<String, ThemeJsonEnvironment> environments = new LinkedHashMap<>();
+        int printed = 0;
+        int innerVariations = 0;
+        for (ParityCases.ParityCase c : cases) {
+            if (!c.fn().equals("variation_instance")) {
+                continue;
+            }
+            int i = Integer.parseInt(c.id().substring("instance-".length()));
+            String settingsId = "instance-settings-" + i % INSTANCE_SETTINGS.size();
+            JsonNode site = answers.get(settingsId).value();
+            ThemeJsonEnvironment environment = environments.get(settingsId);
+            if (environment == null) {
+                environment = ParityCases.environment(sessions.get(settingsId), PhpSanitizeTitle.ascii())
+                        .withLimits(UserDataLimits.none());
+                environments.put(settingsId, environment);
+            }
+            JsonNode wordpress = answers.get(c.id()).value();
+            String name = "qwv-" + i;
+            String instance = instanceName(wordpress.path("className").asText(), name);
+            ObjectNode variation = data.get(i).deepCopy();
+            JsonNode elements = variation.remove("elements");
+            JsonNode inner = variation.remove("blocks");
+            if (inner != null && inner.toString().contains("\"variations\"")) {
+                innerVariations++;
+            }
+            JsonNode viewport = site.path("viewport").isMissingNode() ? NODES.nullNode() : site.get("viewport");
+            VariationInstanceCss.Result ours = VariationInstanceCss.css(
+                    environment,
+                    c.in().path("block").asText(),
+                    instance,
+                    variation,
+                    elements == null ? NODES.objectNode() : elements,
+                    inner == null ? NODES.objectNode() : inner,
+                    viewport,
+                    site);
+            String css = wordpress.path("css").asText();
+            if (!css.isEmpty()) {
+                printed++;
+            }
+            run.compare(c.id(), "variation-instance", css, ours.css());
+            run.compare(
+                    c.id(),
+                    "variation-instance-notices",
+                    Functions.comparable(wordpress.path("warnings")),
+                    Functions.comparable(OracleJson.MAPPER.valueToTree(ours.warnings())));
+            // the form the callers pass: the variation as WordPress's merged data holds it (none when it sanitised
+            // away)
+            JsonNode held = wordpress.path("variations").path(name);
+            ObjectNode merged = held.isObject() ? (ObjectNode) held.deepCopy() : NODES.objectNode();
+            JsonNode mergedElements = merged.remove("elements");
+            JsonNode mergedBlocks = merged.remove("blocks");
+            run.compare(
+                    c.id(),
+                    "variation-instance-merged",
+                    css,
+                    VariationInstanceCss.css(
+                                    environment,
+                                    c.in().path("block").asText(),
+                                    instance,
+                                    merged,
+                                    mergedElements == null ? NODES.objectNode() : mergedElements,
+                                    mergedBlocks == null ? NODES.objectNode() : mergedBlocks,
+                                    viewport,
+                                    site)
+                            .css());
+        }
+        System.out.printf(
+                "lib-wp-theme-json variation instances: %d cases (%d printing, %d with inner variations),"
+                        + " %d comparisons,"
+                        + " %d differences, %.1f s%n",
+                data.size(),
+                printed,
+                innerVariations,
+                run.comparisons(),
+                run.mismatches().size(),
+                (System.nanoTime() - start) / 1e9);
+        assertThat(printed).as("instances WordPress printed").isGreaterThan(data.size() / 2);
+        assertThat(innerVariations).as("instances with inner block variations").isPositive();
+        run.assertParity(VARIATION_INSTANCE_MIN_COMPARISONS);
+    }
+
+    static final Path INSTANCE_FAILURES = Path.of("target/wp-parity-variation-instance-failures.json");
+
+    /**
+     * The instance name WordPress gave the block: the class after {@code is-style-<name>--}, or the name with
+     * {@code --0} when WordPress added none (the variation printed nothing).
+     */
+    static String instanceName(String className, String name) {
+        String prefix = "is-style-" + name + "--";
+        for (String token : className.split(" ")) {
+            if (token.startsWith(prefix)) {
+                return token.substring("is-style-".length());
+            }
+        }
+        return name + "--0";
     }
 }

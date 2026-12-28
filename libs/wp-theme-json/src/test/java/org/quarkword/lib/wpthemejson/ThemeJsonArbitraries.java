@@ -636,6 +636,109 @@ final class ThemeJsonArbitraries {
         return styles;
     }
 
+    // ---- block style variation instances
+
+    /** The block types the generated variation instances style. */
+    static final List<String> INSTANCE_BLOCKS = List.of(
+            "core/group",
+            "core/columns",
+            "core/column",
+            "core/button",
+            "core/paragraph",
+            "core/heading",
+            "core/quote",
+            "core/image",
+            "core/social-links");
+
+    /**
+     * The data of one block style variation as the merged styles hold it, without {@code ref} values: style
+     * properties (block gaps as text and as objects, font sizes fluid typography can scale, borders, filters), custom
+     * CSS with {@code &} parts, pseudo classes and viewports, {@code link} (with {@code :hover}), {@code heading} and
+     * {@code button} elements, and inner blocks whose own variations WordPress never prints.
+     */
+    static Gen<ObjectNode> variationInstances() {
+        return r -> {
+            ObjectNode v = variationNode(r);
+            if (chance(r, 35)) {
+                objectAt(v, "spacing")
+                        .set(
+                                "blockGap",
+                                pick(
+                                        r,
+                                        List.<JsonNode>of(
+                                                NODES.textNode("2rem"),
+                                                NODES.textNode("0"),
+                                                NODES.objectNode()
+                                                        .put("top", "1px")
+                                                        .put("left", "2px"),
+                                                NODES.objectNode().put("left", "3px"),
+                                                NODES.textNode("var:preset|spacing|qa"))));
+            }
+            if (chance(r, 35)) {
+                objectAt(v, "typography").put("fontSize", pick(r, List.of("1.75rem", "40px", "0.8rem", "13px", "3vw")));
+            }
+            if (chance(r, 25)) {
+                objectAt(v, "border")
+                        .put("width", pick(r, List.of("1px", "2px")))
+                        .put("style", pick(r, List.of("solid", "dashed")));
+            }
+            if (chance(r, 15)) {
+                objectAt(v, "filter").put("duotone", pick(r, List.of("var:preset|duotone|qa", "unset")));
+            }
+            if (chance(r, 30)) {
+                v.put("css", pick(r, List.of("& p{margin:0}", "& .x{a:b}", "&:hover{x:y}", "color:red;& a{b:c}")));
+            }
+            if (chance(r, 50)) {
+                ObjectNode elements = v.putObject("elements");
+                for (String element : some(r, List.of("link", "heading", "button"), 1 + r.nextInt(3))) {
+                    ObjectNode e = styleNode(r);
+                    if (element.equals("link") && chance(r, 50)) {
+                        e.set(":hover", styleNode(r));
+                    }
+                    elements.set(element, e);
+                }
+            }
+            if (chance(r, 50)) {
+                ObjectNode blocks = v.putObject("blocks");
+                for (String inner : some(r, INSTANCE_BLOCKS, 1 + r.nextInt(3))) {
+                    ObjectNode b = styleNode(r);
+                    if (chance(r, 30)) {
+                        b.set("elements", elements(r, 1));
+                    }
+                    if (chance(r, 50)) {
+                        ObjectNode variations = b.putObject("variations");
+                        for (String name : some(r, VARIATION_NAMES, 1 + r.nextInt(2))) {
+                            variations.set(name, styleNode(r));
+                        }
+                    }
+                    blocks.set(inner, b);
+                }
+            }
+            return withoutRefs(v);
+        };
+    }
+
+    /** The object at {@code key} of {@code node}, put there when the key holds none. */
+    private static ObjectNode objectAt(ObjectNode node, String key) {
+        return node.get(key) instanceof ObjectNode object ? object : node.putObject(key);
+    }
+
+    /** The node with every {@code {"ref": ...}} value removed, at any depth. */
+    static ObjectNode withoutRefs(ObjectNode node) {
+        List<String> refs = new ArrayList<>();
+        node.properties().forEach(e -> {
+            if (e.getValue() instanceof ObjectNode child) {
+                if (child.has("ref")) {
+                    refs.add(e.getKey());
+                } else {
+                    withoutRefs(child);
+                }
+            }
+        });
+        refs.forEach(node::remove);
+        return node;
+    }
+
     // ---- type chaos
 
     /** One JSON value of the given kind: 0 string, 1 number, 2 boolean, 3 null, 4 list, 5 object. */

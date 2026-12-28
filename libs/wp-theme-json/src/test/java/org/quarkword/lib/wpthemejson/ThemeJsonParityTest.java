@@ -34,10 +34,10 @@ class ThemeJsonParityTest {
     static final Path SKIPS = Path.of("src/test/resources/wp-parity-skip.txt");
     static final Path FAILURES = Path.of("target/wp-parity-failures.json");
     /**
-     * The green run's 7,898 comparisons (3,496 hand-written, the rest generated), rounded down to a multiple of 1,000:
-     * a run that lost its generated cases, or most of a corpus, fails.
+     * The green run's 7,916 comparisons (hand-written and generated), rounded down to a multiple of 100: a run that
+     * lost its generated cases, or part of a corpus, fails.
      */
-    static final int MIN_COMPARISONS = 7_000;
+    static final int MIN_COMPARISONS = 7_900;
     /**
      * The bound of the whole comparison: eight times its time on the machine it was measured on (164 s; the CI
      * runners are about two and a half times slower), rounded up to whole minutes.
