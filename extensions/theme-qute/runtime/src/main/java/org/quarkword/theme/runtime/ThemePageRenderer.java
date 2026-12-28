@@ -237,7 +237,11 @@ public class ThemePageRenderer implements FrontRenderer {
                     bodyFailed[0] = text.isEmpty();
                     return new RawString(text.orElse(""));
                 })
-                .root("footer", tokens::footer)
+                .root("footer", () -> {
+                    // what was queued and stored so far is the body's, as WordPress's wp_footer reads it
+                    scope.ifPresent(s -> PrintedStyles.of(s).footerStarted(s));
+                    return tokens.footer();
+                })
                 .root("site", api::site)
                 .root("request", () -> api.request(request))
                 .root("posts", pagePosts::get)

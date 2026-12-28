@@ -26,6 +26,10 @@ final class GlobalStylesDigests {
     static final String DUOTONE = "<!-- global-styles-inline-css 10387 "
             + "f6463d0e91e0c4ef402abaf73ea2c56dd16c02e2e5bfa927663a7c69c612f4ef -->\n";
 
+    /** On a classic theme's page of a test theme without a {@code theme.json} and without global styles of its own. */
+    static final String CLASSIC = "<!-- global-styles-inline-css 9380 "
+            + "eb1ad712e78e435b91fd7245eaf768125f397677d1077d92a1ffb4f2e9eb57df -->\n";
+
     /** {@code page} with its {@code global-styles} element written as its digest line. */
     static String digested(String page) {
         return StyleElementDigest.digest(page, ID);

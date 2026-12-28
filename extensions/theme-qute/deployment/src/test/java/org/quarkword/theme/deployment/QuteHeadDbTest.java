@@ -22,15 +22,14 @@ import org.quarkword.security.SystemIdentity;
  * leaves it: the block library, the core block styles the content queued in block registry order with the library's
  * own inline CSS after them, the classic theme styles, the styles of other block libraries, the theme's styles, and
  * the remaining late styles (the stored block-support styles, a style the footer queued, the duotone styles) just before
- * {@code </head>}, with the blank lines WordPress leaves where its placeholders stood. The theme's index prints the
- * shown post's content as a classic theme's loop does.
+ * {@code </head>}, with the blank lines WordPress leaves where its block styles placeholder stood and around the
+ * {@code global-styles} element, which takes its global styles placeholder's place. The theme's index prints the shown
+ * post's content as a classic theme's loop does.
  *
  * <p>Each expected head is the one WordPress printed for the same theme files, rows and request with every stylesheet
- * linked (an inline budget of 0, as the application is configured here) and no site icon. WordPress's global styles
- * are not printed yet, so the expected heads are WordPress's without its {@code global-styles} element: exactly the
- * bytes from {@code <style id="global-styles-inline-css">} through its {@code </style>} and the one line feed after
- * it are removed; every other byte stays, the blank lines around it included. The host and the post's id are this
- * test's own.
+ * linked (an inline budget of 0, as the application is configured here) and no site icon, its {@code global-styles}
+ * element written as its digest line (the head printed here is digested the same way); every other byte is compared.
+ * The host and the post's id are this test's own.
  */
 class QuteHeadDbTest {
 
@@ -43,6 +42,7 @@ class QuteHeadDbTest {
                             jar, "qwshellq", Map.of("qute/index.html", "qwshellq qute index\n" + QuteProbe.SLOT)),
                     QuteHeadDbTest.class,
                     HeadLines.class,
+                    GlobalStylesDigests.class,
                     PageSites.class,
                     Jdbc.class,
                     RawHttp.class,
@@ -68,7 +68,8 @@ class QuteHeadDbTest {
                         + HeadLines.block(h, "heading") + HeadLines.block(h, "image")
                         + HeadLines.block(h, "paragraph") + HeadLines.block(h, "group") + HeadLines.block(h, "quote")
                         + HeadLines.EXTRA + "\n"
-                        + HeadLines.classicThemeStyles(h) + "\n" + HeadLines.box(h) + "\n" + "\n" + HeadLines.theme(h)
+                        + HeadLines.classicThemeStyles(h) + "\n" + HeadLines.box(h) + "\n"
+                        + GlobalStylesDigests.CLASSIC + "\n" + HeadLines.theme(h)
                         + HeadLines.singleLinks(site)
                         + HeadLines.GROUP_SUPPORTS + HeadLines.late(h) + "\n");
         // no content: the footer's quote and the library's own CSS are still hoisted, the footer's style at the end
@@ -78,13 +79,14 @@ class QuteHeadDbTest {
                 .isEqualTo("<title>Page not found &#8211; Test</title>\n" + HeadLines.ROBOTS + HeadLines.AUTO
                         + HeadLines.library(h) + "\n"
                         + HeadLines.block(h, "quote") + HeadLines.EXTRA + "\n" + HeadLines.classicThemeStyles(h) + "\n"
-                        + "\n" + HeadLines.theme(h)
+                        + GlobalStylesDigests.CLASSIC + "\n" + HeadLines.theme(h)
                         + "<link rel=\"https://api.w.org/\" href=\"" + h + "/wp-json/\" />" + HeadLines.late(h) + "\n");
         // a post without blocks: nothing is late, nothing is added before the end of the head
         site.content(site.first, "<p>plain</p>");
         assertThat(head(site.get(SINGLE, "")))
                 .isEqualTo(HeadLines.TITLE + HeadLines.ROBOTS + HeadLines.AUTO + HeadLines.library(h) + "\n"
-                        + HeadLines.classicThemeStyles(h) + "\n" + "\n" + HeadLines.theme(h)
+                        + HeadLines.classicThemeStyles(h) + "\n" + GlobalStylesDigests.CLASSIC + "\n"
+                        + HeadLines.theme(h)
                         + HeadLines.singleLinks(site));
     }
 
@@ -96,7 +98,8 @@ class QuteHeadDbTest {
         assertThat(head(site.get(SINGLE, "")))
                 .isEqualTo(HeadLines.TITLE + HeadLines.ROBOTS + HeadLines.AUTO + HeadLines.library(h) + "\n"
                         + HeadLines.block(h, "image") + "\n"
-                        + HeadLines.classicThemeStyles(h) + "\n" + "\n" + HeadLines.theme(h)
+                        + HeadLines.classicThemeStyles(h) + "\n" + GlobalStylesDigests.CLASSIC + "\n"
+                        + HeadLines.theme(h)
                         + HeadLines.singleLinks(site)
                         + "<style id=\"core-block-supports-duotone-inline-css\">\n"
                         + ":root{--wp--preset--duotone--dark-grayscale:url(#wp-duotone-dark-grayscale);}\n"
@@ -131,7 +134,7 @@ class QuteHeadDbTest {
 
     /** The head after the theme's charset line, up to {@code </head>}. */
     private static String head(RawHttp.Answer answer) {
-        return PageSites.head(answer, HeadLines.CHARSET);
+        return GlobalStylesDigests.digested(PageSites.head(answer, HeadLines.CHARSET));
     }
 
     // ---- the fixture

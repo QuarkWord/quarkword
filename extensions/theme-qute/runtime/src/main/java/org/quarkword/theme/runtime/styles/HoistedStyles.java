@@ -35,16 +35,22 @@ import org.quarkword.theme.PageContext;
  *       element, when there are any; then a line feed;
  *   <li>{@code classic-theme-styles} when the theme has no {@code theme.json};
  *   <li>the late styles of other block libraries in registry order, after a line feed, when there are any; then a line
- *       feed where WordPress's block styles placeholder stood and one where its global styles stand (the global styles
- *       themselves are not printed yet);
+ *       feed where WordPress's block styles placeholder stood, the {@code global-styles} element where its global
+ *       styles placeholder stood and a line feed. Its items ({@link PageGlobalStylesItems#classic}) are those
+ *       WordPress writes when the footer starts: the stylesheet (without the root custom CSS) and the block items of
+ *       the head's handles and of the handles the body queued; it is not registered, and prints nothing, when there
+ *       are none;
  *   <li>the skip link's style on a block canvas whose template has content, then the theme's declared styles.
  * </ol>
  *
  * Just before {@code </head>} ({@link #beforeHeadEnd}) come the remaining late styles followed by a line feed: the
- * other handles the body queued, the stored block-support styles, the handles queued while the footer was assembled,
- * then {@code core-block-supports-duotone} with the duotone presets used and the duotone block rules. Stylesheets are
- * inlined in two phases with the configured budget each: the head's queue, then the late handles the body queued;
- * handles queued in the footer stay files.
+ * other handles the body queued (the blocks' custom CSS and block style variations among them, after the
+ * {@code global-styles} they depend on, in the order they were first queued), the stored block-support styles, the
+ * handles queued while the footer was assembled, then {@code core-block-supports-duotone} with the duotone presets used
+ * (never in the {@code global-styles} element of a classic theme, with or without a {@code theme.json}) and the
+ * duotone block rules. The handles a shell queues after printing its footer print nowhere, as WordPress queues them
+ * after its footer ran. Stylesheets are inlined in two phases with the configured budget each: the head's queue, then
+ * the late handles the body queued; handles queued in the footer stay files.
  */
 @ApplicationScoped
 public class HoistedStyles {
@@ -66,6 +72,9 @@ public class HoistedStyles {
 
     @Inject
     BlockRegistryOrder order;
+
+    @Inject
+    PageGlobalStylesItems globalStyles;
 
     /**
      * The styles a classic theme's page prints at {@code wp_head} priority 8; what it leaves for the end of the head is
@@ -94,7 +103,9 @@ public class HoistedStyles {
             // a canvas renders before the head, so the duotone block rules are stored by then, as in WordPress
             DuotoneState.of(scope).storeBlockRules(scope.styleStores());
         }
-        List<String> queued = assets.styles();
+        // what the page queued after its footer started is queued after WordPress's footer ran: it prints nowhere
+        List<String> queued = new ArrayList<>(assets.styles());
+        queued.removeAll(printed.afterFooter());
         List<String> body = printed.bodyQueue().orElse(queued);
 
         List<String> early = new ArrayList<>();
@@ -137,11 +148,23 @@ public class HoistedStyles {
         if (assets.inlineStyles(AssetCollector.AUTO_SIZES_HANDLE).isEmpty()) {
             added.put(AssetCollector.AUTO_SIZES_HANDLE, List.of(AssetCollector.AUTO_SIZES_CSS));
         }
-        Map<String, String> stored = assets.storedStyleCss();
+        // the stored styles and the duotone styles as they stood when the footer printed them; a canvas rendered
+        // before the shell, and its duotone block rules were stored just now, as WordPress stores them before its head
+        Map<String, String> stored = canvas ? assets.storedStyleCss() : printed.storedAtFooter(assets.storedStyleCss());
         stored.forEach((handle, css) -> added.put(handle, List.of(css)));
-        List<String> duotone = duotoneCss(scope);
+        List<String> current = List.of(
+                DuotoneState.of(scope).presetsCss(), DuotoneState.of(scope).rulesCss(scope.scriptDebug()));
+        List<String> duotone = duotoneCss(canvas ? current : printed.duotoneAtFooter(current));
         if (!duotone.isEmpty()) {
             added.put(DuotoneState.HANDLE, duotone);
+        }
+        // the global styles are written when the footer starts, for the head's handles and the body's queue
+        List<String> written = new ArrayList<>(head);
+        written.addAll(body);
+        // a shell that never printed its footer never wrote them, as a template without wp_footer()
+        List<String> items = printed.footerNeverStarted() ? List.of() : globalStyles.classic(page, written);
+        if (!items.isEmpty()) {
+            added.put(GlobalStylesSource.GLOBAL_STYLES, items);
         }
 
         // the head's inline phase, then the footer's over the late handles the body queued
@@ -171,7 +194,10 @@ public class HoistedStyles {
         if (!others.isEmpty()) {
             out.append('\n').append(others);
         }
-        out.append('\n').append('\n');
+        // the global styles take the place of WordPress's global styles placeholder, between two line feeds
+        out.append('\n');
+        out.append(printer.print(List.of(GlobalStylesSource.GLOBAL_STYLES), site, inlined, done, added));
+        out.append('\n');
         out.append(printer.print(last, site, inlined, done, added));
 
         List<String> remainder = new ArrayList<>(restBody);
@@ -229,19 +255,15 @@ public class HoistedStyles {
     }
 
     /**
-     * The inline CSS of {@code core-block-supports-duotone} on a classic theme: the used presets' custom properties,
-     * then the duotone block rules (prettified when the scope wants unminified assets); an empty part is left out.
+     * The inline CSS of {@code core-block-supports-duotone} on a classic theme from the used presets' custom properties
+     * and the duotone block rules (prettified when the scope wants unminified assets): each part that is not empty.
      */
-    private static List<String> duotoneCss(RenderScope scope) {
-        DuotoneState duotone = DuotoneState.of(scope);
+    private static List<String> duotoneCss(List<String> presetsAndRules) {
         List<String> css = new ArrayList<>(2);
-        String root = duotone.presetsCss();
-        if (!root.isEmpty()) {
-            css.add(root);
-        }
-        String rules = duotone.rulesCss(scope.scriptDebug());
-        if (!rules.isEmpty()) {
-            css.add(rules);
+        for (String part : presetsAndRules) {
+            if (!part.isEmpty()) {
+                css.add(part);
+            }
         }
         return css;
     }

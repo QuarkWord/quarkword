@@ -77,9 +77,8 @@ import org.quarkword.theme.runtime.ThemePageRenderer;
  * {@code wp_footer} output. The
  * block canvas's head also holds its style queue as WordPress prints it with every stylesheet linked (the application's
  * inline budget is 0), WordPress's {@code global-styles} element written as its digest line (the page printed here is
- * digested the same way before the comparison). On a classic theme's page the global styles are not printed yet:
- * there the bytes from {@code <style id="global-styles-inline-css">} through its {@code </style>} and the one line feed
- * after it are removed from WordPress's page, every other byte stays.
+ * digested the same way before the comparison), and so does a classic theme's head, where the hoist places the
+ * element.
  *
  * <p>The application holds {@code qwcanvas} (a block theme), {@code qwshellq} (a classic theme with its own
  * {@code qute/document.html}), {@code qwjsonphp} (a classic theme with a {@code theme.json} whose only index is an
@@ -164,7 +163,8 @@ class ThemePageRendererDbTest {
      * The styles WordPress prints at priority 8 on a classic theme's page whose content queued no block style, every
      * stylesheet linked: the auto-sizes style, the block library, the line feeds of the hoist, then the classic theme
      * styles and the theme's style when the theme has no {@code theme.json} ({@code qwshellq}); without them when it
-     * has one ({@code qwjsonphp}).
+     * has one ({@code qwjsonphp}); WordPress's {@code global-styles} element as its digest line where the hoist places
+     * it, after the blank line that follows the block library or the classic theme styles.
      */
     static String classicStyles(String h, boolean withoutThemeJson) {
         String start = "<style id=\"wp-img-auto-sizes-contain-inline-css\">\n"
@@ -173,10 +173,11 @@ class ThemePageRendererDbTest {
                 + "<link rel='stylesheet' id='wp-block-library-css' href='" + h
                 + "/wp-includes/css/dist/block-library/common.min.css?ver=7.1.3' media='all' />\n\n";
         if (!withoutThemeJson) {
-            return start + "\n\n";
+            return start + "\n" + GlobalStylesDigests.CORE + "\n";
         }
         return start + "<link rel='stylesheet' id='classic-theme-styles-css' href='" + h
-                + "/wp-includes/css/classic-themes.min.css?ver=7.1.3' media='all' />\n\n\n"
+                + "/wp-includes/css/classic-themes.min.css?ver=7.1.3' media='all' />\n\n" + GlobalStylesDigests.CLASSIC
+                + "\n"
                 + "<link rel='stylesheet' id='qwshellq-style-css' href='" + h
                 + "/wp-content/themes/qwshellq/style.css?ver=1.0' media='all' />\n";
     }
@@ -499,7 +500,7 @@ class ThemePageRendererDbTest {
         Site site = site("qwshellq", "qwshellq");
         RawHttp.Answer page = site.get(SINGLE, 0, "");
         assertThat(page.status()).isEqualTo(200);
-        assertThat(page.text())
+        assertThat(GlobalStylesDigests.digested(page.text()))
                 .isEqualTo("<!DOCTYPE html>\n<html lang=\"en-US\">\n<head>\n<meta charset=\"UTF-8\">\n" + quteHead(site)
                         + "</head>\n<body class=\"wp-singular post-template-default single single-post postid-"
                         + site.first.value() + " single-format-standard wp-theme-qwshellq\">\n<header"
@@ -544,11 +545,12 @@ class ThemePageRendererDbTest {
     void outcomes() throws Exception {
         // a block template and a Qute template: the pages above; the canvas with no template
         Site json = site("qwjsonphp", "qwjsonphp");
-        String visitor = json.get(SINGLE, 0, "").text();
+        String visitor = GlobalStylesDigests.digested(json.get(SINGLE, 0, "").text());
         assertThat(visitor)
                 .startsWith(canvasOpen(json, classicStyles(json.home, false)) + "<body class=\"")
                 .endsWith("\">\n\n\n" + footer("qwjsonphp") + "</body>\n</html>\n");
-        String admin = json.get(SINGLE, json.admin, "").text();
+        String admin =
+                GlobalStylesDigests.digested(json.get(SINGLE, json.admin, "").text());
         assertThat(admin)
                 .startsWith(canvasOpen(json, classicStyles(json.home, false)) + "<body class=\"")
                 .endsWith("\">\n\n<h1>No matching template found</h1>\n" + LOGGED_IN_FOOTER + "</body>\n</html>\n");

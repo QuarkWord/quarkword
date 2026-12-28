@@ -88,6 +88,44 @@ class QuteGlobalStylesDbTest {
             "<!DOCTYPE html>\n<html {lang}>\n<head>\n\t<meta charset=\"{charset}\" />\n\t</head>\n"
                     + "\n<body class=\"{bodyClass}\">\n{bodyOpen}\n{body}\n{footer}</body>\n</html>\n";
 
+    /** The header of {@code qwgshybridfoot}: {@code qwgshybrid} with a shell rendering blocks after its footer. */
+    static final String FOOT_STYLE = "/*\nTheme Name: QWGS Hybrid Foot\nText Domain: qwgshybridfoot\nVersion: 1.0\n*/\n"
+            + "body { margin: 0; }\n";
+
+    /**
+     * The built-in shell rendering, after {@code {footer}}, a separator, a quote, an image with the core duotone preset
+     * {@code dark-grayscale} and a group with a constrained layout (a stored block-support style).
+     */
+    static final String FOOT_SHELL = "<!DOCTYPE html>\n<html {lang}>\n<head>\n\t<meta charset=\"{charset}\" />\n"
+            + "\t{head}</head>\n\n<body class=\"{bodyClass}\">\n{bodyOpen}\n{body}\n{footer}{blocks:render('"
+            + "<!-- wp:separator -->\n<hr class=\"wp-block-separator has-alpha-channel-opacity\"/>\n"
+            + "<!-- /wp:separator -->\n<!-- wp:quote -->\n"
+            + "<blockquote class=\"wp-block-quote\"><!-- wp:paragraph -->\n<p>Late</p>\n<!-- /wp:paragraph -->"
+            + "</blockquote>\n<!-- /wp:quote -->\n"
+            + "<!-- wp:image {\"style\":{\"color\":{\"duotone\":\"var:preset|duotone|dark-grayscale\"}}} -->\n"
+            + "<figure class=\"wp-block-image\"><img src=\"/qwgs-late.png\" alt=\"\"/></figure>\n"
+            + "<!-- /wp:image -->\n"
+            + "<!-- wp:group {\"layout\":{\"type\":\"constrained\",\"contentSize\":\"500px\"}} -->\n"
+            + "<div class=\"wp-block-group\"><!-- wp:paragraph -->\n<p>Boxed late</p>\n"
+            + "<!-- /wp:paragraph --></div>\n<!-- /wp:group -->')}</body>\n</html>\n";
+
+    /** What WordPress prints of the blocks {@link #FOOT_SHELL} renders after its footer: their markup only. */
+    static final String FOOT_AFTER = "\n<hr class=\"wp-block-separator has-alpha-channel-opacity\"/>\n\n\n<blockquote"
+            + " class=\"wp-block-quote is-layout-flow wp-block-quote-is-layout-flow\">\n<p"
+            + " class=\"wp-block-paragraph\">Late</p>\n</blockquote>\n\n\n<figure class=\"wp-block-image"
+            + " wp-duotone-dark-grayscale\"><img src=\"/qwgs-late.png\" alt=\"\"/></figure>\n\n\n<div"
+            + " class=\"wp-block-group is-layout-constrained wp-container-core-group-is-layout-c1359bfd"
+            + " wp-block-group-is-layout-constrained\">\n<p class=\"wp-block-paragraph\">Boxed late</p>\n</div>\n";
+
+    /** The header of {@code qwgshybridnofoot}: {@code qwgshybrid} with a shell that never prints its footer. */
+    static final String NOFOOT_STYLE =
+            "/*\nTheme Name: QWGS Hybrid No Foot\nText Domain: qwgshybridnofoot\nVersion: 1.0\n*/\n"
+                    + "body { margin: 0; }\n";
+
+    /** The built-in shell without {@code {footer}}. */
+    static final String NOFOOT_SHELL = "<!DOCTYPE html>\n<html {lang}>\n<head>\n\t<meta charset=\"{charset}\" />\n"
+            + "\t{head}</head>\n\n<body class=\"{bodyClass}\">\n{bodyOpen}\n{body}\n</body>\n</html>\n";
+
     static final String SOURCE_URL = "\n/*# sourceURL=global-styles-inline-css */\n</style>";
 
     @RegisterExtension
@@ -101,6 +139,16 @@ class QuteGlobalStylesDbTest {
                                 "qwgshybrid",
                                 "qwgshybridnohead",
                                 Map.of("style.css", NOHEAD_STYLE, "qute/document.html", NOHEAD_SHELL));
+                        themeAs(
+                                jar,
+                                "qwgshybrid",
+                                "qwgshybridfoot",
+                                Map.of("style.css", FOOT_STYLE, "qute/document.html", FOOT_SHELL));
+                        themeAs(
+                                jar,
+                                "qwgshybrid",
+                                "qwgshybridnofoot",
+                                Map.of("style.css", NOFOOT_STYLE, "qute/document.html", NOFOOT_SHELL));
                     },
                     QuteGlobalStylesDbTest.class,
                     CanvasGlobalStylesDbTest.SwitchablePageGlobalStyles.class,
@@ -283,6 +331,56 @@ class QuteGlobalStylesDbTest {
                                 + HeadLines.block(h, "heading")
                                 + HeadLines.block(h, "image")));
         assertThat(page.text()).doesNotContain("global-styles", "wp-block-custom-css", "wp-block-library");
+    }
+
+    @Test
+    void blocksRenderedAfterTheFooterPrintNothing() throws Exception {
+        // the shell renders blocks after its footer, after WordPress's footer ran: their styles, stored block-support
+        // rules, duotone presets and SVG filters print nowhere; only their markup is in the page
+        PageSites.Site site = sites().site("qwgshybridfoot");
+        String h = site.home;
+        RawHttp.Answer page = site.get(SINGLE, "");
+        assertThat(page.status()).isEqualTo(200);
+        assertThat(head(page)).isEqualTo(headOf(site, "qwgshybridfoot"));
+        assertThat(tail(page))
+                .isEqualTo(footer(
+                        "qwgshybridfoot",
+                        SVG
+                                + CUSTOM_CSS
+                                + HeadLines.block(h, "paragraph")
+                                + HeadLines.block(h, "group")
+                                + HeadLines.block(h, "heading")
+                                + HeadLines.block(h, "image")
+                                + FOOT_AFTER));
+        assertThat(page.text())
+                .doesNotContain(
+                        "wp-block-separator-css", "wp-block-quote-css", "duotone--dark-grayscale", "c1359bfd >");
+    }
+
+    @Test
+    void shellWithoutFooterPrintsNoLateStyles() throws Exception {
+        // a shell that never prints its footer, as a PHP template that never calls wp_footer(): the head is the
+        // head's, and none of the body's late styles, custom CSS or duotone filters prints
+        PageSites.Site site = sites().site("qwgshybridnofoot");
+        RawHttp.Answer page = site.get(SINGLE, "");
+        assertThat(page.status()).isEqualTo(200);
+        assertThat(head(page)).isEqualTo(headOf(site, "qwgshybridnofoot"));
+        assertThat(page.text())
+                .endsWith("<figure class=\"wp-block-image wp-duotone-qwgs-ink\"><img src=\"/qwgs.png\" alt=\"\"/>"
+                        + "</figure>\n\n\n</body>\n</html>\n")
+                .doesNotContain("wp-block-custom-css", "wp-block-paragraph-css", "<svg", "speculationrules");
+    }
+
+    /** The head of a {@code qwgshybrid} variant's single post, its theme style from the variant's folder. */
+    static String headOf(PageSites.Site site, String folder) {
+        String h = site.home;
+        return HeadLines.ROBOTS
+                + HeadLines.AUTO
+                + HeadLines.library(h)
+                + HYBRID_DIGEST
+                + "<link rel='stylesheet' id='qwgshybrid-style-css' href='" + h + "/wp-content/themes/" + folder
+                + "/style.css?ver=1.0' media='all' />\n"
+                + HeadLines.singleLinks(site);
     }
 
     // ---- helpers

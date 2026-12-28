@@ -1,0 +1,1 @@
+{"version":1,"supports":[["title-tag"],["wp-block-styles"],["editor-color-palette",[{"name":"Ink","slug":"qwgs-ink","color":"#101010"},{"name":"Paper","slug":"qwgs-paper","color":"#fafafa"}]]],"styles":[{"handle":"qwgsclassic-style","src":"style.css","path":true}]}

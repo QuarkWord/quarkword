@@ -58,6 +58,16 @@ public class PageGlobalStylesItems {
         return List.copyOf(all);
     }
 
+    /**
+     * The items on a classic theme's page, written as WordPress writes them when the footer starts, for the handles
+     * {@code queued} by then (the head's and the body's): the stylesheet item and the block items of the non-core
+     * blocks and of the core blocks whose style is queued; no custom properties of the duotone presets (a classic theme
+     * prints them in {@code core-block-supports-duotone}). Empty when the site's global styles cannot be written.
+     */
+    public List<String> classic(PageContext page, List<String> queued) {
+        return items(page, queued);
+    }
+
     /** The items for the style queue {@code queue}; empty when the site's global styles cannot be written. */
     private List<String> items(PageContext page, List<String> queue) {
         try {

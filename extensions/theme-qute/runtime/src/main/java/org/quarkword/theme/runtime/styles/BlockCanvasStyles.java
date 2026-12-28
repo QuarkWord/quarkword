@@ -128,7 +128,8 @@ public class BlockCanvasStyles {
      * inlined, as {@code wp_maybe_inline_styles} runs again at {@code wp_footer} priority 1 with a fresh budget over
      * every queued handle that still has its file: the stylesheets the head linked count again, smallest first, and
      * the pass stops at the first that would pass the budget (a handle queued while the footer prints comes after it
-     * and stays a file); {@code ""} outside a request and outside any render.
+     * and stays a file). A handle first queued after the shell printed its footer prints nowhere, as WordPress queues
+     * it after its footer ran; {@code ""} outside a request and outside any render.
      */
     public String late(PageContext page) {
         RenderScope scope;
@@ -141,7 +142,8 @@ public class BlockCanvasStyles {
         PrintedStyles printed = PrintedStyles.of(scope);
         List<String> handles = new ArrayList<>();
         for (String handle : scope.assets().styles()) {
-            if (!printed.handles().contains(handle)) {
+            // a handle first queued after the shell printed its footer was queued after WordPress's footer ran
+            if (!printed.handles().contains(handle) && !printed.afterFooter().contains(handle)) {
                 handles.add(handle);
             }
         }

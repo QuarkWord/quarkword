@@ -30,7 +30,8 @@ import org.quarkword.security.SystemIdentity;
  * block library's stylesheet is replaced here by a small one of the test's own (WordPress's is not shipped yet), as the
  * expected bytes were recorded with the same file registered in its place. The core block stylesheets themselves stay
  * linked (they are not shipped yet either), so only the bytes WordPress prints the same way are compared: the head up
- * to the library's element, and the joints around it. The host and the post's id are this test's own.
+ * to the library's element, and the joints around it, the {@code global-styles} element after the block styles of other
+ * libraries written as its digest line. The host and the post's id are this test's own.
  */
 class QuteLibraryJointDbTest {
 
@@ -42,6 +43,7 @@ class QuteLibraryJointDbTest {
                     jar -> PageSites.theme(
                             jar, "qwshellq", Map.of("qute/index.html", "qwshellq qute index\n" + QuteProbe.SLOT)),
                     QuteLibraryJointDbTest.class,
+                    GlobalStylesDigests.class,
                     HeadLines.class,
                     PageSites.class,
                     Jdbc.class,
@@ -71,12 +73,13 @@ class QuteLibraryJointDbTest {
         assertThat(head.substring(start.length())).startsWith(HeadLines.block(h, "heading"));
         assertThat(head).contains(HeadLines.block(h, "group") + "\n<link rel='stylesheet' id='classic-theme");
 
-        String extras = PageSites.head(site.get(SINGLE, QuteProbe.EXTRAS_HEADER), HeadLines.CHARSET);
+        String extras = GlobalStylesDigests.digested(
+                PageSites.head(site.get(SINGLE, QuteProbe.EXTRAS_HEADER), HeadLines.CHARSET));
         assertThat(extras).startsWith(start);
         assertThat(extras)
                 .contains(HeadLines.block(h, "quote") + HeadLines.EXTRA + "\n"
                         + "<link rel='stylesheet' id='classic-theme-styles-css'")
-                .contains(HeadLines.box(h) + "\n\n" + HeadLines.theme(h));
+                .contains(HeadLines.box(h) + "\n" + GlobalStylesDigests.CLASSIC + "\n" + HeadLines.theme(h));
     }
 
     /** The block library registered with a small stylesheet of the test's own, before WordPress's registration. */

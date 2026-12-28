@@ -79,7 +79,8 @@ final class HeadLines {
     static String singleHead(PageSites.Site site) {
         String h = site.home;
         return TITLE + ROBOTS + AUTO + library(h) + "\n" + block(h, "heading") + block(h, "image")
-                + block(h, "paragraph") + block(h, "group") + "\n" + classicThemeStyles(h) + "\n" + "\n" + theme(h)
+                + block(h, "paragraph") + block(h, "group") + "\n" + classicThemeStyles(h) + "\n"
+                + GlobalStylesDigests.CLASSIC + "\n" + theme(h)
                 + singleLinks(site) + GROUP_SUPPORTS + "\n";
     }
 

@@ -57,9 +57,8 @@ import org.quarkword.theme.PagePosition;
  * <p>The expected values are what WordPress 7.1.3 printed for PHP twins of the test themes ({@code qwapiq}: a header
  * with the custom logo, the site title and the header image; the template; a footer line with the tagline and an image
  * of the theme), every stylesheet linked, the feed links taken off and no site icon. A whole page is compared byte for
- * byte with WordPress's page minus its {@code global-styles} element (exactly the bytes from
- * {@code <style id="global-styles-inline-css">} through its {@code </style>} and the one line feed after it), which
- * QuarkWord does not print yet. The host, the post's id, the uploads folder of the test image and the name of a
+ * byte with WordPress's page, its {@code global-styles} element written as its digest line in both (the page printed
+ * here is digested the same way). The host, the post's id, the uploads folder of the test image and the name of a
  * variant theme are this test's own.
  */
 class QutePageApiDbTest {
@@ -119,6 +118,7 @@ class QutePageApiDbTest {
     static final QuarkusExtensionTest app = ThemeApp.with(
                     QutePageApiDbTest::themes,
                     QutePageApiDbTest.class,
+                    GlobalStylesDigests.class,
                     PageSites.class,
                     Jdbc.class,
                     RawHttp.class,
@@ -280,7 +280,9 @@ class QutePageApiDbTest {
             assertThat(answer.status())
                     .as(page.getKey())
                     .isEqualTo(page.getKey().equals("404") ? 404 : 200);
-            assertThat(answer.text()).as(page.getKey()).isEqualTo(expected(page.getKey(), site));
+            assertThat(GlobalStylesDigests.digested(answer.text()))
+                    .as(page.getKey())
+                    .isEqualTo(expected(page.getKey(), site));
         }
     }
 

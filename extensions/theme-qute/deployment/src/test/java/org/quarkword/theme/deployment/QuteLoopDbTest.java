@@ -45,12 +45,11 @@ import org.quarkword.security.SystemIdentity;
  * template: the search heading, then for each post an article with the post classes, the title (linked on a list
  * page), the featured image, the content on a singular page and the excerpt on a list page; "Nothing found." without
  * posts), every stylesheet linked, the feed links taken off and no site icon, on WordPress's fixture reduced to the
- * posts the test site has. A whole page is compared byte for byte with WordPress's page minus its
- * {@code global-styles} element (from {@code <style id="global-styles-inline-css">} through its {@code </style>} and
- * the line feed after it), which QuarkWord does not print yet. The host, the ids of the posts, terms and image, the
- * test image's uploads folder and the order of its sizes in a {@code srcset} (the order this test's upload stored
- * them, where the recorded fixture lists them by width), the authors' names and the names of variant themes are this
- * test's own.
+ * posts the test site has. A whole page is compared byte for byte with WordPress's page, its {@code global-styles}
+ * element written as its digest line in both (the page printed here is digested the same way). The host, the ids of
+ * the posts, terms and image, the test image's uploads folder and the order of its sizes in a {@code srcset} (the
+ * order this test's upload stored them, where the recorded fixture lists them by width), the authors' names and the
+ * names of variant themes are this test's own.
  */
 class QuteLoopDbTest {
 
@@ -103,7 +102,12 @@ class QuteLoopDbTest {
 
     @RegisterExtension
     static final QuarkusExtensionTest app = ThemeApp.with(
-                    QuteLoopDbTest::themes, QuteLoopDbTest.class, PageSites.class, Jdbc.class, RawHttp.class)
+                    QuteLoopDbTest::themes,
+                    QuteLoopDbTest.class,
+                    GlobalStylesDigests.class,
+                    PageSites.class,
+                    Jdbc.class,
+                    RawHttp.class)
             .overrideConfigKey("quarkword.theme.default", "qwapiq")
             .overrideConfigKey("quarkword.theme.inline-styles-limit", "0");
 
@@ -164,20 +168,24 @@ class QuteLoopDbTest {
             assertThat(answer.status())
                     .as(page.getKey())
                     .isEqualTo(page.getKey().equals("404") ? 404 : 200);
-            assertThat(answer.text()).as(page.getKey()).isEqualTo(expected(page.getKey(), site, ids));
+            assertThat(GlobalStylesDigests.digested(answer.text()))
+                    .as(page.getKey())
+                    .isEqualTo(expected(page.getKey(), site, ids));
         }
         // a later list page
         Fixture paged = fixture("qwapiq");
         paged.second();
         paged.site.option("posts_per_page", IntNode.valueOf(1));
-        assertThat(paged.site.get("/page/2/", "").text())
+        assertThat(GlobalStylesDigests.digested(paged.site.get("/page/2/", "").text()))
                 .isEqualTo(expected("paged", paged, Map.of("first", id(paged.site.first))));
         // a protected post, locked, then unlocked by its cookie
         Fixture locked = fixture("qwapiq");
         PostId secret = locked.secrets().get(0);
         Map<String, String> secretIds = Map.of("secret", id(secret));
-        assertThat(locked.site.get(SECRET, "").text()).isEqualTo(expected("locked", locked, secretIds));
-        assertThat(locked.site.get(SECRET, locked.cookie("pw1")).text())
+        assertThat(GlobalStylesDigests.digested(locked.site.get(SECRET, "").text()))
+                .isEqualTo(expected("locked", locked, secretIds));
+        assertThat(GlobalStylesDigests.digested(
+                        locked.site.get(SECRET, locked.cookie("pw1")).text()))
                 .isEqualTo(expected("unlocked", locked, secretIds));
     }
 
@@ -188,7 +196,9 @@ class QuteLoopDbTest {
         Map<String, String> ids =
                 Map.of("first", id(site.site.first), "secret", id(secrets.get(0)), "secret2", id(secrets.get(1)));
         // the cookie unlocks the post of its password only: its excerpt shows, the other keeps WordPress's text
-        assertThat(site.site.get("/", site.cookie("pw1")).text()).isEqualTo(expected("list-protected", site, ids));
+        assertThat(GlobalStylesDigests.digested(
+                        site.site.get("/", site.cookie("pw1")).text()))
+                .isEqualTo(expected("list-protected", site, ids));
         // without it both are locked
         String h = site.site.home;
         assertThat(main(site.site.get("/", "").text()))

@@ -33,12 +33,10 @@ import org.quarkword.security.SystemIdentity;
  * </ul>
  *
  * <p>Each expected value is the one WordPress printed for the same theme files, rows and request with every stylesheet
- * linked (an inline budget of 0, as the application is configured here) and no site icon. On a block theme's page
- * (its block canvas or a Qute template) the {@code global-styles} element is written as its digest line, in
- * WordPress's head and in the head printed here alike. On a classic theme's page the global styles are not printed
- * yet, so its expected head is WordPress's without its {@code global-styles} element: exactly the bytes from
- * {@code <style id="global-styles-inline-css">} through its {@code </style>} and the one line feed after it are
- * removed; every other byte stays. The host and the post's id are this test's own.
+ * linked (an inline budget of 0, as the application is configured here) and no site icon, its {@code global-styles}
+ * element written as its digest line, in WordPress's head and in the head printed here alike (on a classic theme's
+ * page where the hoist places it: after the blank lines that follow the block library or the classic theme styles);
+ * every other byte is compared. The host and the post's id are this test's own.
  */
 class MixedLayoutsDbTest {
 
@@ -140,10 +138,11 @@ class MixedLayoutsDbTest {
         String duotoneRule =
                 ".wp-duotone-000000-ff0000-1.wp-block-image img, .wp-duotone-000000-ff0000-1.wp-block-image"
                         + " .components-placeholder{filter:url(#wp-duotone-000000-ff0000-1);}";
-        assertThat(PageSites.head(page, "<head>\n"))
+        assertThat(GlobalStylesDigests.digested(PageSites.head(page, "<head>\n")))
                 .isEqualTo(HeadLines.CANVAS_START + HeadLines.TITLE + HeadLines.AUTO
                         + HeadLines.block(h, "paragraph") + HeadLines.block(h, "image")
-                        + HeadLines.library(h) + "\n" + "\n" + "\n" + HeadLines.skipLink(h) + links(site)
+                        + HeadLines.library(h) + "\n" + "\n" + GlobalStylesDigests.CORE + "\n" + HeadLines.skipLink(h)
+                        + links(site)
                         + "<style id=\"core-block-supports-inline-css\">\n"
                         + ".wp-elements-1 a:where(:not(.wp-element-button)){color:#ff0000;}" + duotoneRule + "\n"
                         + "/*# sourceURL=core-block-supports-inline-css */\n</style>\n"
@@ -182,7 +181,8 @@ class MixedLayoutsDbTest {
                         + links(canvas));
         // a classic theme's Qute page declaring the support prints what it prints without it
         PageSites.Site classic = sites().site("qwshellq");
-        assertThat(PageSites.head(classic.get(SINGLE, ""), HeadLines.CHARSET)).isEqualTo(HeadLines.singleHead(classic));
+        assertThat(GlobalStylesDigests.digested(PageSites.head(classic.get(SINGLE, ""), HeadLines.CHARSET)))
+                .isEqualTo(HeadLines.singleHead(classic));
     }
 
     // ---- the fixture
