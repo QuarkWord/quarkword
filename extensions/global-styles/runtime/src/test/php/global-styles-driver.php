@@ -39,6 +39,13 @@
  *                      wp-block-<name> of every registered core/<name> block type), block assets loading on demand
  *                      unless onDemand is false; the theme.json caches are cleared first, and the handles, the
  *                      global-styles handle and the on-demand filter are taken away afterwards.
+ * Block style variation instances (the instances share the process's unique id counter):
+ *   variation_css      every (block type, variation name) pair of wp_get_global_styles()['blocks'][*]['variations'],
+ *                      in that order, each through wp_render_block_style_variation_support_styles on a block of that
+ *                      type whose className is is-style-<name>, without inner blocks: [{block, name, className: the
+ *                      block's className after the call, css: the inline style the call added to
+ *                      block-style-variation-styles ("" for none), ref: whether the variation holds a ref key at any
+ *                      depth}].
  */
 error_reporting(E_ALL & ~E_DEPRECATED);
 $qwStart = microtime(true);
@@ -160,6 +167,54 @@ function qwgs_front($queue, bool $on_demand) {
     return is_array($after) ? array_values($after) : array();
 }
 
+// block style variation instances: block-style-variation-styles
+
+/** Whether the value holds a ref key at any depth. */
+function qwgs_has_ref($value): bool {
+    if (!is_array($value)) {
+        return false;
+    }
+    if (array_key_exists('ref', $value)) {
+        return true;
+    }
+    foreach ($value as $child) {
+        if (qwgs_has_ref($child)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+function qwgs_variation_css() {
+    $out = array();
+    $styles = wp_get_global_styles();
+    foreach (is_array($styles['blocks'] ?? null) ? $styles['blocks'] : array() as $block => $node) {
+        $variations = is_array($node) && is_array($node['variations'] ?? null) ? $node['variations'] : array();
+        foreach ($variations as $name => $variation) {
+            $before = wp_styles()->get_data('block-style-variation-styles', 'after');
+            $before = is_array($before) ? count($before) : 0;
+            $parsed = array(
+                'blockName' => (string) $block,
+                'attrs' => array('className' => 'is-style-' . $name),
+                'innerBlocks' => array(),
+                'innerHTML' => '',
+                'innerContent' => array(),
+            );
+            $rendered = wp_render_block_style_variation_support_styles($parsed);
+            $after = wp_styles()->get_data('block-style-variation-styles', 'after');
+            $added = is_array($after) ? array_slice($after, $before) : array();
+            $out[] = array(
+                'block' => (string) $block,
+                'name' => (string) $name,
+                'className' => $rendered['attrs']['className'] ?? null,
+                'css' => implode("\n", $added),
+                'ref' => qwgs_has_ref($variation),
+            );
+        }
+    }
+    return $out;
+}
+
 function qwgs_fn(array $c) {
     switch ($c['fn']) {
         case 'blocks':
@@ -200,6 +255,8 @@ function qwgs_fn(array $c) {
             return array('sha256' => hash('sha256', $css), 'bytes' => strlen($css));
         case 'front':
             return qwgs_front($c['queue'] ?? array(), $c['onDemand'] ?? true);
+        case 'variation_css':
+            return qwgs_variation_css();
     }
     throw new InvalidArgumentException('unknown function ' . $c['fn']);
 }

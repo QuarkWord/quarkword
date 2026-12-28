@@ -55,8 +55,8 @@ import org.quarkword.testing.wporacle.ParitySkipList;
  * styles as WordPress answered them, the release's core theme.json, without caps and without the guard (the parity
  * runs read WordPress's bytes). Every session also compares WordPress's global stylesheet (its sha256 and size) and
  * the front end's {@code global-styles} items for an empty queue, for every core block's style handle and for the
- * session's own queue, and with block assets not loading on demand. The comparison is active only with
- * {@code -Pwp-parity}.
+ * session's own queue, and with block assets not loading on demand, and the stylesheet of an instance of every block
+ * style variation the merged styles hold. The comparison is active only with {@code -Pwp-parity}.
  */
 class GlobalStylesParityTest {
 
@@ -64,10 +64,10 @@ class GlobalStylesParityTest {
     static final Path SKIPS = Path.of("src/test/resources/wp-parity-skip.txt");
     static final Path FAILURES = Path.of("target/wp-parity-failures.json");
     /**
-     * The green run's comparisons (53 sessions, 30 of them guarded too, each with its front-end aspects), rounded down
-     * to a multiple of 100.
+     * The green run's comparisons (1625: 53 sessions, 30 of them guarded too, each with its front-end aspects, and 710
+     * variation instances over all sessions), rounded down to a multiple of 100.
      */
-    static final int MIN_COMPARISONS = 900;
+    static final int MIN_COMPARISONS = 1600;
     /**
      * The bound of the whole comparison: eight times its time on the machine it was measured on (24 s; the CI runners
      * are about two and a half times slower), rounded up to whole minutes.
@@ -87,9 +87,11 @@ class GlobalStylesParityTest {
         DirectoryThemeSourceFiles folders = folders();
         List<ParitySessions.Session> sessions = sessions(folders);
         ParityRun run = new ParityRun("global-styles", ParitySkipList.load(SKIPS), FAILURES);
-        List<String> throwsSeen = compare(folders, sessions, run);
+        List<String> variationsLeftOut = new ArrayList<>();
+        List<String> throwsSeen = compare(folders, sessions, run, variationsLeftOut);
         System.out.println("global-styles parity: " + sessions.size() + " sessions, " + run.comparisons()
-                + " comparisons, " + run.mismatches().size() + " differences");
+                + " comparisons, " + run.mismatches().size() + " differences, " + variationsLeftOut.size()
+                + " variation instances left out (a ref, compared through the pages)");
         run.assertParity(MIN_COMPARISONS);
         // a skip entry may excuse a difference from WordPress, never a QuarkWord exception
         assertThat(throwsSeen).as("sessions where QuarkWord threw").isEmpty();
@@ -106,14 +108,21 @@ class GlobalStylesParityTest {
 
     /**
      * Runs every session in php, then compares QuarkWord's answers with WordPress's in {@code run}; returns the
-     * sessions where QuarkWord threw.
+     * sessions where QuarkWord threw. The variation instances left out of the comparison are added to
+     * {@code variationsLeftOut}.
      */
-    static List<String> compare(DirectoryThemeSourceFiles folders, List<ParitySessions.Session> sessions, ParityRun run)
+    static List<String> compare(
+            DirectoryThemeSourceFiles folders,
+            List<ParitySessions.Session> sessions,
+            ParityRun run,
+            List<String> variationsLeftOut)
             throws IOException, InterruptedException {
         String core = Files.readString(ReleaseTree.ensure().resolve("wp-includes/theme.json"));
         Map<String, ParitySessions.Answers> answers = new LinkedHashMap<>();
         for (ParitySessions.Session session : sessions) {
-            answers.put(session.id(), ParitySessions.run(session, withFront(cases(guarded(session)), session)));
+            answers.put(
+                    session.id(),
+                    ParitySessions.run(session, withVariationCss(withFront(cases(guarded(session)), session))));
         }
         List<String> units = new ArrayList<>(unitsIn(OracleJson.MAPPER.readTree(core)));
         for (ParitySessions.Session session : sessions) {
@@ -151,6 +160,7 @@ class GlobalStylesParityTest {
                         comparable(wordpress.value(aspect)),
                         ours.getOrDefault(aspect, "missing"));
             }
+            compareVariationCss(session, wordpress, ours, run, variationsLeftOut);
         }
         return throwsSeen;
     }
@@ -276,6 +286,7 @@ class GlobalStylesParityTest {
             out.put(STYLESHEET, comparable(sheet));
         }
         out.putAll(oursFront(folders, session, wordpress, sources, site));
+        out.putAll(oursVariationCss(folders, wordpress, sources, site));
         return out;
     }
 
@@ -493,5 +504,103 @@ class GlobalStylesParityTest {
         } catch (JsonProcessingException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    // Block style variation instances: the stylesheet of an instance of every variation the merged styles hold.
+
+    /** The aspect of one variation instance, followed by {@code /<block>/<name>}. */
+    static final String VARIATION_CSS = "variation-css";
+
+    /**
+     * {@code cases} followed by the case answering every variation instance's stylesheet, last: once WordPress has
+     * written an instance, the global stylesheet it writes in the same process differs.
+     */
+    static List<ParitySessions.Case> withVariationCss(List<ParitySessions.Case> cases) {
+        List<ParitySessions.Case> out = new ArrayList<>(cases);
+        out.add(ParitySessions.Case.of(VARIATION_CSS, "variation_css"));
+        return out;
+    }
+
+    /**
+     * Compares each variation instance WordPress wrote, by block type and variation name: its class names and its
+     * stylesheet. An instance whose variation holds a {@code ref} is left out (its values are resolved against the
+     * page's merged data, which the pages compare) and added to {@code leftOut}.
+     */
+    static void compareVariationCss(
+            ParitySessions.Session session,
+            ParitySessions.Answers wordpress,
+            Map<String, String> ours,
+            ParityRun run,
+            List<String> leftOut)
+            throws IOException {
+        for (JsonNode pair : wordpress.value(VARIATION_CSS)) {
+            String key =
+                    variationKey(pair.path("block").asText(), pair.path("name").asText());
+            if (pair.path("ref").asBoolean(false)) {
+                leftOut.add(session.id() + " " + key);
+                continue;
+            }
+            ObjectNode theirs = NODES.objectNode();
+            theirs.set("className", pair.path("className"));
+            theirs.set("css", pair.path("css"));
+            run.compare(session.id(), key, comparable(theirs), ours.getOrDefault(key, "missing"));
+        }
+    }
+
+    private static String variationKey(String block, String name) {
+        return VARIATION_CSS + "/" + block + "/" + name;
+    }
+
+    /**
+     * QuarkWord's instance of every variation WordPress wrote one for, through the global styles module's bean over
+     * the site's {@link ResolvedStyles}: the variation as the merged styles hold it, without its {@code elements} and
+     * {@code blocks}, which go apart, the merged settings' viewport, and WordPress's instance name (a variation
+     * WordPress wrote no instance class for takes {@code <name>--0}). The class names are the variation's class, then
+     * the instance class when the stylesheet is not empty.
+     */
+    static Map<String, String> oursVariationCss(
+            DirectoryThemeSourceFiles folders,
+            ParitySessions.Answers wordpress,
+            ThemeSourceSet sources,
+            SiteResolution site)
+            throws IOException {
+        ResolvedStyles styles =
+                ResolvedStyles.of(site, sources.blockTheme(), sources.supports().has("disable-layout-styles"), folders);
+        ThemeJsonVariationCss bean =
+                new ThemeJsonVariationCss(() -> styles, (resolved, block, variation, notices) -> {}, () -> "");
+        JsonNode merged = styles.styles();
+        JsonNode viewport = styles.settings().path("viewport");
+        Map<String, String> out = new LinkedHashMap<>();
+        for (JsonNode pair : wordpress.value(VARIATION_CSS)) {
+            String block = pair.path("block").asText();
+            String name = pair.path("name").asText();
+            String theirsClass = pair.path("className").asText("");
+            String prefix = "is-style-" + name + "--";
+            int at = theirsClass.lastIndexOf(" " + prefix);
+            String instance = at < 0 ? name + "--0" : theirsClass.substring(at + 1 + "is-style-".length());
+            JsonNode found =
+                    merged.path("blocks").path(block).path("variations").path(name);
+            JsonNode variation = found.isMissingNode() ? NODES.objectNode() : found.deepCopy();
+            JsonNode elements = NODES.objectNode();
+            JsonNode blocks = NODES.objectNode();
+            if (variation instanceof ObjectNode object) {
+                JsonNode e = object.remove("elements");
+                JsonNode b = object.remove("blocks");
+                elements = e == null ? elements : e;
+                blocks = b == null ? blocks : b;
+            }
+            String css = bean.css(
+                    block,
+                    instance,
+                    variation,
+                    elements,
+                    blocks,
+                    viewport.isMissingNode() ? NODES.nullNode() : viewport);
+            ObjectNode answer = NODES.objectNode();
+            answer.put("className", "is-style-" + name + (css.isEmpty() ? "" : " is-style-" + instance));
+            answer.put("css", css);
+            out.put(variationKey(block, name), comparable(answer));
+        }
+        return out;
     }
 }
