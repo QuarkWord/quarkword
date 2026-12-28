@@ -13,8 +13,8 @@ class PageNormalizerTest {
     private static final Duration LIMIT = Duration.ofSeconds(10);
     private static final String H = "http://example.org";
 
-    // The open-gap elements as WordPress 7.1.3 prints them on the default theme's pages at style budget 0 (openings
-    // and closings as printed; the text inside is the test's own).
+    // The global styles element, compared, and the open-gap elements, as WordPress 7.1.3 prints them on the default
+    // theme's pages at style budget 0 (openings and closings as printed; the text inside is the test's own).
     static final String GLOBAL_STYLES = "<style id=\"global-styles-inline-css\">\n:root{--a:1}\n</style>";
     static final String VARIATION_STYLES =
             "<style id=\"block-style-variation-styles-inline-css\">\n.is-style-x--1{color:red}\n</style>";
@@ -51,7 +51,6 @@ class PageNormalizerTest {
     void removesOnlyTheOpenGapElements() {
         // each element, as printed, goes with the one line feed after it
         for (String gap : List.of(
-                GLOBAL_STYLES,
                 VARIATION_STYLES,
                 FONTS,
                 IMPORT_MAP,
@@ -81,7 +80,7 @@ class PageNormalizerTest {
                 + "<link rel=\"icon\" href=\"" + H + "/i.png\" sizes=\"32x32\" />\n</head>\n";
         assertThat(PageNormalizer.withoutOpenGaps(head))
                 .isEqualTo("<link rel='stylesheet' id='wp-block-library-css' href='x' media='all' />\n"
-                        + SUPPORTS + "\n" + STYLESHEET + "\n"
+                        + GLOBAL_STYLES + "\n" + SUPPORTS + "\n" + STYLESHEET + "\n"
                         + REST_LINK + "<link rel=\"icon\" href=\"" + H + "/i.png\" sizes=\"32x32\" />\n</head>\n");
         String foot = "</div>\n" + SPECULATION + "\n" + MODULE + "\n" + COMMENT_REPLY + "\n" + MODULE_DATA
                 + "\n</body>\n</html>\n";
@@ -96,17 +95,18 @@ class PageNormalizerTest {
                 "<script src=\"/c.js\" id=\"comment-reply-js\" async></script>",
                 "<script type=\"application/json\" id=\"wp-script-module-data-@wordpress/x\">{}</script>",
                 "<style class='wp-fonts-local'>x</style>",
-                "<style media=\"all\" id=\"global-styles-inline-css\">x</style>",
-                "<STYLE ID=\"global-styles-inline-css\">x</style>")) {
+                "<style media=\"all\" id=\"block-style-variation-styles-inline-css\">x</style>",
+                "<STYLE ID=\"block-style-variation-styles-inline-css\">x</style>")) {
             assertThat(PageNormalizer.withoutOpenGaps("a" + moved + "\nb"))
                     .as(moved)
                     .isEqualTo("ab");
         }
 
-        // look-alikes are kept byte for byte
+        // the global styles element and look-alikes are kept byte for byte
         for (String kept : List.of(
-                "<style id=\"global-styles-x\">x</style>",
-                "<style id=\"global-styles-inline-css-2\">x</style>",
+                GLOBAL_STYLES,
+                "<style id=\"block-style-variation-styles-x\">x</style>",
+                "<style id=\"block-style-variation-styles-inline-css-2\">x</style>",
                 "<style class=\"wp-fonts-local other\">x</style>",
                 "<script type=\"text/javascript\">var a = 'wp-importmap';</script>",
                 "<script id=\"wp-importmap\">{}</script>",
@@ -128,7 +128,7 @@ class PageNormalizerTest {
         String inside = "<script type=\"text/template\"><script id=\"x-js\" src=\"/c.js\"></script>\n</script>";
         assertThat(PageNormalizer.withoutOpenGaps(inside)).isEqualTo(inside);
         // an element that never closes stays
-        String open = "a\n<style id=\"global-styles-inline-css\">x";
+        String open = "a\n<style id=\"block-style-variation-styles-inline-css\">x";
         assertThat(PageNormalizer.withoutOpenGaps(open)).isEqualTo(open);
         String unterminated = "a\n<script id=\"x-js\" src=\"/c.js";
         assertThat(PageNormalizer.withoutOpenGaps(unterminated)).isEqualTo(unterminated);
@@ -138,11 +138,10 @@ class PageNormalizerTest {
                 + SPECULATION + "\n</body>\n</html>\n";
         assertThat(PageNormalizer.withoutOpenGaps(none)).isSameAs(none);
 
-        // the list: the elements of the three slices, in their order
+        // the list: the elements of the two slices, in their order
         assertThat(PageNormalizer.GAPS)
                 .extracting(PageNormalizer.Gap::tag, PageNormalizer.Gap::slice)
                 .containsExactly(
-                        tuple("style", "M3h"),
                         tuple("style", "M3h"),
                         tuple("style", "M3h"),
                         tuple("script", "M3j"),
@@ -165,6 +164,25 @@ class PageNormalizerTest {
         assertTimeoutPreemptively(
                 LIMIT,
                 () -> assertThat(PageNormalizer.withoutOpenGaps(big.toString())).isEqualTo(expected));
+    }
+
+    @Test
+    void globalStylesElementIsCompared() {
+        // the theme.json global styles print on every page kind, so both sides keep the element, byte for byte
+        for (String element : List.of(
+                GLOBAL_STYLES,
+                "<style media=\"all\" id=\"global-styles-inline-css\">x</style>",
+                "<STYLE ID=\"global-styles-inline-css\">x</style>")) {
+            String page = "<head>\n" + element + "\n<meta x>\n";
+            assertThat(PageNormalizer.withoutOpenGaps(page)).as(element).isSameAs(page);
+        }
+        // the open gaps around it still go, the element and its line feed stay
+        String head = "<link rel='stylesheet' id='wp-block-library-css' href='x' media='all' />\n" + GLOBAL_STYLES
+                + "\n" + VARIATION_STYLES + "\n" + SUPPORTS + "\n" + FONTS + "\n</head>\n";
+        assertThat(PageNormalizer.withoutOpenGaps(head))
+                .isEqualTo("<link rel='stylesheet' id='wp-block-library-css' href='x' media='all' />\n" + GLOBAL_STYLES
+                        + "\n" + SUPPORTS + "\n</head>\n");
+        assertThat(PageNormalizer.GAPS).noneMatch(gap -> gap.identifying().containsValue("global-styles-inline-css"));
     }
 
     @Test

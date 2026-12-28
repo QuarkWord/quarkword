@@ -11,10 +11,10 @@ import java.util.Map;
  * Makes two whole pages comparable: removes, on both sides, the elements a later slice prints (the open gaps), and
  * splits a page into its head and its body.
  *
- * <p>The open gaps are a closed list, {@link #GAPS}: the theme.json global styles, the block style variation styles
- * and the font faces (M3h), and the import map, module preloads, script modules, script module data and classic
- * scripts with their inline parts (M3j). Nothing else is removed: the speculation rules, every other style and every
- * link stay and are compared.
+ * <p>The open gaps are a closed list, {@link #GAPS}: the block style variation styles and the font faces (M3h), and
+ * the import map, module preloads, script modules, script module data and classic scripts with their inline parts
+ * (M3j). Nothing else is removed: the theme.json global styles element, the speculation rules, every other style and
+ * every link stay and are compared.
  */
 public final class PageNormalizer {
 
@@ -74,7 +74,6 @@ public final class PageNormalizer {
 
     /** The open-gap elements, in this order, each with its slice. */
     public static final List<Gap> GAPS = List.of(
-            gap("style", "</style>", "M3h", "id", "global-styles-inline-css"),
             gap("style", "</style>", "M3h", "id", "block-style-variation-styles-inline-css"),
             gap("style", "</style>", "M3h", "class", "wp-fonts-local"),
             gap("script", "</script>", "M3j", "id", "wp-importmap", "type", "importmap"),

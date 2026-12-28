@@ -50,7 +50,9 @@ class PageParityDbTest {
      * (10 for a case that renders markup, 4 for a page case), less the comparisons the known differences cover, for
      * {@code g5-bindings.json} (3 cases, 30), {@code g5-pages.json} (24 page cases, 94: 2 covered),
      * {@code g5-parts.json} (2, 18: 2 covered), {@code g5-patterns-probe.json} (1, 10) and the generated cases, one per
-     * pattern file of the default theme (98, 918: 62 covered).
+     * pattern file of the default theme (98, 918: 62 covered). The head of each of the 24 page cases holds the global
+     * styles element on both sides and compares it byte for byte; it is part of the head aspect, so the count is the
+     * same as when the element was left out of the comparison.
      */
     static final int MIN_COMPARISONS = 1069;
 
