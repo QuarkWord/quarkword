@@ -262,7 +262,6 @@ tag name and its identifying attributes, whatever their order:
 
 | Element | Identified by | Slice |
 | --- | --- | --- |
-| `style` | `id="global-styles-inline-css"` (theme.json global styles) | M3h |
 | `style` | `id="block-style-variation-styles-inline-css"` | M3h |
 | `style` | `class="wp-fonts-local"` (font faces) | M3h |
 | `script` | `id="wp-importmap"` and `type="importmap"` | M3j |
@@ -273,7 +272,11 @@ tag name and its identifying attributes, whatever their order:
 | `script` | an `id` ending `-js-before`, `-js-after` or `-js-extra` | M3j |
 
 The speculation rules (`<script type="speculationrules">`) are compared, and so is every other style and link,
-the skip-link styles' link among them (at budget 0 WordPress prints it as a link). `PageNormalizer.head` and
+the skip-link styles' link among them (at budget 0 WordPress prints it as a link). The theme.json global styles
+element (`<style id="global-styles-inline-css">`) is compared too, byte for byte, on the default theme's page cases
+(block canvases). The base run's two classic page cases print an empty page on both sides (the harness's classic
+theme never prints a head), so the classic hoist's element is checked against WordPress's digests in the theme
+module's tests, not in a page run. `PageNormalizer.head` and
 `body` split a page at the first `</head>` and the line feed after it. Ids in a page go through `RenderNormalizer` as
 in the other modes; its term archive classes and REST paths are the places only pages print.
 
