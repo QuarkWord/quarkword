@@ -40,7 +40,9 @@ default theme, converted from the pinned release by `testing/wp-default-theme`, 
   the front page, a post, pages and a child page, a page with a custom template, the archives, searches, a path that
   names nothing, the second page of posts, a protected post, a static front page with its posts page, a site that
   asks search engines not to index it, and pages whose site name, search query, author or post title hold markup.
-  Every case id starts with `pages-`. Outputs go to `target/render-parity-pages/`.
+  Each page's head holds the theme.json global styles element (`global-styles`), compared byte for byte with
+  WordPress's like the rest of the head. Every case id starts with `pages-`. Outputs go to
+  `target/render-parity-pages/`.
 - All three runs are `RenderParityRun`; each asserts the known differences whose case-glob matches its own cases, and
   an entry matching the cases of two folders, or of none, fails every run. A case that renders markup is compared on
   the ten aspects above, with its known differences in `render-parity-known-differences.txt` (labels of the
