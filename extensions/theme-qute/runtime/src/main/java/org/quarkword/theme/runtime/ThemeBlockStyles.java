@@ -1,6 +1,5 @@
 package org.quarkword.theme.runtime;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import java.util.ArrayList;
@@ -9,33 +8,40 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import org.quarkword.blocks.BlockType;
-import org.quarkword.blocks.BlockTypeRegistry;
+import org.jboss.logging.Logger;
 import org.quarkword.blocksrender.supports.RegisteredBlockStyles;
+import org.quarkword.globalstyles.GlobalStyles;
+import org.quarkword.globalstyles.ResolvedStyles;
 import org.quarkword.theme.InstalledTheme;
 import org.quarkword.theme.ThemeDeclaration;
 import org.quarkword.theme.ThemeRegistry;
 
 /**
- * The block styles of the current site, WordPress's {@code WP_Block_Styles_Registry}: the styles the block types
- * declare in their {@code block.json}, then the {@code blockStyles} of the active theme's {@code quarkword-theme.json}
- * and of its parent's, as WordPress runs a child theme's {@code functions.php} before its parent's. A style a later
+ * The block styles of the current site, WordPress's {@code WP_Block_Styles_Registry}: the {@code blockStyles} of the
+ * active theme's {@code quarkword-theme.json} and of its parent's, as WordPress runs a child theme's
+ * {@code functions.php} before its parent's, then the styles the theme's style partials register, as the site's global
+ * styles resolved them ({@link ResolvedStyles#blockStyleRegistry()}); never a type's own {@code block.json} styles,
+ * which WordPress does not register. The inline CSS ({@link #inlineStyles}) is the declarations': a style a later
  * declaration registers again for the same block replaces the earlier one in its place, as WordPress's registry
  * replaces it.
  *
- * <p>Each answer reads the current site's active theme ({@link ThemeRegistry#active()}); what is kept is the installed
- * themes' immutable declarations, never anything per site. Outside a site the default theme answers.
+ * <p>Each answer reads the current site's active theme ({@link ThemeRegistry#active()}) and resolved styles
+ * ({@link GlobalStyles#current()}); what is kept is the installed themes' immutable declarations, never anything per
+ * site. Outside a site the default theme answers. When the site's global styles cannot be resolved, {@link #has}
+ * answers from the declarations alone.
  */
 @ApplicationScoped
 public class ThemeBlockStyles implements RegisteredBlockStyles {
 
+    private static final Logger LOG = Logger.getLogger(ThemeBlockStyles.class);
+
     private final ThemeRegistry themes;
-    private final BlockTypeRegistry types;
+    private final GlobalStyles globalStyles;
 
     @Inject
-    public ThemeBlockStyles(ThemeRegistry themes, BlockTypeRegistry types) {
+    public ThemeBlockStyles(ThemeRegistry themes, GlobalStyles globalStyles) {
         this.themes = Objects.requireNonNull(themes, "themes");
-        this.types = Objects.requireNonNull(types, "types");
+        this.globalStyles = Objects.requireNonNull(globalStyles, "globalStyles");
     }
 
     @Override
@@ -43,22 +49,15 @@ public class ThemeBlockStyles implements RegisteredBlockStyles {
         if (blockName == null || styleName == null) {
             return false;
         }
-        return typeDeclares(blockName, styleName) || declared(blockName).containsKey(styleName);
-    }
-
-    /** Whether the registered block type's own {@code styles} list has an entry named {@code styleName}. */
-    private boolean typeDeclares(String blockName, String styleName) {
-        Optional<BlockType> type = types.find(blockName);
-        if (type.isEmpty()) {
-            return false;
+        List<String> registered;
+        try {
+            registered = globalStyles.current().blockStyleRegistry().get(blockName);
+        } catch (RuntimeException e) {
+            // the page keeps the theme's declared styles rather than failing
+            LOG.debugf(e, "The block style registry of the site could not be read; the declared styles answer");
+            return declared(blockName).containsKey(styleName);
         }
-        for (JsonNode style : type.get().styles()) {
-            JsonNode name = style.path("name");
-            if (name.isTextual() && styleName.equals(name.textValue())) {
-                return true;
-            }
-        }
-        return false;
+        return registered != null && registered.contains(styleName);
     }
 
     @Override

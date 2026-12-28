@@ -1,0 +1,4 @@
+{ "version": 3, "title": "Warm",
+  "settings": { "color": { "palette": [ { "slug": "accent", "color": "#ff8800", "name": "Accent" } ] },
+    "typography": { "fontFamilies": [ { "name": "Qw Warm", "slug": "qw-warm", "fontFamily": "QwWarm", "fontFace": [ { "fontFamily": "QwWarm", "src": "file:./assets/fonts/qw-warm.woff2" } ] } ] } },
+  "styles": { "color": { "background": "var:preset|color|accent" } } }

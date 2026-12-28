@@ -1,0 +1,4 @@
+{ "version": 3, "title": "Dark",
+  "settings": { "color": { "palette": [ { "slug": "base", "color": "#000000", "name": "Base" }, { "slug": "contrast", "color": "#eeeeee", "name": "Contrast" } ] },
+    "typography": { "fontFamilies": [ { "name": "Qw Serif", "slug": "qw-serif", "fontFamily": "\"Qw Serif\", serif", "fontFace": [ { "fontFamily": "Qw Serif", "fontWeight": "400", "src": [ "file:./assets/fonts/qw-serif.woff2" ] } ] } ] } },
+  "styles": { "color": { "background": "var:preset|color|base" }, "typography": { "fontFamily": "var:preset|font-family|qw-serif" } } }

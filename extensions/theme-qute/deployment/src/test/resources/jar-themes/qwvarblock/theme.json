@@ -1,0 +1,34 @@
+{
+	"version": 3,
+	"settings": {
+		"appearanceTools": true,
+		"layout": { "contentSize": "640px", "wideSize": "1000px" },
+		"color": { "palette": [
+			{ "slug": "base", "color": "#ffffff", "name": "Base" },
+			{ "slug": "contrast", "color": "#111111", "name": "Contrast" },
+			{ "slug": "accent", "color": "#cc3300", "name": "Accent" }
+		] },
+		"typography": { "fontFamilies": [
+			{ "name": "Qw Sans", "slug": "qw-sans", "fontFamily": "\"Qw Sans\", sans-serif", "fontFace": [
+				{ "fontFamily": "Qw Sans", "fontStyle": "normal", "fontWeight": "200 800", "src": [ "file:./assets/fonts/qw-sans.ttf", "file:./assets/fonts/qw-sans.woff2" ], "fontDisplay": "swap", "unicodeRange": "U+0000-00FF, U+0131" },
+				{ "fontFamily": "Qw Sans", "fontStyle": "italic", "fontWeight": 400, "src": "file:./assets/fonts/qw-sans-italic.woff2", "fontDisplay": "bogus", "fontVariationSettings": "'wght' 400", "fontStretch": "normal", "sizeAdjust": "0", "ascentOverride": "90%", "notAProperty": "x" }
+			] },
+			{ "name": "Qw Mono", "slug": "qw-mono", "fontFamily": "QwMono, monospace", "fontFace": [
+				{ "fontFamily": "QwMono", "src": [ "https://cdn.example/qwmono.woff", "data:font/woff2;base64,AAAA", "file:./assets/fonts/qwmono.otf", "https://cdn.example/qwmono.woff2?v=2" ] }
+			] },
+			{ "name": "System", "slug": "system", "fontFamily": "-apple-system, sans-serif" }
+		] },
+		"spacing": { "blockGap": true }
+	},
+	"styles": {
+		"spacing": { "blockGap": "1.5rem" },
+		"color": { "text": "var:preset|color|contrast" },
+		"typography": { "fontFamily": "var:preset|font-family|qw-sans" },
+		"variations": { "qw-card": { "border": { "radius": "9px" } } },
+		"blocks": {
+			"core/social-links": { "variations": { "pill-shape": { "spacing": { "blockGap": "3rem" } } } },
+			"core/group": { "variations": { "qw-panel": { "spacing": { "blockGap": "2.5rem" }, "color": { "text": "#222222" } } } }
+		}
+	},
+	"templateParts": [ { "name": "header", "title": "Header", "area": "header" } ]
+}

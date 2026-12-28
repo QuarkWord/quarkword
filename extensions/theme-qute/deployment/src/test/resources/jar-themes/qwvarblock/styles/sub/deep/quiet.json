@@ -1,0 +1,1 @@
+{ "version": 3, "title": "Quiet Note", "blockTypes": [ "core/paragraph" ], "styles": { "typography": { "fontSize": "0.8rem" } } }

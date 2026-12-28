@@ -280,8 +280,18 @@ class ThemeBlockStylesDbTest {
                 .isFalse();
         assertThat(inRequest(canvas, () -> blockStyles.inlineStyles("core/list")))
                 .isEmpty();
+        // a block type's own block.json styles are never in the registry
+        for (SiteId site : List.of(parent, kid.id, canvas)) {
+            assertThat(inRequest(site, () -> blockStyles.has("core/quote", "plain")))
+                    .isFalse();
+            assertThat(inRequest(site, () -> blockStyles.has("core/button", "outline")))
+                    .isFalse();
+            assertThat(inRequest(site, () -> blockStyles.has("core/image", "rounded")))
+                    .isFalse();
+        }
         // outside any site: the default theme's
         assertThat(blockStyles.has("core/list", "qwp-check")).isTrue();
+        assertThat(blockStyles.has("core/button", "outline")).isFalse();
     }
 
     /** Two sites, one on the theme with block styles and one on a theme without, asked in turn from two threads. */

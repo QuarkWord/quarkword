@@ -1,0 +1,1 @@
+{"version":1,"blockStyles":[{"block":"qw/box","name":"qw-boxy","label":"Boxy","inlineStyle":".is-style-qw-boxy{outline:1px solid red}"},{"block":"qw/boxed","name":"qw-boxed-x","label":"Boxed X","inlineStyle":".is-style-qw-boxed-x{outline:2px solid blue}"},{"block":"core/paragraph","name":"qw-inline","label":"Inline","inlineStyle":".is-style-qw-inline{color:teal}"}]}
