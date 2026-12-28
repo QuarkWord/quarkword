@@ -14,7 +14,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -440,8 +439,4 @@ class VariationsTest {
         assertThat(SupportsAccess.resolveRefs(JSON.readTree("{\"a\":{\"ref\":[\"x\"]},\"b\":1}"), root))
                 .isEqualTo(JSON.readTree("{\"b\":1}"));
     }
-
-    @Test
-    @Disabled("M3h: theme.json partial variations register block styles (bt-174) with the theme-styles module")
-    void partialVariationsRegisterBlockStyles() {}
 }

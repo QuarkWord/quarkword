@@ -127,10 +127,11 @@ class BlockSupportsDbTest {
                         .path("layout")
                         .isObject())
                 .isTrue();
-        // the default RegisteredBlockStyles answers from the registered types' block.json styles
-        assertThat(blockStyles.has("core/quote", "plain")).isTrue();
-        assertThat(blockStyles.has("core/image", "rounded")).isTrue();
-        assertThat(blockStyles.has("core/button", "outline")).isTrue();
+        // the default RegisteredBlockStyles registers nothing: WordPress's registry never holds a type's block.json
+        // styles, and without a theme module no theme registers any
+        assertThat(blockStyles.has("core/quote", "plain")).isFalse();
+        assertThat(blockStyles.has("core/image", "rounded")).isFalse();
+        assertThat(blockStyles.has("core/button", "outline")).isFalse();
         assertThat(blockStyles.has("core/button", "plain")).isFalse();
         assertThat(blockStyles.has("core/paragraph", "default")).isFalse();
         assertThat(blockStyles.has("core/nope", "default")).isFalse();

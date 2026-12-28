@@ -99,9 +99,8 @@ none insecure_home_url D46 the insecure-URL gate reads home as on a plain-HTTP r
 # generated supports families here leave button widths out.
 t13-button-width html D1 core/button has no renderer without the core blocks module, which renders its dimensions.width markup and compares it in its own markup comparison
 # Registration-time differences no oracle case shows: the harness registers every type up front and loads each theme's
-# registered block styles from its fixture (README D47, D48).
+# registered block styles from its fixture (README D47).
 none supports_render D47 no late block type registration: every type gets the support attributes, where WordPress gives a type registered after init 22 none and its supports see unvalidated values
-none supports_render D48 theme.json partial variations are not registered as block styles by the shipped RegisteredBlockStyles (M3h): the layout gap fallback ignores their blockGap
 none main_query D49 the REST render of a password form never shows the invalid-password notice; WordPress shows it when the request carries the post-password cookie and its referrer is the post's permalink (no parity family renders a REST request with a referrer)
 none bindings D50 without the core blocks module none of the core binding sources (post-meta, post-data, term-data, pattern-overrides) is registered, so a core binding keeps the saved attribute; with it each binds as in WordPress: none of this comparison's cases binds an attribute
 none post_data D51 a protected post data post shows its password form, not its content, after a nested post loop; WordPress shows the content (no parity family nests a post loop: pinned by LoopItemsDbTest, PostContentDbTest and the REST collection test)

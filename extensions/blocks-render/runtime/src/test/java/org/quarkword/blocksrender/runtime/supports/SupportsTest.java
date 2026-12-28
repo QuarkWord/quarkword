@@ -410,16 +410,20 @@ class SupportsTest {
         }
     }
 
-    /** The default registry answers from the types' styles lists. */
+    /**
+     * The default registry registers nothing: WordPress 7.1.3's registry never holds a type's {@code block.json}
+     * styles ({@code is_registered} is false for the button's {@code outline}, the social links' {@code pill-shape}
+     * and the image's {@code rounded} after a page), and without a theme module no theme registers any.
+     */
     @Test
-    void defaultBlockStylesComeFromTheTypes() {
-        Optional<BlockType> button = Optional.of(CoreBlockFixtures.type("core/button"));
-        assertThat(DefaultRegisteredBlockStyles.declares(button, "fill")).isTrue();
-        assertThat(DefaultRegisteredBlockStyles.declares(button, "outline")).isTrue();
-        assertThat(DefaultRegisteredBlockStyles.declares(button, "default")).isFalse();
-        assertThat(DefaultRegisteredBlockStyles.declares(Optional.of(CoreBlockFixtures.type("core/group")), "tight"))
-                .isFalse();
-        assertThat(DefaultRegisteredBlockStyles.declares(Optional.empty(), "fill"))
-                .isFalse();
+    void hb11DefaultRegistryHoldsNoBlockJsonStyle() {
+        DefaultRegisteredBlockStyles registry = new DefaultRegisteredBlockStyles();
+        assertThat(CoreBlockFixtures.type("core/button").styles()).isNotEmpty();
+        assertThat(registry.has("core/button", "fill")).isFalse();
+        assertThat(registry.has("core/button", "outline")).isFalse();
+        assertThat(registry.has("core/social-links", "pill-shape")).isFalse();
+        assertThat(registry.has("core/image", "rounded")).isFalse();
+        assertThat(registry.has("core/group", "tight")).isFalse();
+        assertThat(registry.inlineStyles("core/button")).isEmpty();
     }
 }
