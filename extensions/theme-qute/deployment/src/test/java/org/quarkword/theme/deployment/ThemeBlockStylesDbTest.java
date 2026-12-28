@@ -40,10 +40,10 @@ import org.quarkword.security.SystemIdentity;
  * here with the same styles added to its declaration), {@code qwcanvas} registering none.
  *
  * <p>Each expected head is WordPress's for the same theme files, rows and request with every stylesheet linked (an
- * inline budget of 0, as the application is configured here), without its {@code global-styles} element (exactly the
- * bytes from {@code <style id="global-styles-inline-css">} through its {@code </style>} and the one line feed
- * after it),
- * which is not printed yet. The host and the post's date are this test's own.
+ * inline budget of 0, as the application is configured here). On the block themes its {@code global-styles} element
+ * is written as its digest line, in WordPress's head and in the head printed here alike; the classic theme's
+ * comparisons end before that element, which is not printed there yet. The host and the post's date are this test's
+ * own.
  */
 class ThemeBlockStylesDbTest {
 
@@ -76,6 +76,7 @@ class ThemeBlockStylesDbTest {
     static final QuarkusExtensionTest app = ThemeApp.with(
                     ThemeBlockStylesDbTest::themes,
                     ThemeBlockStylesDbTest.class,
+                    GlobalStylesDigests.class,
                     PageSites.class,
                     Jdbc.class,
                     RawHttp.class)
@@ -140,7 +141,14 @@ class ThemeBlockStylesDbTest {
 
     /** As {@link #patternsHead(String, String)}, with the stored block-support styles {@code supports}. */
     static String patternsHead(String h, String blocks, String supports) {
-        return BLOCK_THEME_START + blocks + library(h) + classicThemeStyles(h) + supports + skipLink(h) + api(h);
+        return BLOCK_THEME_START
+                + blocks
+                + library(h)
+                + classicThemeStyles(h)
+                + GlobalStylesDigests.CORE
+                + supports
+                + skipLink(h)
+                + api(h);
     }
 
     static final String GROUP_SUPPORTS = "<style id=\"core-block-supports-inline-css\">\n"
@@ -232,6 +240,7 @@ class ThemeBlockStylesDbTest {
                 .isEqualTo(BLOCK_THEME_START
                         + block(h, "list")
                         + library(h)
+                        + GlobalStylesDigests.CORE
                         + skipLink(h)
                         + link(h, "qwcanvas-style", "/wp-content/themes/qwcanvas/style.css?ver=1.0")
                         + link(h, "qwcanvas-urls", "/wp-content/themes/qwcanvas/css/urls.css?ver=1.0")
@@ -311,10 +320,13 @@ class ThemeBlockStylesDbTest {
 
     // ---- helpers
 
-    /** The head: after {@code <head>} and its line feed, up to {@code </head>}. */
+    /**
+     * The head: after {@code <head>} and its line feed, up to {@code </head>}, its {@code global-styles} element
+     * written as its digest line.
+     */
     static String head(RawHttp.Answer answer) {
         assertThat(answer.status()).isEqualTo(200);
-        return PageSites.head(answer, "<head>\n");
+        return GlobalStylesDigests.digested(PageSites.head(answer, "<head>\n"));
     }
 
     /** A classic page's styles from the block library's link through the classic theme styles' link. */

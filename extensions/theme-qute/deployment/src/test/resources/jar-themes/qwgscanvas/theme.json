@@ -1,0 +1,21 @@
+{
+	"version": 3,
+	"settings": {
+		"color": {
+			"palette": [
+				{ "slug": "qwgs-paper", "color": "#fafafa", "name": "Paper" },
+				{ "slug": "qwgs-coal", "color": "#202020", "name": "Coal" }
+			],
+			"duotone": [
+				{ "slug": "qwgs-ink", "colors": [ "#101010", "#f0f0f0" ], "name": "Ink" }
+			]
+		}
+	},
+	"styles": {
+		"css": "body{--qwgs-root:1}",
+		"blocks": {
+			"core/paragraph": { "color": { "text": "#010203" } },
+			"core/heading": { "css": "color:olive" }
+		}
+	}
+}

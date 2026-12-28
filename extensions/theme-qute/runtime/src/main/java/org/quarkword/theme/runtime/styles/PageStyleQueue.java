@@ -16,14 +16,17 @@ import org.quarkword.theme.ResolvedTemplate;
  * <ol>
  *   <li>{@code wp-img-auto-sizes-contain}, first on every page, content or not;
  *   <li>the handles the request's rendering queued, in the order they were first queued (the empty-template alert's
- *       style before the blocks');
- *   <li>then what the {@code wp_enqueue_scripts} callbacks queue, in their order: {@code wp-block-library};
- *       {@code classic-theme-styles} when neither the theme nor its parent has a {@code theme.json}; the stored
- *       styles with CSS ({@code core-block-supports}, then {@code wp-style-engine-{store}}); the skip link's style
- *       {@code wp-block-template-skip-link} when the page's block template has content (the empty-template alert
- *       counts, a template without a {@code main} too); the active theme's declared styles.
+ *       style before the blocks'), except the two the {@code wp_enqueue_scripts} callbacks of priority 1 queue;
+ *   <li>then what the {@code wp_enqueue_scripts} callbacks queue, in their order: at priority 1
+ *       {@code block-style-variation-styles} and {@code wp-block-custom-css}, each when the rendering queued it; at
+ *       priority 10 {@code wp-block-library}; {@code classic-theme-styles} when neither the theme nor its parent has a
+ *       {@code theme.json}; {@code global-styles}; the stored styles with CSS ({@code core-block-supports}, then
+ *       {@code wp-style-engine-{store}}); the skip link's style {@code wp-block-template-skip-link} when the page's
+ *       block template has content (the empty-template alert counts, a template without a {@code main} too); the
+ *       active theme's declared styles.
  * </ol>
- * A handle already queued keeps its first place. The global styles ({@code global-styles}) are not queued yet.
+ * A handle already queued keeps its first place. The two handles of priority 1 depend on {@code wp-block-library} and
+ * {@code global-styles} ({@link GlobalStylesSource}), so those two print just before the first of them.
  */
 @ApplicationScoped
 public class PageStyleQueue {
@@ -33,6 +36,10 @@ public class PageStyleQueue {
 
     /** The skip link's stylesheet. */
     static final String SKIP_LINK = "wp-block-template-skip-link";
+
+    /** The handles queued at {@code wp_enqueue_scripts} priority 1, in that order. */
+    private static final List<String> PRIORITY_ONE =
+            List.of(GlobalStylesSource.VARIATION_STYLES, GlobalStylesSource.CUSTOM_CSS);
 
     @Inject
     ThemeStyleSource themeStyles;
@@ -44,11 +51,23 @@ public class PageStyleQueue {
     public List<String> canvasQueue(PageContext page, AssetCollector assets) {
         Set<String> queue = new LinkedHashSet<>();
         queue.add(AssetCollector.AUTO_SIZES_HANDLE);
-        queue.addAll(assets.styles());
+        List<String> rendered = assets.styles();
+        for (String handle : rendered) {
+            if (!PRIORITY_ONE.contains(handle)) {
+                queue.add(handle);
+            }
+        }
+        // wp_enqueue_scripts 1: the variation styles, then the blocks' custom CSS
+        for (String handle : PRIORITY_ONE) {
+            if (rendered.contains(handle)) {
+                queue.add(handle);
+            }
+        }
         queue.add(BLOCK_LIBRARY);
         if (!page.theme().themeJsonLists().present()) {
             queue.add(HoistedStyles.CLASSIC_THEME_STYLES);
         }
+        queue.add(GlobalStylesSource.GLOBAL_STYLES);
         queue.addAll(assets.storedStyleCss().keySet());
         if (templateHasContent(page)) {
             queue.add(SKIP_LINK);

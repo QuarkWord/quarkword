@@ -1,0 +1,16 @@
+{
+	"version": 3,
+	"settings": {
+		"color": {
+			"duotone": [
+				{ "slug": "qwgs-bad", "colors": "<style>red</style>", "name": "Bad" }
+			]
+		}
+	},
+	"styles": {
+		"css": "</style><script>alert(3)</script>body{}",
+		"blocks": {
+			"core/paragraph": { "css": "color:red</style>x" }
+		}
+	}
+}

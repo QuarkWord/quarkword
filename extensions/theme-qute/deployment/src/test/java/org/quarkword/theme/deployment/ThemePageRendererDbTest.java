@@ -76,9 +76,10 @@ import org.quarkword.theme.runtime.ThemePageRenderer;
  * speculation rules between the test's items: markers in place of the rest of WordPress's {@code wp_head} and
  * {@code wp_footer} output. The
  * block canvas's head also holds its style queue as WordPress prints it with every stylesheet linked (the application's
- * inline budget is 0), without WordPress's global styles, which are not printed yet: the bytes from
- * {@code <style id="global-styles-inline-css">} through its {@code </style>} and the one line feed after it are removed
- * from WordPress's page, every other byte stays.
+ * inline budget is 0), WordPress's {@code global-styles} element written as its digest line (the page printed here is
+ * digested the same way before the comparison). On a classic theme's page the global styles are not printed yet:
+ * there the bytes from {@code <style id="global-styles-inline-css">} through its {@code </style>} and the one line feed
+ * after it are removed from WordPress's page, every other byte stays.
  *
  * <p>The application holds {@code qwcanvas} (a block theme), {@code qwshellq} (a classic theme with its own
  * {@code qute/document.html}), {@code qwjsonphp} (a classic theme with a {@code theme.json} whose only index is an
@@ -121,7 +122,7 @@ class ThemePageRendererDbTest {
     /**
      * The style queue WordPress prints for the single post of {@code site} on {@code qwcanvas}, every stylesheet
      * linked: the handles the blocks queued as they rendered ({@code wp-block-heading} queued by the tagline's probe),
-     * the block library, the skip link's style and the theme's styles.
+     * the block library, the global styles (their digest line), the skip link's style and the theme's styles.
      */
     static String canvasStyles(Site site) {
         String h = site.home;
@@ -141,6 +142,7 @@ class ThemePageRendererDbTest {
         return out.append("<link rel='stylesheet' id='wp-block-library-css' href='")
                 .append(h)
                 .append("/wp-includes/css/dist/block-library/common.min.css?ver=7.1.3' media='all' />\n")
+                .append(GlobalStylesDigests.CORE)
                 .append("<link rel='stylesheet' id='wp-block-template-skip-link-css' href='")
                 .append(h)
                 .append("/wp-includes/css/wp-block-template-skip-link.min.css?ver=7.1.3' media='all' />\n")
@@ -225,6 +227,7 @@ class ThemePageRendererDbTest {
     static final QuarkusExtensionTest app = ThemeApp.with(
                     ThemePageRendererDbTest::themes,
                     ThemePageRendererDbTest.class,
+                    GlobalStylesDigests.class,
                     Jdbc.class,
                     RawHttp.class,
                     HeadOne.class,
@@ -469,7 +472,7 @@ class ThemePageRendererDbTest {
         String u = site.uploads;
         RawHttp.Answer page = site.get(SINGLE, 0, "");
         assertThat(page.status()).isEqualTo(200);
-        assertThat(page.text())
+        assertThat(GlobalStylesDigests.digested(page.text()))
                 .isEqualTo(canvasOpen(site, canvasStyles(site))
                         + "<body class=\"wp-singular post-template-default single single-post postid-"
                         + site.first.value() + " single-format-standard wp-embed-responsive wp-theme-qwcanvas\">\n\n"

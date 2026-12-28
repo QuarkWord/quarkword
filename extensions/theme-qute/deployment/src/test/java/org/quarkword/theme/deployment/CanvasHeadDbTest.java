@@ -67,10 +67,9 @@ import org.quarkword.theme.runtime.styles.BlockCanvasStyles;
  * block-support styles, hostile handles escaped, and nothing of one request's styles left for the next.
  *
  * <p>Each expected head is the one WordPress printed for the same theme files, rows and request with every stylesheet
- * linked (an inline budget of 0, as the application is configured here) and no site icon. WordPress's global styles
- * are not printed yet, so the expected heads are WordPress's without its {@code global-styles} element: exactly the
- * bytes from {@code <style id="global-styles-inline-css">} through its {@code </style>} and the one line feed after
- * it are removed; every other byte stays. The host and the post's id are this test's own.
+ * linked (an inline budget of 0, as the application is configured here) and no site icon, its {@code global-styles}
+ * element written as its digest line (the head printed here is digested the same way before the comparison); every
+ * other byte stays. The host and the post's id are this test's own.
  */
 class CanvasHeadDbTest {
 
@@ -102,6 +101,7 @@ class CanvasHeadDbTest {
     static final QuarkusExtensionTest app = ThemeApp.with(
                     CanvasHeadDbTest::themes,
                     CanvasHeadDbTest.class,
+                    GlobalStylesDigests.class,
                     Jdbc.class,
                     RawHttp.class,
                     CaseFilter.class,
@@ -190,6 +190,7 @@ class CanvasHeadDbTest {
                 + block(h, "post-content")
                 + block(h, "site-tagline")
                 + library(h)
+                + GlobalStylesDigests.CORE
                 + GROUP_SUPPORTS
                 + skipLink(h)
                 + theme(h)
@@ -208,14 +209,15 @@ class CanvasHeadDbTest {
         assertThat(head(site.get("/", 0, "")))
                 .isEqualTo(CANVAS_START + "<title>Test &#8211; Just another test site</title>\n" + auto()
                         + block(h, "site-title") + block(h, "post-title") + block(h, "post-template")
-                        + block(h, "group") + block(h, "site-tagline") + library(h) + skipLink(h) + theme(h)
+                        + block(h, "group") + block(h, "site-tagline") + library(h) + GlobalStylesDigests.LOOP
+                        + skipLink(h) + theme(h)
                         + "<link rel=\"https://api.w.org/\" href=\"" + h + "/wp-json/\" />");
         RawHttp.Answer missing = site.get("/nope/", 0, "");
         assertThat(missing.status()).isEqualTo(404);
         assertThat(head(missing))
                 .isEqualTo(CANVAS_START + "<title>Page not found &#8211; Test</title>\n" + auto()
                         + block(h, "site-title") + block(h, "paragraph") + block(h, "group")
-                        + block(h, "site-tagline") + library(h) + skipLink(h) + theme(h)
+                        + block(h, "site-tagline") + library(h) + GlobalStylesDigests.CORE + skipLink(h) + theme(h)
                         + "<link rel=\"https://api.w.org/\" href=\"" + h + "/wp-json/\" />");
     }
 
@@ -230,7 +232,8 @@ class CanvasHeadDbTest {
                         + "<style id=\"qw-box-style-inline-css\">\n.qw-box{color:blue}\n"
                         + "/*# sourceURL=qw-box-style-inline-css */\n</style>\n"
                         + block(h, "paragraph") + block(h, "image") + block(h, "heading") + block(h, "group")
-                        + block(h, "post-content") + block(h, "site-tagline") + library(h) + GROUP_SUPPORTS
+                        + block(h, "post-content") + block(h, "site-tagline") + library(h) + GlobalStylesDigests.CORE
+                        + GROUP_SUPPORTS
                         + skipLink(h) + theme(h) + singleLinks(site));
     }
 
@@ -242,7 +245,8 @@ class CanvasHeadDbTest {
                 .isEqualTo(CANVAS_START + POST_TITLE + "<style>.direct-early{color:teal}</style>\n" + auto()
                         + block(h, "site-title") + block(h, "post-title") + block(h, "paragraph") + block(h, "image")
                         + block(h, "heading") + block(h, "group") + block(h, "post-content")
-                        + block(h, "site-tagline") + library(h) + GROUP_SUPPORTS + skipLink(h) + theme(h)
+                        + block(h, "site-tagline") + library(h) + GlobalStylesDigests.CORE + GROUP_SUPPORTS
+                        + skipLink(h) + theme(h)
                         + singleLinks(site) + "<style>.direct{color:green}</style>\n");
     }
 
@@ -256,7 +260,8 @@ class CanvasHeadDbTest {
         assertThat(head.substring(0, head.indexOf("<link rel=\"https://api.w.org/\"")))
                 .isEqualTo(CANVAS_START + POST_TITLE + auto() + block(h, "site-title") + block(h, "post-title")
                         + block(h, "image") + block(h, "post-content") + block(h, "group")
-                        + block(h, "site-tagline") + library(h) + "<style id=\"core-block-supports-inline-css\">\n"
+                        + block(h, "site-tagline") + library(h) + GlobalStylesDigests.DUOTONE
+                        + "<style id=\"core-block-supports-inline-css\">\n"
                         + ".wp-duotone-dark-grayscale.wp-block-image img, .wp-duotone-dark-grayscale.wp-block-image"
                         + " .components-placeholder{filter:var(--wp--preset--duotone--dark-grayscale);}"
                         + ".wp-duotone-000000-ff0000-1.wp-block-image img, .wp-duotone-000000-ff0000-1.wp-block-image"
@@ -285,14 +290,26 @@ class CanvasHeadDbTest {
         // a stored template without any block and without a main element: no link, but its style
         site.row("single", "plain text");
         assertThat(head(site.get(SINGLE, 0, "")))
-                .isEqualTo(
-                        CANVAS_START + POST_TITLE + auto() + library(h) + skipLink(h) + theme(h) + singleLinks(site));
+                .isEqualTo(CANVAS_START
+                        + POST_TITLE
+                        + auto()
+                        + library(h)
+                        + GlobalStylesDigests.CORE
+                        + skipLink(h)
+                        + theme(h)
+                        + singleLinks(site));
         // an empty template a visitor gets (no theme file of its slug): no content, no skip link's style
         site.row("single-post", "");
         RawHttp.Answer empty = site.get(SINGLE, 0, "");
         assertThat(empty.text()).contains("\">\n\n\n");
         assertThat(head(empty))
-                .isEqualTo(CANVAS_START + POST_TITLE + auto() + library(h) + theme(h) + singleLinks(site));
+                .isEqualTo(CANVAS_START
+                        + POST_TITLE
+                        + auto()
+                        + library(h)
+                        + GlobalStylesDigests.CORE
+                        + theme(h)
+                        + singleLinks(site));
     }
 
     @Test
@@ -305,7 +322,7 @@ class CanvasHeadDbTest {
                 .isEqualTo(CANVAS_START + POST_TITLE + auto()
                         + "<link rel='stylesheet' id='wp-empty-template-alert-css'"
                         + " href='" + h + "/wp-includes/css/wp-empty-template-alert.min.css?ver=7.1.3' media='all'"
-                        + " />\n" + library(h) + skipLink(h) + theme(h) + singleLinks(site));
+                        + " />\n" + library(h) + GlobalStylesDigests.CORE + skipLink(h) + theme(h) + singleLinks(site));
         // the next visitor gets the theme's file and nothing the administrator's request queued
         assertThat(head(site.get(SINGLE, 0, ""))).isEqualTo(singleHead(site));
         assertThat(head(site.get(SINGLE, 0, "x-case: box\r\n"))).contains("qw-box-style");
@@ -328,7 +345,8 @@ class CanvasHeadDbTest {
                         + "<style id=\"qw-only&lt;i&gt;-inline-css\">\n.o{y:2}\n"
                         + "/*# sourceURL=qw-only%3Ci%3E-inline-css */\n</style>\n"
                         + block(h, "paragraph") + block(h, "image") + block(h, "heading") + block(h, "group")
-                        + block(h, "post-content") + block(h, "site-tagline") + library(h) + GROUP_SUPPORTS
+                        + block(h, "post-content") + block(h, "site-tagline") + library(h) + GlobalStylesDigests.CORE
+                        + GROUP_SUPPORTS
                         + skipLink(h) + theme(h) + singleLinks(site));
     }
 
@@ -345,9 +363,12 @@ class CanvasHeadDbTest {
         }
     }
 
-    /** The page's head: from after {@code <head>} and its line feed up to {@code </head>}. */
+    /**
+     * The page's head: from after {@code <head>} and its line feed up to {@code </head>}, its {@code global-styles}
+     * element written as its digest line.
+     */
     private static String head(RawHttp.Answer answer) {
-        String page = answer.text();
+        String page = GlobalStylesDigests.digested(answer.text());
         int start = page.indexOf("<head>\n");
         int end = page.indexOf("</head>");
         assertThat(start).isNotNegative();

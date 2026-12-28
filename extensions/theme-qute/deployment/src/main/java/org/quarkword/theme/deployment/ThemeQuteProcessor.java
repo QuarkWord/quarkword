@@ -80,7 +80,9 @@ import org.quarkword.theme.runtime.qute.ThemeNamespace;
 import org.quarkword.theme.runtime.qute.ThemeQuteCheck;
 import org.quarkword.theme.runtime.styles.BlockCanvasStyles;
 import org.quarkword.theme.runtime.styles.BlockRegistryOrder;
+import org.quarkword.theme.runtime.styles.GlobalStylesSource;
 import org.quarkword.theme.runtime.styles.HoistedStyles;
+import org.quarkword.theme.runtime.styles.PageGlobalStylesItems;
 import org.quarkword.theme.runtime.styles.PageStyleQueue;
 import org.quarkword.theme.runtime.styles.StylePrinter;
 import org.quarkword.theme.runtime.styles.ThemeStyleSource;
@@ -152,6 +154,8 @@ class ThemeQuteProcessor {
                 SiteIcon.class,
                 StylePrinter.class,
                 ThemeStyleSource.class,
+                GlobalStylesSource.class,
+                PageGlobalStylesItems.class,
                 PrintStyles.class,
                 PageStyleQueue.class,
                 BlockCanvasStyles.class,

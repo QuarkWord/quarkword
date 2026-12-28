@@ -16,10 +16,11 @@ import org.quarkword.theme.PageContext;
  * The styles the head of a block theme's canvas page prints at {@code wp_head} priority 8, as WordPress prints them
  * once the blocks have rendered: the duotone support's block rules are stored in the {@code block-supports} store
  * first (WordPress's {@code wp_enqueue_scripts} 9), then the queue of {@link PageStyleQueue} is printed through
- * {@link StylePrinter}, with the configured inline budget. The stored styles' CSS and the
- * {@code wp-img-auto-sizes-contain} CSS are added to their handles as the head's hooks add them; the auto-sizes CSS
- * is printed once, whether the content filters already queued it or not. The printed handles are kept in the
- * request's {@link PrintedStyles}.
+ * {@link StylePrinter}, with the configured inline budget. The stored styles' CSS, the
+ * {@code wp-img-auto-sizes-contain} CSS and the global styles' items ({@link PageGlobalStylesItems#canvas}, which
+ * register the {@code global-styles} handle only when there are any) are added to their handles as the head's hooks
+ * add them; the auto-sizes CSS is printed once, whether the content filters already queued it or not. The printed
+ * handles are kept in the request's {@link PrintedStyles}.
  * Outside a request and outside any render nothing was rendered, and the head prints {@code ""}.
  */
 @ApplicationScoped
@@ -33,6 +34,9 @@ public class BlockCanvasStyles {
 
     @Inject
     StylePrinter printer;
+
+    @Inject
+    PageGlobalStylesItems globalStyles;
 
     /** The style markup of the canvas page {@code page}; {@code ""} outside a request and outside any render. */
     public String head(PageContext page) {
@@ -54,6 +58,10 @@ public class BlockCanvasStyles {
             added.put(AssetCollector.AUTO_SIZES_HANDLE, List.of(AssetCollector.AUTO_SIZES_CSS));
         }
         assets.storedStyleCss().forEach((handle, css) -> added.put(handle, List.of(css)));
+        List<String> items = globalStyles.canvas(page, handles, scope);
+        if (!items.isEmpty()) {
+            added.put(GlobalStylesSource.GLOBAL_STYLES, items);
+        }
         Map<String, String> inlined = printer.inline(handles, page.siteUrl(), printer.limit(), printed.handles());
         printed.inlined(inlined.keySet());
         return printer.print(handles, page.siteUrl(), inlined, printed.handles(), added);

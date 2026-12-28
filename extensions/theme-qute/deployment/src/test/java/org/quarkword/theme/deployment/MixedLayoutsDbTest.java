@@ -33,10 +33,12 @@ import org.quarkword.security.SystemIdentity;
  * </ul>
  *
  * <p>Each expected value is the one WordPress printed for the same theme files, rows and request with every stylesheet
- * linked (an inline budget of 0, as the application is configured here) and no site icon. WordPress's global styles
- * are not printed yet, so the expected heads are WordPress's without its {@code global-styles} element: exactly the
- * bytes from {@code <style id="global-styles-inline-css">} through its {@code </style>} and the one line feed after
- * it are removed; every other byte stays. The host and the post's id are this test's own.
+ * linked (an inline budget of 0, as the application is configured here) and no site icon. On a block canvas the
+ * {@code global-styles} element is written as its digest line, in WordPress's head and in the head printed here
+ * alike. On the other page kinds the global styles are not printed yet, so their expected heads are WordPress's
+ * without its {@code global-styles} element: exactly the bytes from {@code <style id="global-styles-inline-css">}
+ * through its {@code </style>} and the one line feed after it are removed; every other byte stays. The host and the
+ * post's id are this test's own.
  */
 class MixedLayoutsDbTest {
 
@@ -77,6 +79,7 @@ class MixedLayoutsDbTest {
                                         SHELLQ_WITH_BLOCK_STYLES));
                     },
                     MixedLayoutsDbTest.class,
+                    GlobalStylesDigests.class,
                     HeadLines.class,
                     PageSites.class,
                     Jdbc.class,
@@ -151,7 +154,7 @@ class MixedLayoutsDbTest {
     void blockStylesSupport() throws Exception {
         PageSites.Site canvas = sites().site("qwcanvas");
         String h = canvas.home;
-        assertThat(PageSites.head(canvas.get(SINGLE, ""), "<head>\n"))
+        assertThat(GlobalStylesDigests.digested(PageSites.head(canvas.get(SINGLE, ""), "<head>\n")))
                 .isEqualTo(HeadLines.CANVAS_START
                         + HeadLines.TITLE
                         + HeadLines.AUTO
@@ -167,6 +170,7 @@ class MixedLayoutsDbTest {
                         + HeadLines.block(h, "post-content")
                         + HeadLines.block(h, "site-tagline")
                         + HeadLines.library(h)
+                        + GlobalStylesDigests.CORE
                         + HeadLines.GROUP_SUPPORTS
                         + HeadLines.skipLink(h)
                         + HeadLines.canvasTheme(h)
