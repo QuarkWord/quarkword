@@ -29,6 +29,7 @@ import java.util.function.BiFunction;
 import javax.imageio.ImageIO;
 import org.assertj.core.api.SoftAssertions;
 import org.junit.jupiter.api.Test;
+import org.quarkword.testing.wporacle.StyleElementDigest;
 
 /**
  * Whole front-end pages of a block theme ({@code qwcanvas}) and a classic Qute theme ({@code qwshellq}), on both
@@ -38,12 +39,16 @@ import org.junit.jupiter.api.Test;
  * and its tagline, the image {@code sunset.png} (1200 by 800, uploaded through the REST API) as the site icon and the
  * Qute theme's custom logo, and the posts and pages that {@code ItPageFixtureResource} writes.
  *
- * <p>Each expected page is WordPress's page with these changes only: the {@code global-styles} element removed (its
- * bytes from {@code <style id="global-styles-inline-css">} through its {@code </style>} and the one line feed after
- * it, every other byte kept, blank lines included); WordPress's feed links not printed (removed inside WordPress);
- * the host {@code http://example.org} written {@code {H}}, the image's address without its extension {@code {F}} and
- * each fixture id {@code {name}}, replaced here by this site's address, its upload's address and its ids. WordPress
- * ran with every file style printed as a link, as this application does at an inline size limit of 0.
+ * <p>Each expected page is WordPress's page with these changes only: the {@code global-styles} element, where
+ * WordPress printed one, written as its digest line ({@link StyleElementDigest}: its length in bytes and its SHA-256,
+ * from its start tag through its {@code </style>}; the line feed after it and every other byte kept, blank lines
+ * included), so no WordPress CSS is kept here while every byte is still compared; WordPress's feed links not printed
+ * (removed inside WordPress); the host {@code http://example.org} written {@code {H}}, the image's address without its
+ * extension {@code {F}} and each fixture id {@code {name}}, replaced here by this site's address, its upload's address
+ * and its ids. Each page this application prints has its {@code global-styles} element written the same way before
+ * the comparison; that element must hold neither the site's address nor its upload's, whose tokens would make the
+ * digests differ. WordPress ran with every file style printed as a link, as this application does at an inline size
+ * limit of 0.
  */
 @QuarkusTest
 class ThemePagesDbTest {
@@ -70,6 +75,9 @@ class ThemePagesDbTest {
     }
 
     static final List<String> THEMES = List.of("qwcanvas", "qwshellq");
+
+    /** The id of WordPress's global styles element. */
+    static final String GLOBAL_STYLES = "global-styles-inline-css";
 
     /** The page sites of this application run, by theme. */
     static final Map<String, PageSite> SITES = new ConcurrentHashMap<>();
@@ -262,13 +270,38 @@ class ThemePagesDbTest {
             return site;
         }
 
-        /** The page at {@code path} for a visitor, with the cookie {@code cookie} (none for null), as text. */
+        /**
+         * The page at {@code path} for a visitor, with the cookie {@code cookie} (none for null), as text, its
+         * {@code global-styles} element written as its digest line.
+         */
         String get(BiFunction<String, String, RequestSpecification> as, String path, String cookie) {
             RequestSpecification request = as.apply(null, domain).urlEncodingEnabled(false);
             if (cookie != null) {
                 request.header("Cookie", cookie);
             }
-            return new String(request.get(path).asByteArray(), StandardCharsets.UTF_8);
+            return digested(new String(request.get(path).asByteArray(), StandardCharsets.UTF_8));
+        }
+
+        /**
+         * {@code page} with its {@code global-styles} element written as its digest line; the element must hold no
+         * value this site's tokens stand for (its address, its upload's address), which the expected digest could
+         * not have.
+         */
+        String digested(String page) {
+            String digested = StyleElementDigest.digest(page, GLOBAL_STYLES);
+            if (!digested.equals(page)) {
+                // the bytes before the line are the page's; the bytes after it are the page's after the element
+                int start = digested.indexOf("<!-- " + GLOBAL_STYLES + " ");
+                int lineEnd = digested.indexOf(" -->", start) + " -->".length();
+                String element = page.substring(start, page.length() - (digested.length() - lineEnd));
+                for (String token : List.of("{H}", "{F}")) {
+                    String value = tokens.get(token);
+                    assertThat(value == null || !element.contains(value))
+                            .as("the global-styles element of %s holds the value of %s", domain, token)
+                            .isTrue();
+                }
+            }
+            return digested;
         }
 
         /** The expected page {@code name} of this site's theme, its tokens replaced by this site's values. */
