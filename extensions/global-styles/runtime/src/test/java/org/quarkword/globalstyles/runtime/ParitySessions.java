@@ -32,14 +32,21 @@ final class ParitySessions {
 
     /**
      * What the php process is booted with: the theme and its template, the theme supports it declares (null: none
-     * added), and the content of the user's global styles post (null: no post).
+     * added), the content of the user's global styles post (null: no post) and the block styles its code declares
+     * ({@code {block: [names]}}; null: none).
      */
-    record Session(String id, String theme, String template, ObjectNode supports, String userContent) {
+    record Session(
+            String id, String theme, String template, ObjectNode supports, String userContent, ObjectNode blockStyles) {
 
         Session {
             Objects.requireNonNull(id, "id");
             Objects.requireNonNull(theme, "theme");
             template = template == null ? theme : template;
+        }
+
+        /** A session whose theme's code declares no block style. */
+        Session(String id, String theme, String template, ObjectNode supports, String userContent) {
+            this(id, theme, template, supports, userContent, null);
         }
 
         ObjectNode toJson() {
@@ -48,6 +55,9 @@ final class ParitySessions {
             out.put("template", template);
             out.set("supports", supports == null ? NODES.nullNode() : supports.deepCopy());
             out.put("userContent", userContent);
+            if (blockStyles != null) {
+                out.set("blockStyles", blockStyles.deepCopy());
+            }
             return out;
         }
     }

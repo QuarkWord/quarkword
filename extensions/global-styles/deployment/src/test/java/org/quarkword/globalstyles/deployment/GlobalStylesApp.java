@@ -21,7 +21,18 @@ public final class GlobalStylesApp {
             "qwgs-db-b/templates/index.html",
             "qwgs-db-classic/style.css",
             "qwgs-db-classic/qute/index.html",
-            "qwgs-db-kid/style.css");
+            "qwgs-db-kid/style.css",
+            "qwgs-db-partials/style.css",
+            "qwgs-db-partials/quarkword-theme.json",
+            "qwgs-db-partials/theme.json",
+            "qwgs-db-partials/templates/index.html",
+            "qwgs-db-partials/styles/blocks/broken.json",
+            "qwgs-db-partials/styles/blocks/card.json",
+            "qwgs-db-partials/styles/blocks/fancy-only.json",
+            "qwgs-db-partials/styles/blocks/old.json",
+            "qwgs-db-partials/styles/blocks/spaced.json",
+            "qwgs-db-partials-kid/style.css",
+            "qwgs-db-partials-kid/styles/blocks/card.json");
 
     private GlobalStylesApp() {}
 

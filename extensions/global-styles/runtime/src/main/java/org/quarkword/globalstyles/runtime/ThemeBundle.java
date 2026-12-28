@@ -51,6 +51,7 @@ public final class ThemeBundle {
     private final ThemeJson mergedUpToTheme;
     private final List<StyleVariation> styleVariations;
     private final Partials.Registrations partials;
+    private final Map<String, List<String>> blockStyleRegistry;
     private final boolean themeHasThemeJson;
     private final List<String> warnings;
 
@@ -63,6 +64,7 @@ public final class ThemeBundle {
             ThemeJson mergedUpToTheme,
             List<StyleVariation> styleVariations,
             Partials.Registrations partials,
+            Map<String, List<String>> blockStyleRegistry,
             boolean themeHasThemeJson,
             List<String> warnings) {
         this.stylesheet = stylesheet;
@@ -73,14 +75,16 @@ public final class ThemeBundle {
         this.mergedUpToTheme = mergedUpToTheme;
         this.styleVariations = List.copyOf(styleVariations);
         this.partials = partials;
+        this.blockStyleRegistry = blockStyleRegistry;
         this.themeHasThemeJson = themeHasThemeJson;
         this.warnings = List.copyOf(warnings);
     }
 
     /**
-     * Builds a theme's data in WordPress's order: the style variation files are listed once to find the block style
-     * partials, which register their styles after the ones the theme declares; the files are then listed again with
-     * that registry (so a variation a partial registered survives in them), and the origins are built with it. The
+     * Builds a theme's data in WordPress's order: the style variation files are listed once, with the block styles the
+     * theme declares registered (so a partial's variation of a declared style survives), to find the block style
+     * partials, which register their styles after the declared ones; the files are then listed again with that
+     * registry (so a variation a partial registered survives in them), and the origins are built with it. The
      * theme origin merges the theme-supports object, the parent's {@code theme.json}, the theme's own and the
      * partials.
      *
@@ -105,12 +109,15 @@ public final class ThemeBundle {
         String parentPrefix = "themes/" + sources.template();
         Map<String, List<String>> declared = sources.declaredBlockStyles();
 
-        ThemeJsonEnvironment first =
+        ThemeJsonEnvironment bare =
                 ThemeJsonEnvironment.of(blocks, sanitizeTitle).withLimits(limits);
+        // WordPress's first listing already sees the styles the theme's code registered
+        ThemeJsonEnvironment first = bare.withRegisteredStyles(declared);
         List<StyleVariation> firstListing =
                 StyleVariations.list(first, sources.styles(), sources.parentStyles(), childPrefix, parentPrefix);
         Partials.Registrations registrations = Partials.registrations(firstListing, declared);
-        ThemeJsonEnvironment environment = first.withRegisteredStyles(registrations.registry(declared));
+        Map<String, List<String>> registry = registrations.registry(declared);
+        ThemeJsonEnvironment environment = bare.withRegisteredStyles(registry);
         List<StyleVariation> variations =
                 StyleVariations.list(environment, sources.styles(), sources.parentStyles(), childPrefix, parentPrefix);
 
@@ -143,6 +150,7 @@ public final class ThemeBundle {
                 merged,
                 variations,
                 registrations,
+                registry,
                 sources.hasThemeJson(),
                 new ArrayList<>(warnings));
     }
@@ -252,6 +260,15 @@ public final class ThemeBundle {
     /** The block styles the theme's style partials register. */
     public Partials.Registrations partials() {
         return partials;
+    }
+
+    /**
+     * WordPress's block style registry once the theme has loaded: per block type, the names the theme's code declared,
+     * then those its style partials registered, in registration order; never a type's {@code block.json} styles.
+     * Unmodifiable.
+     */
+    public Map<String, List<String>> blockStyleRegistry() {
+        return blockStyleRegistry;
     }
 
     /** {@code wp_theme_has_theme_json()}: the theme or its parent has a {@code theme.json}, decodable or not. */

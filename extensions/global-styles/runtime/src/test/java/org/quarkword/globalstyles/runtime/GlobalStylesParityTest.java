@@ -64,7 +64,7 @@ class GlobalStylesParityTest {
     static final Path SKIPS = Path.of("src/test/resources/wp-parity-skip.txt");
     static final Path FAILURES = Path.of("target/wp-parity-failures.json");
     /**
-     * The green run's comparisons (1625: 53 sessions, 30 of them guarded too, each with its front-end aspects, and 710
+     * The green run's comparisons (1661: 55 sessions, 30 of them guarded too, each with its front-end aspects, and 716
      * variation instances over all sessions), rounded down to a multiple of 100.
      */
     static final int MIN_COMPARISONS = 1600;
@@ -259,11 +259,14 @@ class GlobalStylesParityTest {
             }
         }
         out.put("variations", comparable(variations));
+        // the registry the resolved styles answer: the declared styles (WordPress's), then the partials'
         ObjectNode registry = NODES.objectNode();
-        bundle.partials().registry(declared).forEach((block, names) -> {
-            ArrayNode list = registry.putArray(block);
-            names.forEach(list::add);
-        });
+        ResolvedStyles.of(site, sources.blockTheme(), folders)
+                .blockStyleRegistry()
+                .forEach((block, names) -> {
+                    ArrayNode list = registry.putArray(block);
+                    names.forEach(list::add);
+                });
         out.put("registry", comparable(registry));
         out.put("user_post", String.valueOf(site.userPostId().isPresent()));
         if (guarded(session)) {
@@ -434,7 +437,8 @@ class GlobalStylesParityTest {
             }
             String content =
                     s.path("userContent").isTextual() ? s.get("userContent").asText() : null;
-            out.add(new ParitySessions.Session(id, theme, template, supports, content));
+            ObjectNode blockStyles = s.path("blockStyles").isObject() ? (ObjectNode) s.get("blockStyles") : null;
+            out.add(new ParitySessions.Session(id, theme, template, supports, content, blockStyles));
         }
         return out;
     }

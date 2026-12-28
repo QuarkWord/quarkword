@@ -2,7 +2,8 @@
   "about": [
     "Sessions of GlobalStylesParityTest: the theme each php process boots, the theme supports it declares and the content of the user's global styles post (absent: no post).",
     "userFromThemeVariations: one session per theme-scope style variation file of the theme, the file's settings and styles as the user post's content.",
-    "queue: the style handles of the session's own front-end queue; frontQueue: the own queue of a session without one."
+    "queue: the style handles of the session's own front-end queue; frontQueue: the own queue of a session without one.",
+    "blockStyles: {block: [names]} the theme's code registers with register_block_style at init (absent: none)."
   ],
   "frontQueue": [
     "wp-block-paragraph",
@@ -174,6 +175,19 @@
         "wp-block-pullquote",
         "wp-block-paragraph"
       ]
+    },
+    {
+      "id": "partials",
+      "theme": "qwgs-partials"
+    },
+    {
+      "id": "partials-declared",
+      "theme": "qwgs-partials",
+      "blockStyles": {
+        "core/quote": [
+          "qwgs-fancy"
+        ]
+      }
     }
   ]
 }

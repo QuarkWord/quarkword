@@ -1,6 +1,7 @@
 package org.quarkword.globalstyles;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -141,6 +142,16 @@ public final class ResolvedStyles {
     /** The environment the documents were built with: the block types, the registered block styles, the caps. */
     public ThemeJsonEnvironment environment() {
         return resolution.bundle().environment();
+    }
+
+    /**
+     * WordPress's block style registry once the theme has loaded: per block type, the names the theme's code declared,
+     * then those its style partials registered, in registration order; never a type's {@code block.json} styles. A
+     * copy.
+     */
+    public Map<String, List<String>> blockStyleRegistry() {
+        return Collections.unmodifiableMap(
+                new LinkedHashMap<>(resolution.bundle().blockStyleRegistry()));
     }
 
     /** WordPress's {@code get_merged_data()}: every origin merged. */

@@ -150,7 +150,7 @@ class UserPostSeedDbTest {
         assertThat(postsOf(TestData.MAIN, A)).hasSize(1);
 
         Map<String, Optional<String>> installed = bean(ThemeSourceFiles.class).installed();
-        assertThat(installed.keySet()).containsExactly(A, B, CLASSIC, KID);
+        assertThat(installed.keySet()).containsExactly(A, B, CLASSIC, KID, "qwgs-db-partials", "qwgs-db-partials-kid");
         List<SiteId> sites = new ArrayList<>();
         for (String theme : installed.keySet()) {
             sites.add(TestData.site(dataSource, theme));

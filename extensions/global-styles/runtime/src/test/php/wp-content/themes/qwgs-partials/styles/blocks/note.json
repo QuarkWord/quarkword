@@ -1,0 +1,2 @@
+{ "version": 3, "title": "Note", "slug": "qwgs-note", "blockTypes": [ "core/paragraph" ],
+  "styles": { "color": { "text": "#123123" }, "css": "& a{color:red}" } }

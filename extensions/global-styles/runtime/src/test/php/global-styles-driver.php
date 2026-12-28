@@ -12,6 +12,8 @@
  *   template       the template (default: the theme);
  *   supports       {name: value} declared with add_theme_support (wp-content/mu-plugins/qwgs-harness.php);
  *   userContent    the stored content of the user's global styles post, or null for no post;
+ *   blockStyles    {block: [names]} registered with register_block_style at init, priority 10, as theme code
+ *                  declares block styles (wp-content/mu-plugins/qwgs-harness.php; absent: none);
  *   cases          [{id, fn, ...}], run in order in this one process.
  * It prints one JSON object {"results": {id: value}, "notices": {id: [text]}, "errors": {id: [text]}, "boot":
  * seconds}. A case whose function throws answers {"__throwable": "<class>: <message>"}; a value json_encode cannot

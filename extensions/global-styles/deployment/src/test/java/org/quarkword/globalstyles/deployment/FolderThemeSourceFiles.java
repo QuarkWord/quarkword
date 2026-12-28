@@ -11,22 +11,29 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import org.quarkword.core.SiteContext;
 import org.quarkword.core.theme.ThemeSupportSet;
 import org.quarkword.core.theme.ThemeUrls;
 import org.quarkword.globalstyles.ThemeSourceFiles;
 import org.quarkword.globalstyles.ThemeSourceSet;
+import org.quarkword.lib.wpthemejson.VariationFile;
 
 /**
  * The test themes of this module, read from the class path folders {@code themes/<stylesheet>/}: the active theme is
  * the one the site's {@code stylesheet} option names when it is one of them, else {@link #DEFAULT}. A folder's
  * {@code style.css} may name its parent ({@code Template:}), its {@code quarkword-theme.json} the stylesheet it
- * declares compatible; a {@code templates/index.html} makes it a block theme. No theme declares supports.
+ * declares compatible and the block styles it declares ({@code blockStyles}, read as the theme module reads them: the
+ * theme's, then its parent's); a {@code templates/index.html} makes it a block theme. The files below a theme's
+ * {@code styles/} are the ones {@link #STYLE_FILES} lists (a class path folder cannot be listed). No theme declares
+ * supports.
  */
 @Alternative
 @Priority(1)
@@ -34,7 +41,20 @@ import org.quarkword.globalstyles.ThemeSourceSet;
 public class FolderThemeSourceFiles implements ThemeSourceFiles {
 
     /** The test themes, in discovery order. */
-    static final List<String> THEMES = List.of("qwgs-db-a", "qwgs-db-b", "qwgs-db-classic", "qwgs-db-kid");
+    static final List<String> THEMES = List.of(
+            "qwgs-db-a", "qwgs-db-b", "qwgs-db-classic", "qwgs-db-kid", "qwgs-db-partials", "qwgs-db-partials-kid");
+
+    /** The files below each test theme's {@code styles/} folder, in no particular order; none for a theme not named. */
+    static final Map<String, List<String>> STYLE_FILES = Map.of(
+            "qwgs-db-partials",
+            List.of(
+                    "blocks/broken.json",
+                    "blocks/card.json",
+                    "blocks/fancy-only.json",
+                    "blocks/old.json",
+                    "blocks/spaced.json"),
+            "qwgs-db-partials-kid",
+            List.of("blocks/card.json"));
 
     /** The theme of a site without a {@code stylesheet} option naming a test theme. */
     static final String DEFAULT = "qwgs-db-a";
@@ -88,9 +108,9 @@ public class FolderThemeSourceFiles implements ThemeSourceFiles {
                 own.or(() -> parent),
                 own.isEmpty() && parent.isPresent(),
                 own.isPresent() ? parent : Optional.empty(),
-                List.of(),
-                List.of(),
-                Map.of()));
+                styles(stylesheet),
+                child ? styles(template) : List.of(),
+                declared(child ? List.of(stylesheet, template) : List.of(stylesheet))));
     }
 
     @Override
@@ -107,6 +127,40 @@ public class FolderThemeSourceFiles implements ThemeSourceFiles {
                 throw new UncheckedIOException(e);
             }
         });
+    }
+
+    /** The theme's files below {@code styles/}, as {@link #STYLE_FILES} lists them. */
+    private static List<VariationFile> styles(String theme) {
+        List<VariationFile> files = new ArrayList<>();
+        for (String path : STYLE_FILES.getOrDefault(theme, List.of())) {
+            file(theme, "styles/" + path).ifPresent(text -> files.add(new VariationFile(path, text)));
+        }
+        return files;
+    }
+
+    /**
+     * The block styles the {@code quarkword-theme.json} of each theme of {@code chain} declares, the theme's own
+     * first: by block type in registration order, a name registered again for the same block keeping its first place.
+     */
+    private static Map<String, List<String>> declared(List<String> chain) {
+        Map<String, Set<String>> byBlock = new LinkedHashMap<>();
+        for (String theme : chain) {
+            Optional<String> text = file(theme, "quarkword-theme.json");
+            if (text.isEmpty()) {
+                continue;
+            }
+            try {
+                for (JsonNode style : JSON.readTree(text.get()).path("blockStyles")) {
+                    byBlock.computeIfAbsent(style.path("block").asText(), unused -> new LinkedHashSet<>())
+                            .add(style.path("name").asText());
+                }
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }
+        Map<String, List<String>> declared = new LinkedHashMap<>();
+        byBlock.forEach((block, names) -> declared.put(block, List.copyOf(names)));
+        return declared;
     }
 
     private static Optional<String> template(String theme) {

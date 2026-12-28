@@ -73,3 +73,17 @@ if ( is_string( $GLOBALS['QWGS_SESSION']['userContent'] ?? null ) ) {
 		return 'ids' === $query->get( 'fields' ) ? array( 4242 ) : array( $post );
 	}, 10, 2 );
 }
+
+/*
+ * blockStyles: {block: [names]} registered with register_block_style at init, priority 10, as theme code declares
+ * them (the label is the name).
+ */
+if ( is_array( $GLOBALS['QWGS_SESSION']['blockStyles'] ?? null ) ) {
+	add_action( 'init', static function () {
+		foreach ( $GLOBALS['QWGS_SESSION']['blockStyles'] as $qwgs_block => $qwgs_names ) {
+			foreach ( $qwgs_names as $qwgs_name ) {
+				register_block_style( $qwgs_block, array( 'name' => $qwgs_name, 'label' => $qwgs_name ) );
+			}
+		}
+	}, 10 );
+}
