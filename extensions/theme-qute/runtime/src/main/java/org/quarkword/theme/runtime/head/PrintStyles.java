@@ -10,9 +10,9 @@ import org.quarkword.theme.runtime.styles.HoistedStyles;
 
 /**
  * WordPress's {@code wp_print_styles} at {@code wp_head} priority 8, in the layout of the page: on a block theme, the
- * block canvas's style queue ({@link BlockCanvasStyles#head}) or, for a page a Qute template prints, the queue
- * WordPress's head holds before the content renders ({@link BlockCanvasStyles#slotHead}); on a classic theme, canvas or
- * Qute page alike, the hoisted shape ({@link HoistedStyles#classic}).
+ * block canvas's style queue ({@link BlockCanvasStyles#head}) or, for a page a Qute template prints, the styles taken
+ * when the shell printed {@code {head}} ({@link BlockCanvasStyles#slotHead}), as WordPress's head prints before a PHP
+ * template's content; on a classic theme, canvas or Qute page alike, the hoisted shape ({@link HoistedStyles#classic}).
  */
 @ApplicationScoped
 public class PrintStyles implements HeadContributor {

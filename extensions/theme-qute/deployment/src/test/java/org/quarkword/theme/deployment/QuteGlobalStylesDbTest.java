@@ -13,6 +13,9 @@ import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 import org.jboss.shrinkwrap.api.asset.StringAsset;
 import org.jboss.shrinkwrap.api.spec.JavaArchive;
@@ -23,6 +26,9 @@ import org.quarkword.multisite.Sites;
 import org.quarkword.persistence.SiteScope;
 import org.quarkword.persistence.runtime.OptionWrites;
 import org.quarkword.security.SystemIdentity;
+import org.quarkword.theme.PageContext;
+import org.quarkword.theme.ThemeRegistry;
+import org.quarkword.theme.runtime.styles.BlockCanvasStyles;
 
 /**
  * The global styles of a block theme's page printed by a Qute template, on both databases, as WordPress prints them for
@@ -40,7 +46,8 @@ import org.quarkword.security.SystemIdentity;
  * with custom CSS around a paragraph, a heading and an image with the duotone preset) and {@code qwgshybridtop} (the
  * same {@code theme.json}; a shell rendering a heading and the duotone image above {@code {head}}, and a single
  * template rendering the group with custom CSS); {@code qwgshybridnohead} is {@code qwgshybrid} with a shell that
- * never prints its head. Each expected head and footer is WordPress's for the same theme files
+ * never prints its head, and {@code qwgshybridall} is {@code qwgshybridtop} with a shell rendering the group too above
+ * {@code {head}}. Each expected head and footer is WordPress's for the same theme files
  * (their PHP twins: a PHP template shaped as the shell, rendering the same block markup at the same places), rows and
  * request with every stylesheet linked (an inline budget of 0, as the application is configured here) and no site
  * icon, its {@code global-styles} element written as its digest line (the page printed here is digested the same
@@ -126,6 +133,28 @@ class QuteGlobalStylesDbTest {
     static final String NOFOOT_SHELL = "<!DOCTYPE html>\n<html {lang}>\n<head>\n\t<meta charset=\"{charset}\" />\n"
             + "\t{head}</head>\n\n<body class=\"{bodyClass}\">\n{bodyOpen}\n{body}\n</body>\n</html>\n";
 
+    /** The header of {@code qwgshybridall}: {@code qwgshybridtop} with every block rendered above the head. */
+    static final String ALL_STYLE =
+            "/*\nTheme Name: QWGS Hybrid All\nText Domain: qwgshybridall\nVersion: 1.0\n*/\nbody { margin: 0; }\n";
+
+    /** The declaration of {@code qwgshybridall}: its own style. */
+    static final String ALL_DECLARATION =
+            "{\"version\":1,\"styles\":[{\"handle\":\"qwgshybridall-style\",\"src\":\"style.css\",\"path\":true}]}\n";
+
+    /** The shell rendering a heading, the duotone image and a group with custom CSS above its head. */
+    static final String ALL_SHELL = "<!DOCTYPE html>\n<html {lang}>\n{blocks:render('<!-- wp:heading -->\n"
+            + "<h2 class=\"wp-block-heading\">Above</h2>\n<!-- /wp:heading -->\n"
+            + "<!-- wp:image {\"style\":{\"color\":{\"duotone\":\"var:preset|duotone|qwgs-ink\"}}} -->\n"
+            + "<figure class=\"wp-block-image\"><img src=\"/qwgs.png\" alt=\"\"/></figure>\n<!-- /wp:image -->\n"
+            + "<!-- wp:group {\"style\":{\"css\":\"color:red\"}} -->\n"
+            + "<div class=\"wp-block-group\"><!-- wp:paragraph -->\n<p>Boxed</p>\n<!-- /wp:paragraph --></div>\n"
+            + "<!-- /wp:group -->')}\n<head>\n\t<meta charset=\"{charset}\" />\n"
+            + "\t{head}</head>\n\n<body class=\"{bodyClass}\">\n{bodyOpen}\n{body}\n{footer}</body>\n</html>\n";
+
+    /** WordPress's element when the paragraph and the heading render above the head: both block items, the duotone. */
+    static final String ALL_DIGEST = "<!-- global-styles-inline-css 11087 "
+            + "f8db788616f6c9f4476eddfaa2553653b103036e49d2d912a31f2d2c516d13ec -->\n";
+
     static final String SOURCE_URL = "\n/*# sourceURL=global-styles-inline-css */\n</style>";
 
     @RegisterExtension
@@ -134,6 +163,19 @@ class QuteGlobalStylesDbTest {
                         PageSites.theme(jar, "qwgshybrid", Map.of());
                         PageSites.theme(jar, "qwgshybridtop", Map.of());
                         PageSites.theme(jar, "qwcanvas", Map.of());
+                        themeAs(
+                                jar,
+                                "qwgshybridtop",
+                                "qwgshybridall",
+                                Map.of(
+                                        "style.css",
+                                        ALL_STYLE,
+                                        "quarkword-theme.json",
+                                        ALL_DECLARATION,
+                                        "qute/document.html",
+                                        ALL_SHELL,
+                                        "qute/single.html",
+                                        "<p>Below</p>\n"));
                         themeAs(
                                 jar,
                                 "qwgshybrid",
@@ -283,6 +325,47 @@ class QuteGlobalStylesDbTest {
                 .isEqualTo(footer(
                         "qwgshybridtop",
                         SVG + CUSTOM_CSS + HeadLines.block(h, "paragraph") + HeadLines.block(h, "group")));
+    }
+
+    @Test
+    void customCssRenderedAboveTheHeadPrintsAfterGlobalStyles() throws Exception {
+        // the group with custom CSS renders above the head too: its custom CSS prints in the head, right after the
+        // global styles it depends on and before the stored support styles; nothing is left for the late styles
+        PageSites.Site site = sites().site("qwgshybridall");
+        String h = site.home;
+        RawHttp.Answer page = site.get(SINGLE, "");
+        assertThat(page.status()).isEqualTo(200);
+        assertThat(head(page))
+                .isEqualTo(HeadLines.ROBOTS
+                        + HeadLines.AUTO
+                        + HeadLines.block(h, "heading")
+                        + HeadLines.block(h, "image")
+                        + HeadLines.block(h, "paragraph")
+                        + HeadLines.block(h, "group")
+                        + HeadLines.library(h)
+                        + ALL_DIGEST
+                        + CUSTOM_CSS
+                        + supports(DUOTONE_RULE)
+                        + theme(h, "qwgshybridall")
+                        + HeadLines.singleLinks(site));
+        assertThat(tail(page)).isEqualTo(footer("qwgshybridall", SVG));
+    }
+
+    @Test
+    void outsideARequestTheQuteHeadIsEmpty() throws Exception {
+        // a thread with no request and no render: noting the head does nothing and its styles are empty, nothing is
+        // thrown
+        PageContext page = new PageContext(null, null, null, null, registry.active(), "http://example.org");
+        assertThat(page.blockTheme()).isTrue();
+        assertThat(page.canvas()).isFalse();
+        ExecutorService thread = Executors.newSingleThreadExecutor();
+        try {
+            thread.submit(() -> canvasStyles.headReached(page)).get(10, TimeUnit.SECONDS);
+            assertThat(thread.submit(() -> canvasStyles.slotHead(page)).get(10, TimeUnit.SECONDS))
+                    .isEmpty();
+        } finally {
+            thread.shutdownNow();
+        }
     }
 
     @Test
@@ -443,6 +526,12 @@ class QuteGlobalStylesDbTest {
 
     @Inject
     Media media;
+
+    @Inject
+    ThemeRegistry registry;
+
+    @Inject
+    BlockCanvasStyles canvasStyles;
 
     private PageSites sites() {
         return new PageSites(server, dataSource, sites, scope, options, system, media);
