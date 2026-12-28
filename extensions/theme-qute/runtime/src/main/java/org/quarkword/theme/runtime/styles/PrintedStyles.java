@@ -64,7 +64,8 @@ public final class PrintedStyles {
      * Notes what {@code scope}'s page holds when its shell prints its footer (WordPress's {@code wp_footer}): the
      * handles queued, in queue order (the body's queue, as {@code wp_footer} priority 1 reads it), the CSS of the style
      * stores, and the duotone presets, block rules and SVG filters the blocks used so far. Only the first call of a
-     * page counts.
+     * page counts. This is not {@link RenderScope#startFooter()}, which marks WordPress's {@code get_footer} (the
+     * footer template's start): the footer hooks run later, when the shell prints its footer.
      */
     public void footerStarted(RenderScope scope) {
         Objects.requireNonNull(scope, "scope");
