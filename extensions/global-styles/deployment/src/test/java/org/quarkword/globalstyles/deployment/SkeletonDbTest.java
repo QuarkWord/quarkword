@@ -17,6 +17,7 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import org.quarkword.blocksrender.GlobalSettings;
 import org.quarkword.core.runtime.EmptyGlobalStylesData;
 import org.quarkword.core.theme.BlockTemplatesView;
+import org.quarkword.core.theme.BlockTemplatesView.TemplateQuery;
 import org.quarkword.core.theme.GlobalStylesData;
 import org.quarkword.core.theme.ThemeSupportSet;
 import org.quarkword.core.theme.Themes;
@@ -150,9 +151,13 @@ class SkeletonDbTest {
         BlockTemplatesView view = bean(BlockTemplatesView.class);
 
         assertThat(view.getClass().getName()).startsWith("org.quarkword.core.runtime.EmptyBlockTemplatesView");
-        assertThat(view.templates("wp_template")).isEqualTo(List.of());
-        assertThat(view.templates("wp_template_part")).isEqualTo(List.of());
-        assertThat(view.template("qwgs-synthetic//index", "wp_template")).isEmpty();
+        assertThat(view.templates(BlockTemplatesView.TEMPLATE, TemplateQuery.none()))
+                .isEqualTo(List.of());
+        assertThat(view.templates(BlockTemplatesView.PART, TemplateQuery.none()))
+                .isEqualTo(List.of());
+        assertThat(view.template("qwgs-synthetic//index", BlockTemplatesView.TEMPLATE, false))
+                .isEmpty();
+        assertThat(view.lookup("index", false, Optional.empty())).isEmpty();
     }
 
     @Test

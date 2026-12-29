@@ -1,15 +1,20 @@
 package org.quarkword.core.deployment.theme;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 
 import io.quarkus.arc.Arc;
 import io.quarkus.arc.InstanceHandle;
 import io.quarkus.test.QuarkusExtensionTest;
+import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
+import org.quarkword.core.PostId;
 import org.quarkword.core.runtime.EmptyBlockTemplatesView;
 import org.quarkword.core.runtime.EmptyGlobalStylesData;
 import org.quarkword.core.theme.BlockTemplatesView;
+import org.quarkword.core.theme.BlockTemplatesView.TemplateQuery;
 import org.quarkword.core.theme.GlobalStylesData;
 
 /**
@@ -44,7 +49,21 @@ class EmptyThemeReadsTest {
         InstanceHandle<BlockTemplatesView> handle = Arc.container().instance(BlockTemplatesView.class);
         assertThat(handle.isAvailable()).isTrue();
         assertThat(handle.getBean().getBeanClass()).isEqualTo(EmptyBlockTemplatesView.class);
-        assertThat(handle.get().templates("wp_template")).isEmpty();
-        assertThat(handle.get().template("qw//index", "wp_template")).isEmpty();
+        BlockTemplatesView view = handle.get();
+        for (String type : List.of(BlockTemplatesView.TEMPLATE, BlockTemplatesView.PART)) {
+            assertThat(view.templates(type, TemplateQuery.none())).isEmpty();
+            assertThat(view.templates(type, new TemplateQuery(Optional.of(PostId.of(1)), Optional.of("header"), null)))
+                    .isEmpty();
+            assertThat(view.template("qw//index", type, false)).isEmpty();
+            assertThat(view.template("qw//index", type, true)).isEmpty();
+            assertThat(view.fromPost(PostId.of(1), type)).isEmpty();
+        }
+        assertThat(view.lookup("single-post-hello-world", false, Optional.empty()))
+                .isEmpty();
+        assertThat(view.lookup("x", true, Optional.of("taxonomy"))).isEmpty();
+        assertThatNullPointerException().isThrownBy(() -> view.templates(null, TemplateQuery.none()));
+        assertThatNullPointerException().isThrownBy(() -> view.template(null, BlockTemplatesView.TEMPLATE, false));
+        assertThatNullPointerException().isThrownBy(() -> view.lookup(null, false, Optional.empty()));
+        assertThatNullPointerException().isThrownBy(() -> view.fromPost(PostId.of(1), null));
     }
 }
