@@ -174,8 +174,11 @@ compared as emitted, including interactivity directives (directive processing is
 
 `WordPressRenderSite.start(fixtures, theme)` runs WordPress 7.1.3 (the release tree testing/wp-scenario pins) as the
 php CLI against a database on the scenario MySQL server (`mysql:9.5` through Testcontainers; a server of its own, or
-one the caller passes). The theme is `twentytwentyfive`, another theme of the release, or the harness's classic theme
-`qwclassic` (a `style.css` and an empty `index.php`). Nothing is written into the release tree: the site's
+one the caller passes). The theme is `twentytwentyfive`, another theme of the release, or one of the harness's two
+classic themes: `qwclassic` (a `style.css` and an empty `index.php`) or `qwclassichead`, whose `index.php` prints the
+whole document around `wp_head()`, one fixed block markup rendered with `do_blocks()` and `wp_footer()` (a
+`theme.json` with one font family, a style partial `styles/blocks/note.json` for paragraphs and a placeholder font
+file; no `functions.php`). Nothing is written into the release tree: the site's
 `wp-content` is the run's folder under `target/wp-render-parity/`, with the release's themes linked into it. The
 site's address is `http://example.org`; keys and salts are constants.
 
@@ -246,10 +249,12 @@ Without GD, WordPress generates no image sizes; `-Dwp.media.require-editor=true`
 A `page` case renders the whole page for its request, as a visitor's request gets it: on WordPress's side
 `render-case.php` defines `WP_USE_THEMES` before WordPress boots, starts output buffering before `wp()`, and after it
 runs `wp-includes/template-loader.php`; the page is the buffer and the status is `http_response_code()` (the php
-CLI sends no headers, so headers are not compared). The main query is recorded as in the other modes; the footer
-markup is empty (the page holds it). A request that WordPress answers with a redirect exits before its page: it
-writes no output, so the case fails, and the log names the status it exited with. Page cases ask for canonical
-URLs only.
+CLI sends no headers, so headers are not compared). The page is the harness's buffer, taken once every buffer
+WordPress opened above it is flushed into it, so their callbacks run as at the end of a visitor's request (the
+classic hoist replaces its placeholders with the late styles there). The main query is recorded as in the other modes;
+the footer markup is empty (the page holds it). A request that WordPress answers with a redirect exits before its page:
+it writes no output, so the case fails, and the log names the status it exited with. Page cases ask for canonical URLs
+only.
 
 For page cases only, the must-use plugin removes on WordPress's side what QuarkWord does not print by design (the
 emoji script and styles, the generator tag, the RSD link, the oEmbed discovery links and host script, the admin bar)
@@ -262,8 +267,6 @@ tag name and its identifying attributes, whatever their order:
 
 | Element | Identified by | Slice |
 | --- | --- | --- |
-| `style` | `id="block-style-variation-styles-inline-css"` | M3h |
-| `style` | `class="wp-fonts-local"` (font faces) | M3h |
 | `script` | `id="wp-importmap"` and `type="importmap"` | M3j |
 | `link` | `rel="modulepreload"` (the start tag only) | M3j |
 | `script` | `type="module"` and an `id` ending `-js-module` | M3j |
@@ -273,10 +276,12 @@ tag name and its identifying attributes, whatever their order:
 
 The speculation rules (`<script type="speculationrules">`) are compared, and so is every other style and link,
 the skip-link styles' link among them (at budget 0 WordPress prints it as a link). The theme.json global styles
-element (`<style id="global-styles-inline-css">`) is compared too, byte for byte, on the default theme's page cases
-(block canvases). The base run's two classic page cases print an empty page on both sides (the harness's classic
-theme never prints a head), so the classic hoist's element is checked against WordPress's digests in the theme
-module's tests, not in a page run. `PageNormalizer.head` and
+element (`<style id="global-styles-inline-css">`), the block style variation styles
+(`<style id="block-style-variation-styles-inline-css">`) and the font faces (`<style class="wp-fonts-local">`) are
+compared too, byte for byte, on every page case. The base run's two classic page cases print an empty page on both
+sides (`qwclassic` never prints a head); `ClassicPageParityDbTest` (`integration-tests/core-blocks`) compares a
+classic theme's whole pages live on `qwclassichead`: the classic hoist's `global-styles`, `wp-fonts-local`, the late
+`block-style-variation-styles` and the blocks' custom CSS. `PageNormalizer.head` and
 `body` split a page at the first `</head>` and the line feed after it. Ids in a page go through `RenderNormalizer` as
 in the other modes; its term archive classes and REST paths are the places only pages print.
 
