@@ -22,7 +22,7 @@ import org.quarkword.testing.wprenderparity.CaseGlob;
  * difference the README does not explain, and every current row is used by at least one entry of the two files (a case
  * that shows it, or a {@code none} line saying why none can), so together they are complete. A row that reads "(no
  * longer a difference: ...)" keeps its number and must not be used. An open gap a later slice closes is tagged with
- * that slice ({@code M3h}, {@code M3j} or {@code M3l}) in place of a label, and is never a row. Each file's entries
+ * that slice ({@code M3j} or {@code M3l}) in place of a label, and is never a row. Each file's entries
  * name a markup aspect its own comparison makes: the entries of page cases, of any run, are in
  * {@code page-parity-known-differences.txt}, and the render comparison's file holds no entry of a page case of the
  * default theme's run. Reads the case and known differences files only: no application, no database, no php.
@@ -59,7 +59,7 @@ class KnownDifferenceLabelsTest {
     static final String RETIRED = "(no longer a difference";
 
     /** The tags of the later slices that close an open gap, used in place of a label. */
-    static final List<String> SLICE_TAGS = List.of("M3h", "M3j", "M3l");
+    static final List<String> SLICE_TAGS = List.of("M3j", "M3l");
 
     @Test
     void theKnownDifferencesAndTheReadmeNameTheSameDifferences() throws IOException {

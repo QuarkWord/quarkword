@@ -14,7 +14,7 @@ import org.quarkword.testing.wprenderparity.CaseGlob;
 /**
  * The known differences of the page cases of the render comparison ({@code page-parity-known-differences.txt}) and the
  * "Differences from WordPress" table of the theme engine's README name the same differences: every label an entry uses
- * is a current row of the table, or the tag of the later slice that closes an open gap ({@code M3h}, {@code M3j} or
+ * is a current row of the table, or the tag of the later slice that closes an open gap ({@code M3j} or
  * {@code M3l}); every entry names a page aspect and a page case (or is a {@code none} line); and every current row
  * that names this file is used by an entry. Reads the files only: no application, no database, no php.
  */

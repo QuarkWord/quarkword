@@ -9,7 +9,7 @@
 # that matches the cases of two folders, or of none, fails every run. <aspect> is html, styles, scripts,
 # scriptModules, interactivityState, interactivityConfig, supportCss, footer, mainQuery or mailto. <label> is a row
 # of the "Differences from WordPress" table of extensions/core-blocks/README.md, or the tag of the later slice that
-# closes an open gap (M3h, M3j or M3l). Every entry is asserted: one whose comparisons all match WordPress, or that
+# closes an open gap (M3j or M3l). Every entry is asserted: one whose comparisons all match WordPress, or that
 # covers none, fails its run.
 
 # The run's application holds the core data, so the difference of an application without it cannot show here.
