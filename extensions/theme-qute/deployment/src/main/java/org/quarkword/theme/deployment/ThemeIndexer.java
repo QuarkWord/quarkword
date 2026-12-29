@@ -377,8 +377,12 @@ final class ThemeIndexer {
         return longer;
     }
 
-    /** Lists dir into entries; false when it holds more than the limit. */
+    /**
+     * Lists dir into entries, sorted by file name, so the index, its warnings and its problems come in the same order
+     * on every filesystem; false when it holds more than the limit.
+     */
     private static boolean list(Path dir, Limits limits, List<Path> entries) throws IOException {
+        int start = entries.size();
         try (DirectoryStream<Path> stream = Files.newDirectoryStream(dir)) {
             for (Path entry : stream) {
                 if (entries.size() >= limits.entries()) {
@@ -387,6 +391,7 @@ final class ThemeIndexer {
                 entries.add(entry);
             }
         }
+        entries.subList(start, entries.size()).sort(Comparator.comparing(ThemeIndexer::name));
         return true;
     }
 
