@@ -991,6 +991,9 @@ A page's style queue prints through `StylePrinter`, as WordPress's `wp_print_sty
 `StyleSource` beans (blocks-render): the core blocks module answers WordPress's own handles, and `ThemeStyleSource`
 the styles the active theme declares (`styles` of `quarkword-theme.json`). WordPress's own registration of a handle
 stands when a theme declares it again, as WordPress registers its styles before a theme's `functions.php` runs.
+A block type's generated style handle that only another extension's `StyleSource` registers counts as registered
+here, but a request never queues it when the block renders, so the type's declared block styles' CSS prints nowhere
+until the request's registry counts the sources' handles (an open gap, M3j).
 
 A declared style is registered as a theme's `functions.php` registers it with `wp_enqueue_style`:
 - the declarations of a child theme come first, then its parent's (WordPress loads the child's `functions.php`
@@ -1150,10 +1153,11 @@ holds the duotone presets: the custom properties of the duotone presets the bloc
 presets of the user's global styles included). A block theme appends them to its `global-styles` element instead, on its
 canvas (with or without a `theme.json`), and prints no `core-block-supports-duotone`.
 
-The inline CSS of a theme's declared block styles whose generated handle neither WordPress's own styles nor the
-theme's declared styles register goes to `wp-block-library` on every page: after the library's own inline CSS in its
-`wp-block-library-inline-css` element on a block canvas and in a block theme's Qute page head, in the
-`wp-block-library-inline-css-extra` element on a classic theme's page (with or without a `theme.json`).
+The inline CSS of a theme's declared block styles whose generated handle WordPress's own styles do not register (a
+style the theme itself declares under that handle does not count: WordPress enqueues it later) goes to
+`wp-block-library` on every page: after the library's own inline CSS in its `wp-block-library-inline-css` element on a
+block canvas and in a block theme's Qute page head, in the `wp-block-library-inline-css-extra` element on a classic
+theme's page (with or without a `theme.json`).
 
 The inline budget applies twice there, as in WordPress: to the head's queue, then to the late handles the body queued;
 handles queued in the footer stay files. The bare support style tags blocks add on a classic theme's page belong to
