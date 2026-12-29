@@ -11,8 +11,8 @@ in the BOM. The libraries and extensions depend on it at test scope; it depends 
 - `PhpOracle`, `PhpTree`, `OracleJson`: one PHP driver run over a batch of cases in a single `php` process, with the
   typed value codec the drivers share.
 - `ParityRun`, `ParitySkipList`, `GeneratedCases`, `DeltaShrinker`: the comparisons of a parity test, its skip list of
-  deliberate differences (each naming a README difference label or audit item), seeded generated inputs, and the
-  shrinking of an input that differs.
+  deliberate differences (each naming a README difference label, an audit item or, for an open gap, the later slice
+  that closes it: `M3j` or `M3l`), seeded generated inputs, and the shrinking of an input that differs.
 - `StyleElementDigest`: compares a page with WordPress's without holding WordPress's CSS (below).
 
 ## Style element digests
