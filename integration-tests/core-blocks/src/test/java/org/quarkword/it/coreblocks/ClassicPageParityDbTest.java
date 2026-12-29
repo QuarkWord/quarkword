@@ -26,15 +26,15 @@ import org.quarkword.testing.wprenderparity.WordPressRenderSite;
  * {@code index.php} prints the document around {@code wp_head()}, one fixed block markup and {@code wp_footer()};
  * this application runs its own copy of that theme, the same {@code theme.json}, style partial and font file with a
  * Qute classic shell printing the same document around the same markup. A classic page prints its styles where
- * WordPress prints them on a classic theme: the blocks' stylesheets hoisted into the head with the block library's
- * extra element, the {@code global-styles} element written with the queue as it stands when the footer starts, the
- * font faces, and the variation instances' styles ({@code is-style-qwch-note} from the theme's partial, core's
- * {@code outline}) and the blocks' custom CSS at the end of the head; each is compared byte for byte as part of the
- * head aspect. It is {@link RenderParityDbTest}'s comparison (see {@link RenderParityRun}) over the case files of
- * {@code render-cases-classic/}, in an application run of its own: its profile gives the run its own database, makes
- * the classic theme the site's theme and prints every file style as a link (the style budget 0, as WordPress's side of
- * a page case). Every case id starts with {@value #CASE_PREFIX}. Outputs of both sides go to
- * {@code target/render-parity-classic/}.
+ * WordPress prints them on a classic theme: the blocks' stylesheets hoisted into the head (no block library extra
+ * element: this theme declares no block styles), the {@code global-styles} element written with the queue as it
+ * stands when the footer starts, the font faces, and the variation instances' styles ({@code is-style-qwch-note}
+ * from the theme's partial, core's {@code outline}) and the blocks' custom CSS at the end of the head; each is
+ * compared byte for byte as part of the head aspect. It is {@link RenderParityDbTest}'s comparison (see
+ * {@link RenderParityRun}) over the case files of {@code render-cases-classic/}, in an application run of its own: its
+ * profile gives the run its own database, makes the classic theme the site's theme and prints every file style as a
+ * link (the style budget 0, as WordPress's side of a page case). Every case id starts with {@value #CASE_PREFIX}.
+ * Outputs of both sides go to {@code target/render-parity-classic/}.
  */
 @QuarkusTest
 @SiteScopedNativeSql
