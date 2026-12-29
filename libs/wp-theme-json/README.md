@@ -139,6 +139,14 @@ the core data's rules.
   rendered blocks used, and `Variables.resolveStyles` the `resolve-variables` view of the styles. `merged` is always
   the merged data of every origin with `ThemeFileUris.resolve` applied (`Variables.resolveStyles` reads it
   unresolved, as WordPress does).
+- **Block style variation instances.** `VariationInstanceCss.css` writes the stylesheet of one instance
+  (`is-style-<name>--<n>`) that WordPress adds to `block-style-variation-styles`: the variation rebuilt as a document
+  of the `blocks` origin, the instance registered for the block type for that call only, written for the `styles`
+  type with the `custom` origin as the stylesheet's origins, variations included, root layout rules skipped, every
+  rule scoped to `.is-style-<instance>`. Variations of the variation's inner blocks never print (WordPress's origin
+  constructor removes them before the merged data is read), so the block style registry affects an instance only
+  through its own name. Fluid font sizes read the site's settings given as `siteSettings`; `Result` carries the
+  notices of the instance's document and of its rules.
 - **Fonts.** `FontFamilies.fromSettings` reads the merged settings' families of every origin (WordPress's font face
   resolver) and `FontFamilies.fromVariations` the theme's style variations' families (the Site Editor's second
   element); `FontFaces.element` prints the `wp-fonts-local` element, and `FontFaces.write` also returns the notices
@@ -175,6 +183,7 @@ called as WordPress calls its own and may throw.
 | `ThemeJson.settingNodes()` | `get_setting_nodes()` |
 | `ThemeJson.stylesheet(types, origins, options)` | `get_stylesheet($types, $origins, $options)` |
 | `ThemeJson.stylesForBlock(node)` | `get_styles_for_block($block_metadata)` |
+| `VariationInstanceCss.css(environment, blockName, instance, ...)`, `Result` | the stylesheet of one instance |
 | `ThemeJson.warnings()` | none: what QuarkWord's caps read as absent |
 | `StylesheetType` | the `$types` names `variables`, `styles`, `presets`, `base-layout-styles`, `custom-css` |
 | `StylesheetOptions` | the `$options` `scope`, `root_selector`, `include_block_style_variations`, `skip_root_layout_styles`, `base_layout_styles`, plus core's block-node filter, the `disable-layout-styles` support and `wp_get_global_settings()` |
@@ -292,6 +301,7 @@ same rows. D1, D2, D3, D6 and D7 have no oracle case, so each is a `none` line.
 | D5 | (no longer a difference: reserved and never used) | | |
 | D6 | orders `get_data` keys with PHP's sort, which compares some key sets inconsistently (`"01"`, `"0x1A"` and `"1 "` among free `custom` keys), so the order depends on the sort's steps | a stable sort with PHP's key comparison; every consistently ordered key set matches | not reproducible without PHP's sort |
 | D7 | `resolve-variables` on some large hostile style values (about half a megabyte holding many unclosed `var(`) stops at PCRE's backtrack limit and leaves the value unchanged; on others its scan is only slow | resolves the references it finds; the scan is linear, and so are the replacements unless many distinct references name a defined variable | PCRE limits |
+| D8 | (no longer a difference: reserved and never used) | | |
 
 The shapes of D4, each read as absent (a list or object where WordPress reads text, a scalar where it indexes):
 - block types: a `selectors.root` that is a list or object or an `__experimentalDuotone` list (WordPress cannot list
@@ -365,14 +375,19 @@ The shapes of D4, each read as absent (a list or object where WordPress reads te
 `.cache/wp-source/`, unpacks it under `target/wp-release/`, and boots it without a database in one `php` process per
 session, the theme and the user's global styles post given in memory. It compares migration, construction, the
 merge, the origin builders, style nodes and selectors, fluid sizes, the stylesheet writer with its options, the
-callers' compositions, the content filter, `remove_insecure_properties` and the font faces with WordPress on
+callers' compositions, block style variation instance stylesheets, the content filter, `remove_insecure_properties`
+and the font faces with WordPress on
 QuarkWord's own test themes (`src/test/php/wp-content/themes/qwtj-*`), WordPress's default themes read from the
 release, the cases in `src/test/resources`, and generated input: schema-shaped documents, "type chaos" documents
 giving each position a value of another type, hostile user styles, style variation file sets, font families and
-faces, custom CSS, selector lists and the stylesheet's options. Differences are shrunk to a small input and
-written to `target/wp-parity-failures.json`; the run also fails below a pinned minimum of 7,000 comparisons. A run
-ends with lines such as `lib-wp-theme-json generated: 4463 cases in 57 runs` and
-`lib-wp-theme-json parity: 7995 cases, 7916 comparisons, 0 differences`. No WordPress output, core data or default
+faces, custom CSS, selector lists, the stylesheet's options and block style variation data on core blocks (sessions
+with and without fluid typography and viewport breakpoints). Differences are shrunk to a small input and written to
+`target/wp-parity-failures.json`; the run also fails below a pinned minimum of 7,900 comparisons. A run ends with
+lines such as `lib-wp-theme-json generated: 4463 cases in 57 runs` and
+`lib-wp-theme-json parity: 7995 cases, 7916 comparisons, 0 differences`; the variation instances end with
+`lib-wp-theme-json variation instances: 480 cases (478 printing, 176 with inner variations), 1440 comparisons,
+0 differences` (the stylesheet, the notices and the merged variation WordPress holds) and fail below their own
+minimum of 1,400 comparisons. No WordPress output, core data or default
 theme file is committed: every expected stylesheet, settings tree and font face text is WordPress's answer at test
 time. See `testing/wp-oracle`.
 
