@@ -64,6 +64,10 @@ public class StylePrinter {
     private static final char[] HEX = "0123456789ABCDEF".toCharArray();
 
     private final List<StyleSource> sources;
+
+    /** The sources other than the active theme's declared styles, which register later in a request. */
+    private final List<StyleSource> earlySources;
+
     private final StyleRegistry registry;
     private final Supplier<AssetCollector> assets;
     private final int limit;
@@ -83,6 +87,7 @@ public class StylePrinter {
         for (StyleSource source : sources) {
             (source instanceof ThemeStyleSource ? theme : ordered).add(source);
         }
+        this.earlySources = List.copyOf(ordered);
         ordered.addAll(theme);
         this.sources = List.copyOf(ordered);
         this.registry = Objects.requireNonNull(registry, "registry");
@@ -159,17 +164,24 @@ public class StylePrinter {
     }
 
     /**
-     * Whether {@code handle} is registered as WordPress's {@code wp_style_is( handle, 'registered' )} answers it before
-     * anything adds inline CSS to it: a source answers it (WordPress's own handles, the active theme's declared styles)
-     * or the style registry knows it. Whether a handle is registered does not depend on the page's address.
+     * Whether {@code handle} is registered as WordPress's {@code wp_style_is( handle, 'registered' )} answers it when
+     * the block styles' inline CSS is placed, before the theme's styles are enqueued: a source other than the active
+     * theme's declared styles answers it (WordPress's own handles) or the style registry knows it. A handle only the
+     * theme declares is not registered yet then. Whether a handle is registered does not depend on the page's address.
      */
     boolean registeredHandle(String handle) {
-        return handle != null && registered(handle, "", h -> List.of()).isPresent();
+        return handle != null
+                && registered(earlySources, handle, "", h -> List.of()).isPresent();
     }
 
     private Optional<RegisteredStyle> registered(
             String handle, String siteUrl, Function<String, List<String>> inlineCss) {
-        for (StyleSource source : sources) {
+        return registered(sources, handle, siteUrl, inlineCss);
+    }
+
+    private Optional<RegisteredStyle> registered(
+            List<StyleSource> asked, String handle, String siteUrl, Function<String, List<String>> inlineCss) {
+        for (StyleSource source : asked) {
             Optional<RegisteredStyle> style;
             try {
                 style = source.style(handle, siteUrl);

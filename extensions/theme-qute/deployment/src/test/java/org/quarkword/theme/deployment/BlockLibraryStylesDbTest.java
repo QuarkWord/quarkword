@@ -164,6 +164,17 @@ class BlockLibraryStylesDbTest {
             + "\t\"blockTypes\": [ \"core/paragraph\" ],\n"
             + "\t\"styles\": { \"color\": { \"background\": \"#abcdef\" } }\n}\n";
 
+    /** {@code qwvargen}: {@code qwvarblock} declaring a style under {@code qw/box}'s generated style handle. */
+    static final String GEN_STYLE = "/*\nTheme Name: QW Var Gen\nText Domain: qwvargen\nVersion: 1.0\n*/\n";
+
+    static final String GEN_DECLARATION = "{\"version\":1,\"styles\":[{\"handle\":\"qw-box-style\",\"src\":"
+            + "\"css/boxed.css\"}],\"blockStyles\":[{\"block\":\"qw/box\",\"name\":\"qw-boxy\","
+            + "\"label\":\"Boxy\",\"inlineStyle\":\".is-style-qw-boxy{outline:1px solid red}\"},"
+            + "{\"block\":\"qw/boxed\",\"name\":\"qw-boxed-x\",\"label\":\"Boxed X\",\"inlineStyle\":"
+            + "\".is-style-qw-boxed-x{outline:2px solid blue}\"},"
+            + "{\"block\":\"core/paragraph\",\"name\":\"qw-inline\",\"label\":\"Inline\",\"inlineStyle\":"
+            + "\".is-style-qw-inline{color:teal}\"}]}\n";
+
     static String hostileBox() {
         return "{\"block\":\"qw/box\",\"name\":\"qw-boxy\",\"label\":\"Boxy\",\"inlineStyle\":\"" + HOSTILE_CSS + "\"}";
     }
@@ -217,6 +228,12 @@ class BlockLibraryStylesDbTest {
                 "qwvarblock",
                 "qwvardup",
                 Map.of("style.css", DUP_STYLE, "styles/blocks/dup.json", DUP_PARTIAL),
+                Set.of("qute/page.html"));
+        themeFrom(
+                jar,
+                "qwvarblock",
+                "qwvargen",
+                Map.of("style.css", GEN_STYLE, "quarkword-theme.json", GEN_DECLARATION),
                 Set.of("qute/page.html"));
     }
 
@@ -371,6 +388,23 @@ class BlockLibraryStylesDbTest {
                         + "/*# sourceURL=block-style-variation-styles-inline-css */\n</style>\n")
                 .contains("<p class=\"is-style-qw-inline is-style-qw-inline--2 wp-block-paragraph\">Inline</p>");
         assertThat(count(answer.text(), ".is-style-qw-inline{color:teal}")).isEqualTo(1);
+    }
+
+    @Test
+    void themeStyleUnderTheGeneratedHandleLeavesTheCssInTheLibrary() throws Exception {
+        // the theme's style is enqueued after the block styles' CSS was placed: qw/box's generated handle was not
+        // registered then, so its style's CSS stays in the block library, on every page, rendered or not
+        PageSites.Site site = sites().site("qwvargen");
+        String h = site.home;
+        String link = "<link rel='stylesheet' id='qw-box-style-css' href='" + h
+                + "/wp-content/themes/qwvargen/css/boxed.css?ver=1.0' media='all' />\n";
+        String front = page(site, "/");
+        assertThat(front).contains(HeadLines.library(h) + LIBRARY_CSS + GLOBAL).contains(link);
+        site.post("styled", "Styled", BOXES);
+        String single = page(site, SINGLE);
+        assertThat(single).contains(HeadLines.library(h) + LIBRARY_CSS + GLOBAL).contains(link);
+        assertThat(single).doesNotContain("qw-box-style-inline-css");
+        assertThat(count(single, ".is-style-qw-boxy{outline:1px solid red}")).isEqualTo(1);
     }
 
     @Test

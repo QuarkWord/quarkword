@@ -12,10 +12,11 @@ import org.quarkword.theme.runtime.ThemeBlockStyles;
 /**
  * The inline CSS of the current site's declared block styles that WordPress adds to {@code wp-block-library}: a
  * registered block style's CSS goes to its block type's generated style handle ({@link BlockAssetHandles#style}) when
- * that handle is registered (by WordPress's own styles or by the active theme's declared styles), where the render
- * pipeline adds it when a block of the type renders; else to {@code wp-block-library}, which prints it on every page,
- * whatever renders. The block canvas and a block theme's Qute page print these after the library's own inline CSS in
- * its {@code wp-block-library-inline-css} element; a classic theme's page in the library's extra element.
+ * that handle is registered when the block styles are placed (by WordPress's own styles; the active theme's declared
+ * styles are enqueued later, so a theme style under that handle does not count), where the render pipeline adds it
+ * when a block of the type renders; else to {@code wp-block-library}, which prints it on every page, whatever renders.
+ * The block canvas and a block theme's Qute page print these after the library's own inline CSS in its
+ * {@code wp-block-library-inline-css} element; a classic theme's page in the library's extra element.
  *
  * <p>Each call reads the current site's active theme ({@link ThemeBlockStyles#inlineStylesByBlock()}); nothing is
  * kept. Outside a request, and outside any render, there is no page: the list is empty.
