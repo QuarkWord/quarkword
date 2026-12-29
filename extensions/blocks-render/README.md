@@ -265,11 +265,13 @@ for each, and an application or a theme module replaces one by declaring its own
   (or 480px and 782px) as the media queries the responsive layouts, block visibility and block states use.
 - `RegisteredBlockStyles` is `WP_Block_Styles_Registry`: the layout support asks it whether a block's `is-style-*`
   variation is registered before taking that variation's `blockGap` as the gap fallback, and the pipeline asks it once
-  per request for the inline CSS of each block type that renders (`inlineStyles`, none by default). The default answers
-  from the registered types' `styles` (block.json); the theme module replaces it with one that adds the active theme's
-  declared block styles. Theme.json partial variations are not registered (D48).
+  per request for the inline CSS of each block type that renders (`inlineStyles`, none by default). WordPress's
+  registry holds what theme code, plugins and style partials register, never a type's `block.json` styles, so the
+  default registers nothing; the theme module replaces it with the active theme's declared block styles and the
+  styles its style partials register.
 - `BlockStyleVariationCss` renders one block style variation instance's stylesheet; the shipped `NoVariationCss`
-  answers `""` until a theme-styles module renders theme.json stylesheets (D33).
+  answers `""`; the global styles module (`quarkword-global-styles`) replaces it with the theme.json library's
+  instance stylesheets (D33 without it).
 
 The supports that run while a block renders are `BlockOutputFilter`, `BlockDataFilter` and `BlockPreRender` beans at
 WordPress's priority 10, each at the sub-order of its WordPress callback, named by the constants of `SupportOrder`
@@ -481,11 +483,12 @@ current post and `RenderScope.blockToRender()` are restored afterwards, whatever
 and style handles enqueued on `RenderScope.assets()` (a core block's `wp-block-{name}-theme` stylesheet right after its
 style handles when the active theme is a block theme declaring `wp-block-styles`, as WordPress queues it only there),
 then the output filters; a block whose output is white space only gives its handles back. The first time a type renders
-in the request, the inline CSS of its registered block styles (`RegisteredBlockStyles.inlineStyles`) is added to its
-first style handle, as WordPress adds it to that handle once for the page: it prints with the handle, so exactly when a
-block of the type renders, whatever its `is-style-*` class, on a block theme's and a classic theme's pages alike. A
-type whose style handle the registry does not know gets none; WordPress adds such a type's CSS (and a type's without
-a style handle) to `wp-block-library`, which every page prints: an open gap, M3h.
+in the request, the inline CSS of its registered block styles (`RegisteredBlockStyles.inlineStyles`) is added to the
+block type's generated style handle (`BlockAssetHandles.style`: `core/x` gives `wp-block-x`, any other `ns/name` gives
+`ns-name-style`) when that handle is queued, as WordPress adds it to that handle once for the page: it prints with the
+handle, so exactly when a block of the type renders, whatever its `is-style-*` class, on a block theme's and a classic
+theme's pages alike. WordPress adds the CSS to `wp-block-library` otherwise, which the theme module prints on every
+page; without the theme module that CSS prints nowhere (no block style is registered then).
 
 Attributes follow `prepare_attributes_for_render`: each saved attribute is kept when valid for its schema and dropped
 otherwise, never converted (`"7"` stays a string for an `integer`, `"false"` a string for a `boolean`), unknown keys
@@ -720,7 +723,8 @@ with `default`) whose `styles.blocks.<block>.variations.<name>` the merged style
 `RenderScope.uniqueId("<name>--")`, its `ref` values resolved against the merged settings and styles, and the
 `BlockStyleVariationCss` bean renders the instance's stylesheet; non-empty CSS becomes inline CSS of the enqueued
 handle `block-style-variation-styles` and the class `is-style-<name>--<n>`. The shipped `NoVariationCss` answers `""`
-(D33). `CustomCssDataFilter` is `wp_render_custom_css_support_styles`: a block whose type supports `customCSS` (an
+(D33); the global styles module replaces it with the theme.json library's instance stylesheets.
+`CustomCssDataFilter` is `wp_render_custom_css_support_styles`: a block whose type supports `customCSS` (an
 unregistered one does) and whose `style.css` is text that is not blank and holds nothing tag-like gets
 `wp-custom-css-` and 8 hex digits of the MD5 of the parsed block as this filter receives it (`WpIds.fromValues`), and
 `CustomCssProcessor` (`WP_Theme_JSON::process_blocks_custom_css`) scopes the CSS to that class; the result becomes
@@ -786,8 +790,8 @@ in its head and a classic theme in its footer); it passes the answer of the bean
 `.wp-settings-` and the MD5 of PHP's `serialize()` of the block before the data filters (`ParsedBlocks.presetsClass`),
 and `PresetsClassFilter` (`_wp_add_block_level_presets_class`) adds the class of the block after them to the first tag
 of non-empty content, so the two differ when a data filter changed the block (an elements colour, a parent layout,
-custom CSS), as in WordPress. `PresetStylesheet` writes what WordPress 7.1.3 prints: the variables part
-(`.wp-settings-H :root{--wp--preset--<kind>--<slug>: <value>;…}`) and the presets part
+custom CSS, a block style variation instance), as in WordPress. `PresetStylesheet` writes what WordPress 7.1.3 prints:
+the variables part (`.wp-settings-H :root{--wp--preset--<kind>--<slug>: <value>;…}`) and the presets part
 (`:where(.wp-settings-H :root).has-<slug>-<suffix>{<property>: var(…) !important;}`), both scoped as a descendant
 `:root`, so they match no element; the presets of a registered block under `settings.blocks` follow, scoped to
 `.wp-settings-H <block selector>`, except the variables of a kind whose feature has a selector on that block type
@@ -1131,7 +1135,7 @@ the request's render scope):
   follow; an empty `loading`, `fetchpriority` or `decoding` is left out; every value is attribute-escaped.
   WordPress's random headers (`random-default-image`, `random-uploaded-image`) pick one of the registered default
   headers or of the uploaded ones; QuarkWord has neither registry, so those values print no image, as WordPress does
-  when it has none to pick from (an open gap, M3h).
+  when it has none to pick from (an open gap after 1.0).
 
 ### The block-hooks pass
 
@@ -1321,8 +1325,9 @@ priority is WordPress's, the position the order of the callbacks registered at t
 | `AnchorSupport` | `wp_apply_anchor_support` | wrapper registry, 100 |
 | `DefaultFluidTypography` (`FluidTypography`) | `wp_get_typography_font_size_value`, `wp_get_typography_value_and_unit`, `wp_get_computed_fluid_typography_value` | |
 | `DefaultViewportMediaQueries` (`ViewportMediaQueries`) | `WP_Theme_JSON::get_viewport_media_queries` | |
-| `DefaultRegisteredBlockStyles` (`RegisteredBlockStyles`) | `WP_Block_Styles_Registry::is_registered` for the styles of block.json; no inline CSS | |
-| `NoVariationCss` (`BlockStyleVariationCss`) | the variation stylesheet of `wp_render_block_style_variation_support_styles` (empty, D33) | |
+| `DefaultRegisteredBlockStyles` (`RegisteredBlockStyles`) | `WP_Block_Styles_Registry::is_registered` with nothing registered; no inline CSS | |
+| `NoVariationCss` (`BlockStyleVariationCss`) | the variation stylesheet of `wp_render_block_style_variation_support_styles` (empty without the global styles module, D33) | |
+| `BlockAssetHandles.style` | `generate_block_asset_handle($name, 'style')` | |
 | `BlockSelectors` | `wp_get_block_css_selector` | |
 | `Supports`, `ParsedBlocks` | `block_has_support`, `wp_should_skip_block_supports_serialization`, the parsed block as `serialize()` and `wp_json_encode` see it | |
 | `CaptionShortcode` | `img_caption_shortcode` | `[caption]`, `[wp_caption]` |
@@ -1446,10 +1451,14 @@ request. The run prints `blocks-render parity: N oracle calls, the slowest S s`.
   on the reader themes) and add WordPress's answers for the first tag every support patches and for full supports
   pages; button widths are left out of the generated families, since core/button's own renderer writes them (the
   core blocks module's; the `t13-button-width` line of D1).
-- The run prints `blocks-render parity: N cases, M comparisons, 0 differences` and must reach `MIN_COMPARISONS`
-  (133,000). CI runs it in the WordPress parity build and checks that its report shows it ran
-  (`require-tests-ran.sh`) and that `supports-content` ran at least 2,000 cases; `supportsFamiliesMeetTheirMinimum`
-  checks every supports family's 2,000 cases.
+- The run renders block style variation instances through the theme.json library (a test bean built on the harness's
+  registered block types and each theme's recorded block styles and settings), so the instance classes, the
+  `block-style-variation-styles` CSS and the `wp-settings-`/`wp-custom-css-` hashes of blocks with a variation are
+  compared with WordPress.
+- The run prints `blocks-render parity: N cases, M comparisons, 0 differences` (45502 cases, 133778 comparisons) and
+  must reach `MIN_COMPARISONS` (133,700). CI runs it in the WordPress parity build and checks that its report shows
+  it ran (`require-tests-ran.sh`) and that `supports-content` ran at least 2,000 cases;
+  `supportsFamiliesMeetTheirMinimum` checks every supports family's 2,000 cases.
 
 This run boots WordPress without a database, so it cannot show what a render reads from one: the main query, loop
 items, adjacent posts, titles and password forms. `integration-tests/core-blocks` compares those on a real database:
@@ -1578,3 +1587,4 @@ core blocks' `block.json` files (GPL-2.0-or-later); they are configuration data 
 | D54 | The oEmbed cache posts never multiply: WordPress inserts a new post named `<key>-2` (then `-3`, and so on), which no lookup ever finds, on every render without a post that (a) fails to fetch while the post named by the key holds `""` or `"0"` (counted as no cache, so it asks again), or (b) fetches anything while an unpublished (any status but publish) `oembed_cache` post holds the key's name (it finds only published posts); QuarkWord writes nothing in both cases and shows what WordPress shows, so anonymous renders cannot grow the posts table without bound (security). |
 | D55 | (no longer a difference: reserved and never used) |
 | D56 | (no longer a difference: reserved and never used) |
+| D57 | (no longer a difference: reserved and never used) |
