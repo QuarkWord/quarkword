@@ -188,6 +188,19 @@
           "qwgs-fancy"
         ]
       }
+    },
+    {
+      "id": "fonts",
+      "theme": "qwgs-fonts"
+    },
+    {
+      "id": "fonts-child",
+      "theme": "qwgs-fonts-child"
+    },
+    {
+      "id": "fonts-user",
+      "theme": "qwgs-fonts",
+      "userFromThemeVariations": true
     }
   ]
 }

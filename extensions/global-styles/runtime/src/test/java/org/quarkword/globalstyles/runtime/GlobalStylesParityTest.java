@@ -55,8 +55,9 @@ import org.quarkword.testing.wporacle.ParitySkipList;
  * styles as WordPress answered them, the release's core theme.json, without caps and without the guard (the parity
  * runs read WordPress's bytes). Every session also compares WordPress's global stylesheet (its sha256 and size) and
  * the front end's {@code global-styles} items for an empty queue, for every core block's style handle and for the
- * session's own queue, and with block assets not loading on demand, and the stylesheet of an instance of every block
- * style variation the merged styles hold. The comparison is active only with {@code -Pwp-parity}.
+ * session's own queue, and with block assets not loading on demand, the stylesheet of an instance of every block
+ * style variation the merged styles hold, and the font faces' element with the notices of the faces left out. The
+ * comparison is active only with {@code -Pwp-parity}.
  */
 class GlobalStylesParityTest {
 
@@ -64,10 +65,10 @@ class GlobalStylesParityTest {
     static final Path SKIPS = Path.of("src/test/resources/wp-parity-skip.txt");
     static final Path FAILURES = Path.of("target/wp-parity-failures.json");
     /**
-     * The green run's comparisons (1661: 55 sessions, 30 of them guarded too, each with its front-end aspects, and 716
-     * variation instances over all sessions), rounded down to a multiple of 100.
+     * The green run's comparisons (1847: 59 sessions, 30 of them guarded too, each with its front-end and font faces
+     * aspects, and the variation instances over all sessions), rounded down to a multiple of 100.
      */
-    static final int MIN_COMPARISONS = 1600;
+    static final int MIN_COMPARISONS = 1800;
     /**
      * The bound of the whole comparison: eight times its time on the machine it was measured on (24 s; the CI runners
      * are about two and a half times slower), rounded up to whole minutes.
@@ -122,7 +123,8 @@ class GlobalStylesParityTest {
         for (ParitySessions.Session session : sessions) {
             answers.put(
                     session.id(),
-                    ParitySessions.run(session, withVariationCss(withFront(cases(guarded(session)), session))));
+                    ParitySessions.run(
+                            session, withVariationCss(withFonts(withFront(cases(guarded(session)), session)))));
         }
         List<String> units = new ArrayList<>(unitsIn(OracleJson.MAPPER.readTree(core)));
         for (ParitySessions.Session session : sessions) {
@@ -160,6 +162,7 @@ class GlobalStylesParityTest {
                         comparable(wordpress.value(aspect)),
                         ours.getOrDefault(aspect, "missing"));
             }
+            compareFonts(session, wordpress, ours, run);
             compareVariationCss(session, wordpress, ours, run, variationsLeftOut);
         }
         return throwsSeen;
@@ -289,6 +292,7 @@ class GlobalStylesParityTest {
             out.put(STYLESHEET, comparable(sheet));
         }
         out.putAll(oursFront(folders, session, wordpress, sources, site));
+        out.putAll(oursFonts(folders, sources, site));
         out.putAll(oursVariationCss(folders, wordpress, sources, site));
         return out;
     }
@@ -605,6 +609,53 @@ class GlobalStylesParityTest {
             answer.put("css", css);
             out.put(variationKey(block, name), comparable(answer));
         }
+        return out;
+    }
+
+    // Font faces: the wp-fonts-local element and the notices of the faces WordPress leaves out.
+
+    /** The aspect of the font faces' element, answered by the driver case of the same id. */
+    static final String FONTS = "fonts";
+
+    /** The aspect of the notices of the faces left out: the notices of the driver's font faces case. */
+    static final String FONTS_NOTICES = "fonts-notices";
+
+    /** {@code cases} followed by the case printing the font faces. */
+    static List<ParitySessions.Case> withFonts(List<ParitySessions.Case> cases) {
+        List<ParitySessions.Case> out = new ArrayList<>(cases);
+        out.add(ParitySessions.Case.of(FONTS, "fonts"));
+        return out;
+    }
+
+    /**
+     * Compares the font faces' element and the notices WordPress raised while printing it, each notice's text after
+     * the name of the function it names.
+     */
+    static void compareFonts(
+            ParitySessions.Session session, ParitySessions.Answers wordpress, Map<String, String> ours, ParityRun run)
+            throws IOException {
+        run.compare(session.id(), FONTS, wordpress.value(FONTS).asText(), ours.getOrDefault(FONTS, "missing"));
+        ArrayNode notices = NODES.arrayNode();
+        for (String notice : wordpress.notices().getOrDefault(FONTS, List.of())) {
+            int at = notice.indexOf("): ");
+            notices.add(at < 0 ? notice : notice.substring(at + "): ".length()));
+        }
+        run.compare(session.id(), FONTS_NOTICES, comparable(notices), ours.getOrDefault(FONTS_NOTICES, "missing"));
+    }
+
+    /**
+     * QuarkWord's font faces for the driver's address through the site's {@link ResolvedStyles}: the element its
+     * front styles print and the notices of the faces left out.
+     */
+    static Map<String, String> oursFonts(
+            DirectoryThemeSourceFiles folders, ThemeSourceSet sources, SiteResolution site) {
+        ResolvedStyles styles =
+                ResolvedStyles.of(site, sources.blockTheme(), sources.supports().has("disable-layout-styles"), folders);
+        Map<String, String> out = new LinkedHashMap<>();
+        out.put(FONTS, styles.front(SITE_URL).fontFaces());
+        ArrayNode notices = NODES.arrayNode();
+        styles.fontFaces(SITE_URL).warnings().forEach(notices::add);
+        out.put(FONTS_NOTICES, comparable(notices));
         return out;
     }
 }

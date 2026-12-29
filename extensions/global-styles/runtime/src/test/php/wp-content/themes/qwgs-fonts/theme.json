@@ -1,0 +1,78 @@
+{
+	"version": 3,
+	"settings": {
+		"typography": {
+			"fontFamilies": [
+				{
+					"name": "Qw Sans",
+					"slug": "qw-sans",
+					"fontFamily": "\"Qw Sans\", sans-serif",
+					"fontFace": [
+						{
+							"fontFamily": "Qw Sans",
+							"fontStyle": "normal",
+							"fontWeight": "200 800",
+							"src": [ "file:./assets/fonts/qw-sans.ttf", "file:./assets/fonts/qw-sans.woff2" ],
+							"fontDisplay": "swap",
+							"unicodeRange": "U+0000-00FF, U+0131"
+						},
+						{
+							"fontFamily": "Qw Sans",
+							"fontStyle": "italic",
+							"fontWeight": 400,
+							"src": "file:./assets/fonts/qw-sans-italic.woff2",
+							"fontDisplay": "bogus",
+							"fontVariationSettings": { "wght": 400, "wdth": 100 },
+							"fontStretch": "",
+							"sizeAdjust": "0",
+							"ascentOverride": "90%",
+							"notAProperty": "x"
+						},
+						{
+							"fontFamily": "Qw Sans",
+							"fontWeight": 0,
+							"src": [ "file:./assets/fonts/qw-sans.woff2" ]
+						}
+					]
+				},
+				{
+					"name": "Qw Mono",
+					"slug": "qw-mono",
+					"fontFamily": "QwMono, monospace",
+					"fontFace": [
+						{
+							"fontFamily": "QwMono",
+							"src": [
+								"https://cdn.example/qwmono.woff",
+								"data:font/woff2;base64,AAAA",
+								"file:./assets/fonts/qwmono.otf",
+								"https://cdn.example/qwmono.woff2?v=2"
+							]
+						},
+						{
+							"fontFamily": "QwMono",
+							"fontWeight": "700"
+						}
+					]
+				},
+				{
+					"name": "System",
+					"slug": "system",
+					"fontFamily": "-apple-system, sans-serif"
+				},
+				{
+					"name": "Qw Query",
+					"slug": "qw-query",
+					"fontFamily": "'Qw Query', serif",
+					"fontFace": [
+						{
+							"fontFamily": "Qw Query",
+							"fontWeight": "500",
+							"src": [ "file:./assets/fonts/qw-query.woff2?v=3" ]
+						}
+					]
+				}
+			]
+		}
+	}
+}

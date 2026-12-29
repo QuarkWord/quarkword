@@ -12,6 +12,8 @@ import java.util.function.LongConsumer;
 import org.quarkword.core.PostId;
 import org.quarkword.globalstyles.runtime.SiteResolution;
 import org.quarkword.lib.wpthemejson.CallerFacts;
+import org.quarkword.lib.wpthemejson.FontFaces;
+import org.quarkword.lib.wpthemejson.FontFamilies;
 import org.quarkword.lib.wpthemejson.GlobalStylesheet;
 import org.quarkword.lib.wpthemejson.Origin;
 import org.quarkword.lib.wpthemejson.StyleVariation;
@@ -216,6 +218,20 @@ public final class ResolvedStyles {
     public String stylesheet(String siteUrl) {
         return GlobalStylesheet.of(mergedWithThemeFileUris(siteUrl), Set.of(), callerFacts())
                 .css();
+    }
+
+    /**
+     * WordPress's {@code wp_print_font_faces()} for pages of {@code siteUrl}: the faces of the font families of
+     * {@link #settings()} (every origin, duplicates kept), each {@code file:./} source resolved to the theme's file URL
+     * for that address ({@code get_theme_file_uri}, the child's file when it has one, without a version), with the
+     * notices of the faces WordPress leaves out. {@link FontFaces#element(FontFaces.Result)} gives the element.
+     * Computed on each call, never kept.
+     */
+    public FontFaces.Result fontFaces(String siteUrl) {
+        Objects.requireNonNull(siteUrl, "siteUrl");
+        String stylesheet = stylesheet();
+        return FontFaces.write(
+                FontFamilies.fromSettings(settings(), path -> files.themeFileUri(stylesheet, siteUrl, path)));
     }
 
     /**

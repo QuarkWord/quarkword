@@ -48,6 +48,9 @@
  *                      block's className after the call, css: the inline style the call added to
  *                      block-style-variation-styles ("" for none), ref: whether the variation holds a ref key at any
  *                      depth}].
+ * Font faces:
+ *   fonts              what wp_print_font_faces() prints for the merged settings' font families (the wp-fonts-local
+ *                      element, "" for none); the notices of the faces it leaves out are the case's notices.
  */
 error_reporting(E_ALL & ~E_DEPRECATED);
 $qwStart = microtime(true);
@@ -217,6 +220,14 @@ function qwgs_variation_css() {
     return $out;
 }
 
+// font faces: wp-fonts-local
+
+function qwgs_fonts() {
+    ob_start();
+    wp_print_font_faces();
+    return ob_get_clean();
+}
+
 function qwgs_fn(array $c) {
     switch ($c['fn']) {
         case 'blocks':
@@ -259,6 +270,8 @@ function qwgs_fn(array $c) {
             return qwgs_front($c['queue'] ?? array(), $c['onDemand'] ?? true);
         case 'variation_css':
             return qwgs_variation_css();
+        case 'fonts':
+            return qwgs_fonts();
     }
     throw new InvalidArgumentException('unknown function ' . $c['fn']);
 }

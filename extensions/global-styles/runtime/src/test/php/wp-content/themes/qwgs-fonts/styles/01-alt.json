@@ -1,0 +1,29 @@
+{
+	"version": 3,
+	"title": "Alt",
+	"settings": {
+		"typography": {
+			"fontFamilies": [
+				{
+					"name": "Qw Serif",
+					"slug": "qw-serif",
+					"fontFamily": "\"Qw Serif\", serif",
+					"fontFace": [
+						{ "fontFamily": "Qw Serif", "fontWeight": "400", "src": [ "file:./assets/fonts/qw-serif.woff2" ] }
+					]
+				},
+				{
+					"name": "Qw Mono",
+					"slug": "qw-mono",
+					"fontFamily": "QwMono, monospace",
+					"fontFace": [
+						{ "fontFamily": "QwMono", "src": [ "file:./assets/fonts/qwmono.otf" ] }
+					]
+				}
+			]
+		}
+	},
+	"styles": {
+		"typography": { "fontFamily": "var:preset|font-family|qw-serif" }
+	}
+}
