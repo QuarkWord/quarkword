@@ -15,6 +15,7 @@ import org.quarkword.blocks.BlockRenderContext;
 import org.quarkword.blocks.BlockRenderer;
 import org.quarkword.blocks.BlockType;
 import org.quarkword.blocksrender.AssetCollector;
+import org.quarkword.blocksrender.BlockAssetHandles;
 import org.quarkword.blocksrender.BlockAttributes;
 import org.quarkword.lib.wpblocks.Block;
 import org.quarkword.lib.wpformatting.Formatting;
@@ -362,17 +363,18 @@ final class RenderedBlock implements BlockInstance {
     }
 
     /**
-     * The inline CSS of the type's registered block styles, added to the type's first style handle the first time the
-     * type renders in the request, as WordPress adds it to that handle once ({@code wp_add_inline_style}): it prints
-     * whenever the handle is queued, which a render of the type does. A handle the style registry does not know (not
-     * queued) gets none.
+     * The inline CSS of the type's registered block styles, added to the type's generated style handle
+     * ({@link BlockAssetHandles#style}) the first time the type renders in the request, as WordPress adds it to that
+     * handle once ({@code wp_add_inline_style}) when the handle is registered: it prints whenever the handle is
+     * queued, which a render of the type does. A generated handle that is not queued (the style registry does not know
+     * it, or the type's own style is another handle) gets none here; the theme module prints that CSS in the block
+     * library's styles, where WordPress adds it.
      */
     private void addRegisteredStyles(CollectedAssets assets) {
-        List<String> handles = type.styleHandles();
-        if (handles.isEmpty() || !assets.firstStylesOf(name)) {
+        if (!assets.firstStylesOf(name)) {
             return;
         }
-        String handle = handles.get(0);
+        String handle = BlockAssetHandles.style(name);
         if (!assets.queued(handle)) {
             return;
         }

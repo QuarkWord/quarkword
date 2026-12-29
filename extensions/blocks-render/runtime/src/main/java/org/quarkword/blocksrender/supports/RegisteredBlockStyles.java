@@ -11,8 +11,10 @@ import java.util.List;
  * declared block styles and the styles its style partials register.
  *
  * <p>The render pipeline asks {@link #inlineStyles} once per request for each block type that renders: WordPress adds
- * the inline CSS of a type's registered styles to the type's own style handle ({@code wp-block-list} for
- * {@code core/list}), so the CSS prints exactly when a block of the type renders, whatever its style class, once.
+ * the inline CSS of a type's registered styles to the type's generated style handle
+ * ({@link org.quarkword.blocksrender.BlockAssetHandles#style}: {@code wp-block-list} for {@code core/list}) when that
+ * handle is registered, so the CSS prints exactly when a block of the type renders, whatever its style class, once;
+ * else to {@code wp-block-library}, which prints it on every page.
  */
 public interface RegisteredBlockStyles {
 
@@ -22,7 +24,11 @@ public interface RegisteredBlockStyles {
      */
     boolean has(String blockName, String styleName);
 
-    /** The inline CSS of the styles registered for {@code blockName}, in registration order; empty by default. */
+    /**
+     * The inline CSS of the styles registered for {@code blockName}, in registration order; empty by default. It is
+     * added to the type's generated style handle {@code BlockAssetHandles.style(blockName)} when that handle is
+     * registered, else printed by the theme module in {@code wp-block-library}.
+     */
     default List<String> inlineStyles(String blockName) {
         return List.of();
     }
