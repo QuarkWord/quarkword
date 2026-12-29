@@ -87,6 +87,12 @@ Every key is checked with the other `quarkword.*` keys and read when the applica
 - **Style variations.** A theme's style variations are its `styles/**/*.json` files and its parent's (a child's file
   hides the parent's of the same name), each titled by its file name when it has no title. A selected variation is
   the user post's content: there is no variation layer between the theme and the user origin, as in WordPress.
+- **The block style registry.** `ResolvedStyles.blockStyleRegistry()` is WordPress's block style registry once the
+  theme has loaded: per block type, the styles the theme declares (`quarkword-theme.json`), then those its style
+  partials (`styles/**/*.json` files with `blockTypes`) register, named by slug or the kebab case of the title, in
+  registration order. The partials are listed with the declared styles already known, as WordPress's first listing
+  sees them. A block type's own `block.json` styles are never registered, as in WordPress, so a layout gap of a
+  `block.json` style is never read.
 - **Warnings.** WordPress's notices (a theme file that does not decode, with its path) and QuarkWord's own lines (a
   `theme.json`, style file or flagged user post without `version` is read as holding no data; a user post the caps
   reject; with the guard on, a post whose values were left out) are logged at WARN, once per theme and once per site,
@@ -145,6 +151,33 @@ Every key is checked with the other `quarkword.*` keys and read when the applica
   front styles, nor the `ResolvedStyles` that keeps them. The theme's own styles, served outside a resolved site and
   to a site whose post cannot be read, keep none: they write the front styles on each call. Nothing is written to the
   database (no `wp_styles_for_blocks` transient).
+- **Block style variation instances.** A block whose class names a block style variation the site's merged styles
+  hold gets an instance class (`is-style-<name>--<n>`) and its instance stylesheet in `block-style-variation-styles`:
+  this module's `ThemeJsonVariationCss` replaces the blocks-render default that writes none, and writes WordPress's
+  stylesheet through the theme.json library (`VariationInstanceCss`) from the current site's resolved styles, read on
+  every call (their environment: block types, registered block styles and caps; their merged settings, which fluid
+  font sizes read). It lives here because the site's environment and settings (fluid typography, viewport) are this
+  module's; the instance's own name is the only registry entry its stylesheet depends on. Nothing is kept per site.
+  The notices of writing an instance are logged at debug level; a stylesheet holding `</style>` (which WordPress
+  reports as style tags passed to `wp_add_inline_style()` and adds all the same) is logged at WARN once per version
+  of the site's styles, block type and variation, within the budget the front styles' notices share. When writing
+  the stylesheet fails for any reason (the site's styles cannot be read, or an error while the stylesheet is
+  written), the instance gets none: the block keeps its instance number (later ids stay WordPress's) but gets no
+  instance class; the first failure per site and exception class is a warning (at most 1,000), later ones are logged
+  at debug level.
+- **Font faces.** `FrontStyles.fontFaces()` is the `wp-fonts-local` element WordPress's `wp_print_font_faces()`
+  prints at `wp_head` 50, kept with the items: the faces of the font families of the merged settings
+  (`ResolvedStyles.fontFaces(siteUrl)`), every origin in order (the theme's, then the user's, so a selected style
+  variation's families come after the theme's), duplicates kept; a family without `fontFace` prints nothing. A
+  `file:./` source becomes the theme's file URL for the page address, the child theme's file when it holds one, else
+  the parent's, without a version; other URLs, Font Library fonts among them, are kept as stored. Each face's
+  declarations, its `src` order (`data:` URLs first, then one file per format woff2, woff, ttf, eot, otf) and the
+  dropped values are WordPress's. A source whose extension is none of those five (a query string defeats it) is left
+  out, so a face whose only source has one prints without `src:`. WordPress strips tags from the faces before
+  printing them, so no theme or user value can end the element: `x</style><script>…</script>.woff2` prints as
+  `x.woff2`, and an unclosed `</style` cuts the rest of the element, as in WordPress. A face WordPress refuses (no
+  family, no or an empty `src`, a `font-weight` neither text nor integer) is left out with WordPress's notice, logged
+  with the front styles' other notices. The element counts toward the front styles' weight in the cache.
 - **The stylesheet.** `ResolvedStyles.stylesheet(siteUrl)` is `wp_get_global_stylesheet()` for pages of that
   address; it is written on each call and never kept. No page prints it: the parity tests and the block editor read
   it.
@@ -191,6 +224,9 @@ resource when it is on the build class path.
 | `ResolvedStyles.settings()`, `styles()` | `wp_get_global_settings()`, `wp_get_global_styles()` |
 | `ResolvedStyles.themeHasThemeJson()`, `blockTheme()` | `wp_theme_has_theme_json()`, `wp_is_block_theme()` |
 | `ResolvedStyles.styleVariations()` | `WP_Theme_JSON_Resolver::get_style_variations('theme')` |
+| `ResolvedStyles.blockStyleRegistry()` | `WP_Block_Styles_Registry`'s names per block type once the theme has loaded |
+| `ResolvedStyles.fontFaces(siteUrl)`, `FrontStyles.fontFaces()` | `wp_print_font_faces()` at `wp_head` 50 |
+| `ThemeJsonVariationCss` (`BlockStyleVariationCss`) | `wp_render_block_style_variation_support_styles()` |
 | `ResolvedStyles.userPostId()` | `WP_Theme_JSON_Resolver::get_user_global_styles_post_id()`, never creating the post |
 | `ResolvedStyles.mergedWithThemeFileUris(siteUrl)` | `WP_Theme_JSON_Resolver::resolve_theme_file_uris()` on the merged data |
 | `ResolvedStyles.stylesheet(siteUrl)` | `wp_get_global_stylesheet()`, written on each call, never cached |
@@ -242,6 +278,7 @@ list the same rows. No parity session can show any of them, so each is a `none` 
 | D6 | (no longer a difference: reserved and never used) |
 | D7 | (no longer a difference: reserved and never used) |
 | D8 | (no longer a difference: reserved and never used) |
+| D9 | (no longer a difference: reserved and never used) |
 
 ## Notes
 
@@ -252,6 +289,9 @@ list the same rows. No parity session can show any of them, so each is a `none` 
   translated.
 - A theme's block style partials are registered when its data is first built, not lazily on the first request that
   needs them.
+- Duplicate font faces print as WordPress prints them, and a font source with a query string is left out as WordPress
+  leaves it out (the theme module warns about it when the application is built). The theme declarations hold inline
+  CSS only (no style handle or style data per block style), so those registrations are not offered.
 - Seeding needs the theme's `wp_theme` term to name the stylesheet exactly; a name no term can hold (empty, longer
   than 200 characters, with a NUL or a lone surrogate) seeds nothing.
 
@@ -309,9 +349,15 @@ themes (`src/test/php/wp-content/themes/qwgs-*`). The default themes' variations
 global stylesheet (`wp_get_global_stylesheet()`, by its sha256 and size) and the front end's `global-styles` items for
 an empty queue, for every core block's style handle, for the session's own queue and with block assets not on demand.
 QuarkWord's own `qwgs-front` (root and block custom CSS, also with the `disable-layout-styles` support) and
-`qwgs-classic-css` (a classic theme whose `theme.json` holds root custom CSS) are among the own themes. A run ends with
-`global-styles parity: 53 sessions, 915 comparisons, 0 differences` and fails below a pinned minimum of 900
-comparisons. `BlockTypesParityTest`
+`qwgs-classic-css` (a classic theme whose `theme.json` holds root custom CSS) are among the own themes. Every session
+also compares the stylesheet of every block style variation instance its merged styles can print (each block type and
+variation pair; an instance whose variation holds a `ref` is left out here and compared through the page runs), the
+block style registry once the partials are registered (the sessions `partials` and `partials-declared`, on the own
+theme `qwgs-partials`, without and with declared styles), and the `wp-fonts-local`
+element with the notices of the faces WordPress leaves out (the sessions `fonts`, `fonts-child` and `fonts-user`, on
+`qwgs-fonts` and `qwgs-fonts-child`, cover the declaration order, the source order and formats, the child theme's
+files and the stripping). A run ends with `global-styles parity: 59 sessions, 1847 comparisons, 0 differences` and
+fails below a pinned minimum of 1,800 comparisons. `BlockTypesParityTest`
 compares the registered core block types (115 equal, `core/post-comments` last). The page runs of
 `integration-tests/core-blocks` compare this module's settings with WordPress's before every run. No WordPress output,
 core data or default theme file is committed: every expected value is WordPress's answer at test time. See
