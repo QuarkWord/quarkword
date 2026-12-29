@@ -1,0 +1,35 @@
+{
+	"version": 3,
+	"settings": {
+		"color": {
+			"palette": [
+				{ "slug": "paper", "name": "Paper", "color": "#fbfaf4" },
+				{ "slug": "ink", "name": "Ink", "color": "#20242a" }
+			]
+		},
+		"typography": {
+			"fontFamilies": [
+				{
+					"name": "Qwch Sans",
+					"slug": "qwch-sans",
+					"fontFamily": "\"Qwch Sans\", sans-serif",
+					"fontFace": [
+						{
+							"fontFamily": "Qwch Sans",
+							"fontStyle": "normal",
+							"fontWeight": "400",
+							"src": [ "file:./assets/fonts/qwch-sans.woff2" ]
+						}
+					]
+				}
+			]
+		}
+	},
+	"styles": {
+		"blocks": {
+			"core/paragraph": {
+				"color": { "text": "#0a0b0c" }
+			}
+		}
+	}
+}

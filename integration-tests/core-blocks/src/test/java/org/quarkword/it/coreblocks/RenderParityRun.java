@@ -31,9 +31,9 @@ import org.quarkword.testing.wpscenario.ScenarioDatabase;
 /**
  * One application run of the render comparison with WordPress 7.1.3: the case files of one folder (plus the cases the
  * run generates), all against one fixture set on one theme, rendered by WordPress and by this application and compared
- * aspect by aspect. {@link RenderParityDbTest}, {@link SingularRenderParityDbTest} and {@link PageParityDbTest} each
- * make one, with a folder of cases, a fixture set, a theme and an output folder of their own; this application builds
- * one site per run, so a fixture set needs a run of its own.
+ * aspect by aspect. {@link RenderParityDbTest}, {@link SingularRenderParityDbTest}, {@link PageParityDbTest} and
+ * {@link ClassicPageParityDbTest} each make one, with a folder of cases, a fixture set, a theme and an output folder of
+ * their own; this application builds one site per run, so a fixture set or a theme needs a run of its own.
  *
  * <p>A case that renders markup ({@code do_blocks}, {@code the_content}) is compared on {@link #ASPECTS}; a
  * {@code page} case on {@link #PAGE_ASPECTS}: the status, the head and the body of the page (each side's page taken
@@ -84,14 +84,23 @@ final class RenderParityRun {
     /** The folder of the default theme run's case files. */
     static final Path PAGES_FOLDER = RESOURCES.resolve("render-cases-pages");
 
+    /** The folder of the case files of the classic theme that prints its head and footer. */
+    static final Path CLASSIC_FOLDER = RESOURCES.resolve("render-cases-classic");
+
     /** The case folders of the runs, one per run; an entry of a known differences file matches the cases of one. */
-    static final List<Path> CASE_FOLDERS =
-            List.of(RESOURCES.resolve("render-cases"), RESOURCES.resolve("render-cases-singular"), PAGES_FOLDER);
+    static final List<Path> CASE_FOLDERS = List.of(
+            RESOURCES.resolve("render-cases"),
+            RESOURCES.resolve("render-cases-singular"),
+            PAGES_FOLDER,
+            CLASSIC_FOLDER);
 
     /** The name a family filter matches to run the generated cases. */
     static final String GENERATED_FAMILY = "generated";
 
-    /** The theme this application's settings describe: the harness's classic theme. */
+    /**
+     * The theme this application's settings describe: the harness's classic theme, the theme of the runs whose profile
+     * names none.
+     */
     static final String THEME = WordPressRenderSite.CLASSIC_THEME;
 
     static final ObjectMapper JSON = new ObjectMapper();

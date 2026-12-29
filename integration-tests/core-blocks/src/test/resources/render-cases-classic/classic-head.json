@@ -1,0 +1,28 @@
+{
+  "fixtures": "base",
+  "theme": "qwclassichead",
+  "cases": [
+    {
+      "id": "classic-front",
+      "title": "the front page of a classic theme that prints its head and footer",
+      "url": "/",
+      "markup": "",
+      "mode": "page"
+    },
+    {
+      "id": "classic-single",
+      "title": "a post on that classic theme",
+      "url": "/?p={id:alpha}",
+      "markup": "",
+      "mode": "page"
+    },
+    {
+      "id": "classic-not-found",
+      "title": "a path that names nothing on that classic theme",
+      "url": "/nope/",
+      "permalinkStructure": "/%year%/%monthnum%/%day%/%postname%/",
+      "markup": "",
+      "mode": "page"
+    }
+  ]
+}

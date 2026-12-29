@@ -1,0 +1,9 @@
+{
+	"version": 3,
+	"title": "Note",
+	"slug": "qwch-note",
+	"blockTypes": [ "core/paragraph" ],
+	"styles": {
+		"color": { "background": "#fafaf0" }
+	}
+}
