@@ -31,6 +31,7 @@ import org.quarkword.multisite.Sites;
 import org.quarkword.persistence.SiteScope;
 import org.quarkword.persistence.runtime.OptionWrites;
 import org.quarkword.security.SystemIdentity;
+import org.quarkword.theme.runtime.ThemeBlockStyles;
 
 /**
  * A theme's declared block styles, on both databases: registered for the site whose active theme (or its parent)
@@ -280,6 +281,11 @@ class ThemeBlockStylesDbTest {
                 .isFalse();
         assertThat(inRequest(canvas, () -> blockStyles.inlineStyles("core/list")))
                 .isEmpty();
+        // every declared style's CSS by block type, as the block library additions read it
+        assertThat(inRequest(kid.id, () -> themeBlockStyles.inlineStylesByBlock()))
+                .isEqualTo(Map.of("core/list", List.of(CSS, "ul.qwpk-x { margin: 0; }")));
+        assertThat(inRequest(canvas, () -> themeBlockStyles.inlineStylesByBlock()))
+                .isEmpty();
         // a block type's own block.json styles are never in the registry
         for (SiteId site : List.of(parent, kid.id, canvas)) {
             assertThat(inRequest(site, () -> blockStyles.has("core/quote", "plain")))
@@ -400,6 +406,9 @@ class ThemeBlockStylesDbTest {
 
     @Inject
     RegisteredBlockStyles blockStyles;
+
+    @Inject
+    ThemeBlockStyles themeBlockStyles;
 
     private PageSites sites() {
         return new PageSites(server, dataSource, sites, scope, options, system, media);

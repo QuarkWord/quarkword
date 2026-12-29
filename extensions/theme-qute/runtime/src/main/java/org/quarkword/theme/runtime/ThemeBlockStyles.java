@@ -3,6 +3,7 @@ package org.quarkword.theme.runtime;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -70,6 +71,31 @@ public class ThemeBlockStyles implements RegisteredBlockStyles {
             inline.ifPresent(css::add);
         }
         return List.copyOf(css);
+    }
+
+    /**
+     * The inline CSS of every style the active theme and its parent declare, by block type in the order WordPress's
+     * registry lists them (each block where its first style was registered, its styles in registration order, a style
+     * registered again keeping its first place); only the block types with any inline CSS. WordPress adds this CSS to
+     * each type's generated style handle when it is registered, else to {@code wp-block-library}.
+     */
+    public Map<String, List<String>> inlineStylesByBlock() {
+        Map<String, Map<String, Optional<String>>> byBlock = new LinkedHashMap<>();
+        for (InstalledTheme theme : themes.active().chain()) {
+            for (ThemeDeclaration.BlockStyle style : theme.declaration().blockStyles()) {
+                byBlock.computeIfAbsent(style.block(), block -> new LinkedHashMap<>())
+                        .put(style.name(), style.inlineStyle());
+            }
+        }
+        Map<String, List<String>> css = new LinkedHashMap<>();
+        byBlock.forEach((block, styles) -> {
+            List<String> inline = new ArrayList<>();
+            styles.values().forEach(value -> value.ifPresent(inline::add));
+            if (!inline.isEmpty()) {
+                css.put(block, List.copyOf(inline));
+            }
+        });
+        return Collections.unmodifiableMap(css);
     }
 
     /** The styles the active theme and its parent declare for {@code blockName}, by name in registration order. */

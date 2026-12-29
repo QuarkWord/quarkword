@@ -18,10 +18,11 @@ import org.quarkword.theme.PageContext;
  * once the blocks have rendered: the duotone support's block rules are stored in the {@code block-supports} store
  * first (WordPress's {@code wp_enqueue_scripts} 9), then the queue of {@link PageStyleQueue} is printed through
  * {@link StylePrinter}, with the configured inline budget. The stored styles' CSS, the
- * {@code wp-img-auto-sizes-contain} CSS and the global styles' items ({@link PageGlobalStylesItems#canvas}, which
- * register the {@code global-styles} handle only when there are any) are added to their handles as the head's hooks
- * add them; the auto-sizes CSS is printed once, whether the content filters already queued it or not. The printed
- * handles are kept in the request's {@link PrintedStyles}. A block theme's page printed by a Qute template prints its
+ * {@code wp-img-auto-sizes-contain} CSS, the declared block styles' CSS that WordPress adds to {@code wp-block-library}
+ * ({@link BlockLibraryStyles}) and the global styles' items ({@link PageGlobalStylesItems#canvas}, which register the
+ * {@code global-styles} handle only when there are any) are added to their handles as the head's hooks add them;
+ * the auto-sizes CSS is printed once, whether the content filters already queued it or not. The printed handles are
+ * kept in the request's {@link PrintedStyles}. A block theme's page printed by a Qute template prints its
  * head styles the same way with what had rendered when its shell printed the head ({@link #headReached}), as
  * WordPress's head prints before a PHP template's content; the rest are the footer's late styles ({@link #late}).
  * Outside a request and outside any render nothing was rendered, and the head prints {@code ""}.
@@ -40,6 +41,9 @@ public class BlockCanvasStyles {
 
     @Inject
     PageGlobalStylesItems globalStyles;
+
+    @Inject
+    BlockLibraryStyles blockLibrary;
 
     /** The style markup of the canvas page {@code page}; {@code ""} outside a request and outside any render. */
     public String head(PageContext page) {
@@ -114,6 +118,11 @@ public class BlockCanvasStyles {
         Map<String, List<String>> added = new LinkedHashMap<>();
         if (assets.inlineStyles(AssetCollector.AUTO_SIZES_HANDLE).isEmpty()) {
             added.put(AssetCollector.AUTO_SIZES_HANDLE, List.of(AssetCollector.AUTO_SIZES_CSS));
+        }
+        // the declared block styles whose generated handle is not registered, after the library's own inline CSS
+        List<String> library = blockLibrary.additions();
+        if (!library.isEmpty()) {
+            added.put(PageStyleQueue.BLOCK_LIBRARY, library);
         }
         assets.storedStyleCss().forEach((handle, css) -> added.put(handle, List.of(css)));
         List<String> items = globalStyles.canvas(page, handles, scope);

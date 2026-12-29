@@ -158,6 +158,15 @@ public class StylePrinter {
         return registered(handle, siteUrl, inlineCss(Map.of()));
     }
 
+    /**
+     * Whether {@code handle} is registered as WordPress's {@code wp_style_is( handle, 'registered' )} answers it before
+     * anything adds inline CSS to it: a source answers it (WordPress's own handles, the active theme's declared styles)
+     * or the style registry knows it. Whether a handle is registered does not depend on the page's address.
+     */
+    boolean registeredHandle(String handle) {
+        return handle != null && registered(handle, "", h -> List.of()).isPresent();
+    }
+
     private Optional<RegisteredStyle> registered(
             String handle, String siteUrl, Function<String, List<String>> inlineCss) {
         for (StyleSource source : sources) {

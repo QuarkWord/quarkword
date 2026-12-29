@@ -31,7 +31,8 @@ import org.quarkword.theme.PageContext;
  *       too), the handles its blocks queued, in the order they were queued;
  *   <li>{@code wp-block-library}: its {@code <link>}, or its inlined stylesheet followed by a blank line and its
  *       {@code sourceURL}; right after it a line feed, the late core block styles in block registry order
- *       ({@link BlockRegistryOrder}) and the library's own inline CSS in a {@code wp-block-library-inline-css-extra}
+ *       ({@link BlockRegistryOrder}) and the library's own inline CSS (the declared block styles' CSS of
+ *       {@link BlockLibraryStyles} after what the request added) in a {@code wp-block-library-inline-css-extra}
  *       element, when there are any; then a line feed;
  *   <li>{@code classic-theme-styles} when the theme has no {@code theme.json};
  *   <li>the late styles of other block libraries in registry order, after a line feed, when there are any; then a line
@@ -75,6 +76,9 @@ public class HoistedStyles {
 
     @Inject
     PageGlobalStylesItems globalStyles;
+
+    @Inject
+    BlockLibraryStyles blockLibrary;
 
     /**
      * The styles a classic theme's page prints at {@code wp_head} priority 8; what it leaves for the end of the head is
@@ -244,10 +248,18 @@ public class HoistedStyles {
         return style.get().src().isPresent() ? StylePrinter.link(style.get(), site) : "";
     }
 
-    /** The block library's own inline CSS, moved to its extra element; {@code ""} when there is none. */
-    private static String extra(AssetCollector assets) {
-        List<String> css = assets.inlineStyles(PageStyleQueue.BLOCK_LIBRARY);
-        if (css == null || css.isEmpty()) {
+    /**
+     * The block library's own inline CSS, moved to its extra element: what the request added to it, then the declared
+     * block styles' CSS WordPress adds to it ({@link BlockLibraryStyles}); {@code ""} when there is none.
+     */
+    private String extra(AssetCollector assets) {
+        List<String> css = new ArrayList<>();
+        List<String> own = assets.inlineStyles(PageStyleQueue.BLOCK_LIBRARY);
+        if (own != null) {
+            css.addAll(own);
+        }
+        css.addAll(blockLibrary.additions());
+        if (css.isEmpty()) {
             return "";
         }
         return "<style id=\"" + LIBRARY_EXTRA + "\">\n" + StyleText.escape(String.join("\n", css)) + "\n/*# sourceURL="
