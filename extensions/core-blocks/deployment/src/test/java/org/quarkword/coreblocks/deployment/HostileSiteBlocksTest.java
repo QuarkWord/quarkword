@@ -21,6 +21,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HexFormat;
@@ -761,14 +762,18 @@ class HostileSiteBlocksTest {
         // (php: five levels of four render all 1,024). The request's render budget (blocks-render D11) stops the
         // synced patterns here once the default quarkword.blocks-render.max-blocks block renders have run, so the
         // page keeps the paragraphs rendered before. The work grows with the budget, not with the markup: the bound
-        // is taken for FANOUT_UNITS units.
+        // is taken for FANOUT_UNITS units, within WIDE_TREE_LIMIT.
         PostSnapshot next = fixtures.syncedPattern(SitePatterns.paragraph("x"), "publish", "");
         for (int level = 0; level < 12; level++) {
             next = fixtures.syncedPattern(
                     ("<!-- wp:block {\"ref\":" + next.id().value() + "} /-->").repeat(6), "publish", "");
         }
         String top = "<!-- wp:block {\"ref\":" + next.id().value() + "} /-->";
-        String html = render("a wide tree of synced patterns", FANOUT_UNITS, top);
+        String html = Bounded.bounded(
+                "a wide tree of synced patterns",
+                FANOUT_UNITS,
+                WIDE_TREE_LIMIT,
+                () -> CoreRenders.doBlocksOnThisThread(rendering, top));
         String paragraph = "<p class=\"wp-block-paragraph\">x</p>";
         int paragraphs = html.length() / paragraph.length();
         assertThat(html).isEqualTo(paragraph.repeat(paragraphs));
@@ -780,6 +785,13 @@ class HostileSiteBlocksTest {
      * 200,000 block renders), so at the default budget of 100,000 about 1.1 GB, within 10,000,000 units (2 GB).
      */
     private static final long FANOUT_UNITS = 10_000_000;
+
+    /**
+     * The time bound of the synced pattern tree: it guards against a render that never stops (a budget that is not
+     * counted), not a performance target. The default budget's 100,000 block renders take up to 14 seconds on a shared
+     * CI runner, beyond the common 10 seconds, so the bound is 45 seconds.
+     */
+    private static final Duration WIDE_TREE_LIMIT = Duration.ofSeconds(45);
 
     @Test
     void twoThousandNestedSubmenuItemsAreWalkedOnASmallStack() throws Exception {

@@ -36,11 +36,22 @@ import org.quarkword.lib.wxr.WxrReader;
 
 /**
  * Hostile content for the content rewriters and hostile term definitions and meta values: every case finishes within
- * 10 seconds and allocates at most {@code 200 * size + 10 MB}, where {@code size} is the input's size in characters.
+ * 10 seconds (the prefix stems case within its own bound) and allocates at most {@code 200 * size + 10 MB}, where
+ * {@code size} is the input's size in characters.
  */
 class HostileImportTest {
 
     private static final Duration LIMIT = Duration.ofSeconds(10);
+
+    /**
+     * The time bound of the prefix stems case: it guards against a remap that does not finish (keys checked against
+     * each other without end), not a performance target. Ten thousand keys of up to 10,000 characters take about 2
+     * seconds on a development machine (a tenth of the test class) and once passed the common 10 seconds on a shared
+     * CI runner, where the case takes about 6 seconds; 30 seconds is more than three times that, with room for the
+     * slower runners.
+     */
+    private static final Duration QUADRATIC_KEYS_LIMIT = Duration.ofSeconds(30);
+
     private static final String OLD = "http://127.0.0.1:8099/old";
     private static final String SITE = "http://example.test";
 
@@ -149,7 +160,11 @@ class HostileImportTest {
             stem.append(i % 10);
         }
         String in = text.toString();
-        String out = bounded("prefix stems", in.length() + keyChars, () -> AttachmentUrlRemap.remap(in, entries));
+        String out = bounded(
+                "prefix stems",
+                in.length() + keyChars,
+                QUADRATIC_KEYS_LIMIT,
+                () -> AttachmentUrlRemap.remap(in, entries));
         assertThat(out).startsWith("http://n.test/u/p-1-300x200.png\nhttp://n.test/u/p0123456789-1-300x200.png\n");
     }
 
@@ -891,7 +906,11 @@ class HostileImportTest {
     }
 
     private static <T> T bounded(String label, long size, Supplier<T> work) {
-        return assertTimeoutPreemptively(LIMIT, () -> {
+        return bounded(label, size, LIMIT, work);
+    }
+
+    private static <T> T bounded(String label, long size, Duration limit, Supplier<T> work) {
+        return assertTimeoutPreemptively(limit, () -> {
             var threads = (ThreadMXBean) ManagementFactory.getThreadMXBean();
             long before = threads.getCurrentThreadAllocatedBytes();
             T result = work.get();
