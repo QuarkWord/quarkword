@@ -517,6 +517,53 @@ class WordPressRenderSiteDbTest {
         }
     }
 
+    /**
+     * The second harness classic theme is accepted, its files are installed as the module ships them, and its page is
+     * WordPress's whole classic document: the late styles hoisted into the head (no placeholder left), the font faces,
+     * the variation instance of the theme's partial and the block's custom CSS at the end of the head, the fixed
+     * markup in the body. Expected lines from the run's recorded classic front page.
+     */
+    @Test
+    void classicHeadThemePrintsItsWholeDocument() throws IOException {
+        assertThatThrownBy(() -> WordPressRenderSite.start(cases.fixtures(), "qwclassicother", database))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining(WordPressRenderSite.CLASSIC_HEAD_THEME);
+        try (WordPressRenderSite classic =
+                WordPressRenderSite.start(cases.fixtures(), WordPressRenderSite.CLASSIC_HEAD_THEME, database)) {
+            Path folder = classic.runDir().resolve("wp-content/themes/" + WordPressRenderSite.CLASSIC_HEAD_THEME);
+            for (String file : WordPressRenderSite.CLASSIC_HEAD_FILES) {
+                try (InputStream in = WordPressRenderSite.class.getResourceAsStream(
+                        "php/" + WordPressRenderSite.CLASSIC_HEAD_THEME + "/" + file)) {
+                    assertThat(in).as(file).isNotNull();
+                    assertThat(Files.readAllBytes(folder.resolve(file)))
+                            .as(file)
+                            .isEqualTo(in.readAllBytes());
+                }
+            }
+            assertThat(classic.globalSettings().themeHasThemeJson()).isTrue();
+            RenderResult page = classic.render(pageCase("classic-head-front", "/", Optional.empty()));
+            assertThat(page.status()).isEqualTo(200);
+            assertThat(page.notices()).isEmpty();
+            String h = WordPressRenderSite.HOME;
+            assertThat(page.html())
+                    .startsWith("<!DOCTYPE html>\n<html lang=\"en-US\">\n<head>\n<meta charset=\"UTF-8\">\n")
+                    .contains("<style id=\"global-styles-inline-css\">\n")
+                    .contains(
+                            "<style class=\"wp-fonts-local\">\n@font-face{font-family:\"Qwch Sans\";font-style:normal;"
+                                    + "font-weight:400;font-display:fallback;src:url('" + h
+                                    + "/wp-content/themes/qwclassichead/assets/fonts/qwch-sans.woff2')"
+                                    + " format('woff2');}\n"
+                                    + "</style>\n<style id=\"block-style-variation-styles-inline-css\">\n"
+                                    + ":root :where(p.is-style-qwch-note--1){background-color: #fafaf0;}\n")
+                    .contains("<style id=\"wp-block-custom-css-inline-css\">\n:root :where(.wp-custom-css-0db28ed7)"
+                            + "{color:red}\n/*# sourceURL=wp-block-custom-css-inline-css */\n</style>\n\n</head>\n"
+                            + "<body class=\"home blog wp-theme-qwclassichead\">\n\n"
+                            + "<p class=\"is-style-qwch-note is-style-qwch-note--1 wp-block-paragraph\">Note</p>\n")
+                    .doesNotContain("placeholder", "wp-emoji", "application/rss+xml")
+                    .endsWith("</body>\n</html>\n");
+        }
+    }
+
     /** A request WordPress answers with a redirect exits before the page: the case fails, naming the status. */
     @Test
     void aRedirectingPageCaseFails() {

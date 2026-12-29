@@ -49,7 +49,8 @@ import org.quarkword.testing.wpscenario.WordPressTree;
  *
  * <p>Nothing is written into the release tree: the site's {@code wp-content} is the run's own folder under the
  * module's {@code target/wp-render-parity/}, with the tree's themes linked into it, the harness's must-use plugin,
- * its database drop-in, its classic theme ({@value #CLASSIC_THEME}) and the uploads. Keys and salts are constants.
+ * its database drop-in, its two classic themes ({@value #CLASSIC_THEME} and {@value #CLASSIC_HEAD_THEME}) and the
+ * uploads. Keys and salts are constants.
  * The site's address is {@value #HOME}.
  *
  * <p>Bounds: a php process gets {@link #CASE_TIMEOUT} (the install, set-up and warm-up steps of {@link #start} share
@@ -68,6 +69,18 @@ public final class WordPressRenderSite implements AutoCloseable {
     public static final String SITE_TITLE = "Render Parity";
     /** The harness's own classic theme: a {@code style.css} and an empty {@code index.php}. */
     public static final String CLASSIC_THEME = "qwclassic";
+
+    /**
+     * The harness's classic theme that prints a whole document: its {@code index.php} prints the head
+     * ({@code wp_head()}), one fixed block markup through {@code do_blocks()} and the footer ({@code wp_footer()}) for
+     * every request; a {@code theme.json} with a font family and a style partial for paragraphs; no
+     * {@code functions.php}.
+     */
+    public static final String CLASSIC_HEAD_THEME = "qwclassichead";
+
+    /** The files of {@value #CLASSIC_HEAD_THEME} the site is given, as paths in the theme's folder. */
+    static final List<String> CLASSIC_HEAD_FILES =
+            List.of("style.css", "index.php", "theme.json", "styles/blocks/note.json", "assets/fonts/qwch-sans.woff2");
 
     /** The most one php case process may take. */
     public static final Duration CASE_TIMEOUT = Duration.ofSeconds(60);
@@ -131,7 +144,8 @@ public final class WordPressRenderSite implements AutoCloseable {
 
     /**
      * Starts a MySQL server of its own ({@link ScenarioDatabase}, stopped by {@link #close()}), installs WordPress
-     * with {@code theme} active ({@code twentytwentyfive}, another theme of the tree, or {@value #CLASSIC_THEME}),
+     * with {@code theme} active ({@code twentytwentyfive}, another theme of the tree, {@value #CLASSIC_THEME} or
+     * {@value #CLASSIC_HEAD_THEME}),
      * writes {@code fixtures}, warms the site up and dumps it.
      */
     public static WordPressRenderSite start(RenderFixtures fixtures, String theme) {
@@ -159,9 +173,9 @@ public final class WordPressRenderSite implements AutoCloseable {
             RenderFixtures fixtures, String theme, ScenarioDatabase database, boolean ownsDatabase) {
         Objects.requireNonNull(fixtures, "fixtures");
         Objects.requireNonNull(database, "database");
-        if (!THEMES.contains(theme) && !CLASSIC_THEME.equals(theme)) {
-            throw new IllegalArgumentException(
-                    "theme must be one of " + THEMES + " or " + CLASSIC_THEME + ": " + theme);
+        if (!THEMES.contains(theme) && !CLASSIC_THEME.equals(theme) && !CLASSIC_HEAD_THEME.equals(theme)) {
+            throw new IllegalArgumentException("theme must be one of " + THEMES + ", " + CLASSIC_THEME + " or "
+                    + CLASSIC_HEAD_THEME + ": " + theme);
         }
         int run = RUNS.incrementAndGet();
         String name = "wp_render_" + run;
@@ -468,6 +482,12 @@ public final class WordPressRenderSite implements AutoCloseable {
             Files.createDirectories(classic);
             copy(CLASSIC_THEME + "/style.css", classic.resolve("style.css"));
             copy(CLASSIC_THEME + "/index.php", classic.resolve("index.php"));
+            Path classicHead = content.resolve("themes").resolve(CLASSIC_HEAD_THEME);
+            for (String file : CLASSIC_HEAD_FILES) {
+                Path target = classicHead.resolve(file);
+                Files.createDirectories(target.getParent());
+                copy(CLASSIC_HEAD_THEME + "/" + file, target);
+            }
             copy(MU_PLUGIN, content.resolve("mu-plugins").resolve(MU_PLUGIN));
             copy("render-db.php", content.resolve("db.php"));
             for (String script : SCRIPTS) {

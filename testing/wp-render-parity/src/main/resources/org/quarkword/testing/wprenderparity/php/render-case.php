@@ -16,7 +16,9 @@
  * 6. the markup is rendered with do_blocks, or in the_content mode through the_content filters with the main query's
  *    first post set up; the second the render starts is recorded. In page mode WP_USE_THEMES is defined before
  *    WordPress boots, output buffering starts before wp(), and after it the template loader renders the whole page,
- *    as a visitor's request does; the page is the buffer. A page request that exits (a redirect) writes no output,
+ *    as a visitor's request does; the page is the buffer, taken once every buffer WordPress opened above it is flushed
+ *    into it (its callbacks run, as they do when a visitor's request ends: the classic theme's late styles are hoisted
+ *    into the head there). A page request that exits (a redirect) writes no output,
  *    so the case fails; a shutdown function names the status it exited with.
  * The output holds the html (the page in page mode), the style, script and script module handles queued during the
  * render (in queue order), the interactivity state and config, the block-supports styles the render stored
@@ -109,6 +111,7 @@ if ( $qw_page ) {
 		}
 	);
 	ob_start();
+	$qw_page_level = ob_get_level();
 }
 
 wp();
@@ -173,6 +176,9 @@ $qw_footer  = qw_render_footer_callbacks();
 $qw_at      = time();
 if ( $qw_page ) {
 	require ABSPATH . WPINC . '/template-loader.php';
+	while ( ob_get_level() > $qw_page_level ) {
+		ob_end_flush();
+	}
 	$qw_html                        = (string) ob_get_clean();
 	$GLOBALS['qw_render_page_done'] = true;
 } elseif ( 'the_content' === $qw_in['mode'] ) {
