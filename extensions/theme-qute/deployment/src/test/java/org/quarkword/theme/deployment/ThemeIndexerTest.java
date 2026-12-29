@@ -11,6 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.quarkword.theme.runtime.RecordedTheme;
@@ -278,6 +279,60 @@ class ThemeIndexerTest {
     }
 
     @Test
+    void fontSourceWarningNamesTheFile() throws IOException {
+        // the test theme's own theme.json: one source has a query string, so its extension is not one WordPress reads
+        Path root = Files.createDirectories(temp.resolve("fonts"));
+        copyTree(Path.of(PageSites.JAR_THEMES + "qwvarblock"), root.resolve("qwvarblock"));
+        Path other = blockTheme(root, "qwa-fonts");
+        Files.writeString(
+                other.resolve("theme.json"),
+                "{\"version\":3,\"settings\":{\"typography\":{\"fontFamilies\":[{\"fontFamily\":\"A\","
+                        + "\"fontFace\":[{\"src\":[\"data:font/woff2;base64,AAAA\",\" data:x\",\"a.woff\","
+                        + "\"b.WOFF2\",\"c\",{\"x\":1},\"d/e.otf/\"]},{\"src\":\"f.eot\"},{\"src\":7}]},"
+                        + "{\"fontFace\":{\"one\":{\"src\":\"g.svg\"}}}]}}}\n");
+        Files.createDirectories(other.resolve("styles/blocks"));
+        Files.writeString(
+                other.resolve("styles/blocks/part.json"),
+                "{\"version\":3,\"blockTypes\":[\"core/group\"],\"settings\":{\"typography\":{\"fontFamilies\":"
+                        + "[{\"fontFace\":[{\"src\":\"h.ttf?x\"}]}]}}}\n");
+        Files.writeString(other.resolve("styles/broken.json"), "{\"version\":3,\"settings\":\n");
+
+        ThemeIndexer.Result result =
+                ThemeIndexer.index(List.of(new ThemeRoot(root.toString(), root, false)), Optional.of("qwvarblock"));
+
+        assertThat(result.problems()).isEmpty();
+        String reads = "\" has no extension WordPress reads (woff2, woff, ttf, eot, otf); WordPress leaves it out";
+        assertThat(result.warnings())
+                .containsExactly(
+                        root + "/qwa-fonts/theme.json: font face source \"b.WOFF2" + reads,
+                        root + "/qwa-fonts/theme.json: font face source \"c" + reads,
+                        root + "/qwa-fonts/theme.json: font face source \"g.svg" + reads,
+                        root + "/qwa-fonts/styles/blocks/part.json: font face source \"h.ttf?x" + reads,
+                        root + "/qwvarblock/theme.json: font face source \"https://cdn.example/qwmono.woff2?v=2"
+                                + reads);
+    }
+
+    @Test
+    void fontSourceWarningEscapesControls() throws IOException {
+        // a source holding a line feed and a bell prints them escaped, on one line
+        Path root = Files.createDirectories(temp.resolve("controls"));
+        Path theme = blockTheme(root, "qwa-controls");
+        Files.writeString(
+                theme.resolve("theme.json"),
+                "{\"version\":3,\"settings\":{\"typography\":{\"fontFamilies\":[{\"fontFace\":[{\"src\":"
+                        + "\"x.woff\\nINFO forged\\u0007\\r\\t\\u007f\\u0085\\u2028\\u00e9\"}]}]}}}\n");
+
+        ThemeIndexer.Result result =
+                ThemeIndexer.index(List.of(new ThemeRoot(root.toString(), root, false)), Optional.of("qwa-controls"));
+
+        assertThat(result.warnings())
+                .containsExactly(root + "/qwa-controls/theme.json: font face source \"x.woff\\nINFO forged\\u0007\\r"
+                        + "\\t\\u007F\\u0085\\u2028\u00e9\" has no extension WordPress reads (woff2, woff, ttf,"
+                        + " eot, otf); WordPress leaves it out");
+        assertThat(result.warnings().get(0)).doesNotContain("\n").doesNotContain("\u0007");
+    }
+
+    @Test
     void stylesheetsSharingATermSlugWarn() throws IOException {
         Path root = theme(theme(theme(temp.resolve("slugs"), "qwa-slug"), "QWA-Slug"), "qwa-other");
 
@@ -471,6 +526,20 @@ class ThemeIndexerTest {
                 .filter(theme -> theme.stylesheet().equals(stylesheet))
                 .findFirst()
                 .orElseThrow();
+    }
+
+    /** Copies the folder {@code from} with its files to {@code to}. */
+    private static void copyTree(Path from, Path to) throws IOException {
+        try (Stream<Path> files = Files.walk(from)) {
+            for (Path file : (Iterable<Path>) files::iterator) {
+                Path target = to.resolve(from.relativize(file).toString());
+                if (Files.isDirectory(file)) {
+                    Files.createDirectories(target);
+                } else {
+                    Files.copy(file, target);
+                }
+            }
+        }
     }
 
     /** A minimal block theme named stylesheet in root; answers its folder. */

@@ -271,11 +271,14 @@ final class ThemeIndexer {
                     dir.resolve("theme.json"), found.get("theme.json"), where + "/theme.json", limits, problems);
             themeJson.ifPresent(text -> requireObject(text, where + "/theme.json", problems));
             themeJson.ifPresent(text -> versionWarning(text, where + "/theme.json", warnings));
+            themeJson.ifPresent(text -> fontSourceWarnings(text, where + "/theme.json", warnings));
         }
         for (String file : files) {
             if (file.startsWith("styles/") && file.toLowerCase(Locale.ROOT).endsWith(".json")) {
-                variationText(dir.resolve(file), found.get(file), limits)
-                        .ifPresent(text -> versionWarning(text, where + "/" + file, warnings));
+                variationText(dir.resolve(file), found.get(file), limits).ifPresent(text -> {
+                    versionWarning(text, where + "/" + file, warnings);
+                    fontSourceWarnings(text, where + "/" + file, warnings);
+                });
             }
         }
         Optional<String> declaration = Optional.empty();
@@ -436,6 +439,108 @@ final class ThemeIndexer {
             warnings.add(where + ": no \"version\"; WordPress reads it as empty, so its settings and styles are not"
                     + " used.");
         }
+    }
+
+    /** The file extensions whose font sources WordPress prints, in the order it lists them. */
+    private static final List<String> FONT_EXTENSIONS = List.of("woff2", "woff", "ttf", "eot", "otf");
+
+    /**
+     * Warns about each font face source of a {@code theme.json} or style variation file
+     * ({@code settings.typography.fontFamilies[].fontFace[].src}, a text or a list of texts) that WordPress leaves out
+     * of the font faces it prints: a source that is not a {@code data:} URL and whose extension (PHP's
+     * {@code pathinfo} extension of the whole text, so a query string defeats it) is none of woff2, woff, ttf, eot
+     * and otf. The source is quoted with its control characters escaped, so a theme file cannot forge log lines.
+     */
+    static void fontSourceWarnings(String text, String where, List<String> warnings) {
+        ThemeJsonFiles.Decoded decoded = ThemeJsonFiles.decode(text);
+        if (!decoded.warnings().isEmpty()) {
+            return;
+        }
+        JsonNode families = decoded.data().path("settings").path("typography").path("fontFamilies");
+        for (JsonNode family : containerValues(families)) {
+            for (JsonNode face : containerValues(family.path("fontFace"))) {
+                JsonNode src = face.path("src");
+                List<JsonNode> sources = src.isTextual() ? List.of(src) : containerValues(src);
+                for (JsonNode source : sources) {
+                    if (!source.isTextual()) {
+                        continue;
+                    }
+                    String url = source.textValue();
+                    if (phpTrim(url).startsWith("data:") || FONT_EXTENSIONS.contains(pathExtension(url))) {
+                        continue;
+                    }
+                    warnings.add(where + ": font face source \"" + escapeControls(url)
+                            + "\" has no extension WordPress reads (woff2, woff, ttf, eot, otf); WordPress leaves it"
+                            + " out");
+                }
+            }
+        }
+    }
+
+    /** The values of a JSON list or object (a PHP array); none for anything else. */
+    private static List<JsonNode> containerValues(JsonNode node) {
+        if (!node.isArray() && !node.isObject()) {
+            return List.of();
+        }
+        List<JsonNode> values = new ArrayList<>();
+        node.elements().forEachRemaining(values::add);
+        return values;
+    }
+
+    /**
+     * PHP's {@code pathinfo($url, PATHINFO_EXTENSION)}: the text after the last dot of the last part of the path
+     * (trailing slashes ignored); {@code ""} when that part has no dot.
+     */
+    static String pathExtension(String url) {
+        int end = url.length();
+        while (end > 0 && url.charAt(end - 1) == '/') {
+            end--;
+        }
+        int start = url.lastIndexOf('/', end - 1) + 1;
+        int dot = url.lastIndexOf('.', end - 1);
+        return dot < start ? "" : url.substring(dot + 1, end);
+    }
+
+    /** PHP's {@code trim}: space, tab, line feed, carriage return, NUL and vertical tab removed from both ends. */
+    private static String phpTrim(String text) {
+        int start = 0;
+        int end = text.length();
+        while (start < end && trimmed(text.charAt(start))) {
+            start++;
+        }
+        while (end > start && trimmed(text.charAt(end - 1))) {
+            end--;
+        }
+        return text.substring(start, end);
+    }
+
+    private static boolean trimmed(char c) {
+        return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\0' || c == '\u000B';
+    }
+
+    /**
+     * {@code text} with its control characters escaped for one log line: line feed, carriage return and tab as a
+     * backslash followed by {@code n}, {@code r} or {@code t}; every other C0 control, DEL, the C1 controls and the
+     * line and paragraph separators as a backslash, {@code u} and four upper-case hexadecimal digits.
+     */
+    static String escapeControls(String text) {
+        StringBuilder out = new StringBuilder(text.length());
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            switch (c) {
+                case '\n' -> out.append("\\n");
+                case '\r' -> out.append("\\r");
+                case '\t' -> out.append("\\t");
+                default -> {
+                    if (c < 0x20 || (c >= 0x7F && c <= 0x9F) || c == '\u2028' || c == '\u2029') {
+                        out.append(String.format(Locale.ROOT, "\\u%04X", (int) c));
+                    } else {
+                        out.append(c);
+                    }
+                }
+            }
+        }
+        return out.toString();
     }
 
     /** A style variation file's text, when it is within the size bound and can be read; never a problem. */

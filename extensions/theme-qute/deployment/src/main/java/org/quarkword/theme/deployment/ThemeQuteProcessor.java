@@ -63,6 +63,7 @@ import org.quarkword.theme.runtime.footer.SpeculationRules;
 import org.quarkword.theme.runtime.head.CanonicalLink;
 import org.quarkword.theme.runtime.head.CustomBackgroundStyles;
 import org.quarkword.theme.runtime.head.CustomLogoStyles;
+import org.quarkword.theme.runtime.head.FontFacesStyle;
 import org.quarkword.theme.runtime.head.HeadEndStyles;
 import org.quarkword.theme.runtime.head.PrintStyles;
 import org.quarkword.theme.runtime.head.RestLinks;
@@ -153,6 +154,7 @@ class ThemeQuteProcessor {
                 CustomLogoStyles.class,
                 CustomBackgroundStyles.class,
                 SiteIcon.class,
+                FontFacesStyle.class,
                 StylePrinter.class,
                 ThemeStyleSource.class,
                 GlobalStylesSource.class,

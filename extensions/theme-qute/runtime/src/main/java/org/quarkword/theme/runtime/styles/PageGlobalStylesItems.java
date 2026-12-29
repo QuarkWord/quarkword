@@ -17,9 +17,9 @@ import org.quarkword.theme.PageContext;
 /**
  * The inline items of the {@code global-styles} handle a page prints, from the current site's global styles
  * ({@link PageGlobalStyles}): an empty list registers no handle, as WordPress registers none when its stylesheet is
- * empty. When they cannot be written the page prints none: the first failure of each site address and exception
- * class is logged as a warning (at most {@value Failures#LIMIT} of them while the application runs), later ones at
- * debug level.
+ * empty; and the font faces' element ({@link #fontFaces}). When they cannot be written the page prints none: the
+ * first failure of each site address and exception class is logged as a warning (at most {@value Failures#LIMIT} of
+ * them while the application runs), later ones at debug level.
  */
 @ApplicationScoped
 public class PageGlobalStylesItems {
@@ -68,22 +68,38 @@ public class PageGlobalStylesItems {
         return items(page, queued);
     }
 
+    /**
+     * The font faces' element on any page ({@code wp-fonts-local}, {@code wp_print_font_faces()} at {@code wp_head}
+     * 50), as the current site's front styles hold it for the page's address: WordPress strips tags from the faces
+     * before printing them, so no theme or user value can end the element. {@code ""} when no face prints, and when the
+     * site's global styles cannot be written.
+     */
+    public String fontFaces(PageContext page) {
+        try {
+            return pageGlobalStyles.front(page.siteUrl()).fontFaces();
+        } catch (RuntimeException e) {
+            failed(page, e);
+            return "";
+        }
+    }
+
     /** The items for the style queue {@code queue}; empty when the site's global styles cannot be written. */
     private List<String> items(PageContext page, List<String> queue) {
         try {
             Set<String> queued = new HashSet<>(queue);
             return pageGlobalStyles.front(page.siteUrl()).items(queued::contains);
         } catch (RuntimeException e) {
-            // a page is served without global styles rather than failing; the first failure of its kind is a warning
-            if (failures.first(page.siteUrl(), e.getClass().getName())) {
-                LOG.warnf(
-                        e,
-                        "The global styles of the pages of %s could not be written; pages print none",
-                        page.siteUrl());
-            } else {
-                LOG.debugf(e, "The global styles of the pages of %s could not be written", page.siteUrl());
-            }
+            failed(page, e);
             return List.of();
+        }
+    }
+
+    /** A page is served without global styles rather than failing; the first failure of its kind is a warning. */
+    private void failed(PageContext page, RuntimeException e) {
+        if (failures.first(page.siteUrl(), e.getClass().getName())) {
+            LOG.warnf(e, "The global styles of the pages of %s could not be written; pages print none", page.siteUrl());
+        } else {
+            LOG.debugf(e, "The global styles of the pages of %s could not be written", page.siteUrl());
         }
     }
 
