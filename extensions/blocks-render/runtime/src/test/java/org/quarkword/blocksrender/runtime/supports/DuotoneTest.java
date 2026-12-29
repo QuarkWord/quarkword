@@ -348,7 +348,7 @@ class DuotoneTest {
                     .isEqualTo(recordedInline(item.path("after_out").asText(), "core-block-supports"));
             assertThat(scope.assets().printStoredStyles()).doesNotContain("core-block-supports-duotone");
             assertThat(scope.assets().footerMarkup()).hasSize(2);
-            // the global-styles custom properties (WordPress appends them to global-styles; carried to M3g/M3h)
+            // the global-styles custom properties (WordPress appends them to global-styles; the theme module does)
             assertThat(DuotoneState.of(scope).presetsCss())
                     .isEqualTo(":root{--wp--preset--duotone--grayscale:url(#wp-duotone-grayscale);}");
         });
