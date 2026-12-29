@@ -108,6 +108,13 @@ also warns about two installed themes whose stylesheets give one `wp_theme` term
 WordPress looks a theme's term up by that slug, so the saved templates, template parts and global styles of both are
 filed under one term and one of them never finds its own.
 
+The build also warns, once per font face source of a `theme.json` or a style file under `styles/`, about a source
+WordPress leaves out of the font faces it prints (not a `data:` URL, and an extension other than woff2, woff, ttf, eot
+or otf, read as PHP's `pathinfo` reads the whole text, so a query string defeats it): "`<theme>/theme.json`: font face
+source "<src>" has no extension WordPress reads (woff2, woff, ttf, eot, otf); WordPress leaves it out". The source is
+quoted with line feeds, carriage returns and tabs written `\n`, `\r`, `\t` and every other control character (below
+U+0020, DEL, U+0080 to U+009F, the line and paragraph separators) as `\uXXXX`, so a theme file cannot forge log lines.
+
 ### File headers
 
 `org.quarkword.theme.FileHeaders.read(bytes, headers)` is WordPress's `get_file_data`, the reader of the header comment
@@ -223,15 +230,25 @@ The calls WordPress answers with a notice store what WordPress stores, and the b
 pointer: `html5` without a list (a text stores nothing; no argument or an empty list stores comment-list,
 comment-form and search-form), `post-formats` without a list (stores nothing), and a removal that does nothing.
 
-Block styles are `register_block_style` calls: the theme's, then its parent's, after the styles the block types declare
-in their `block.json`; a style declared again for the same block replaces the earlier one in its place. They are the
-current site's: another site's theme does not register them, so there a block keeps its saved `is-style-*` class and no
-CSS comes with it. A style's `inlineStyle` is added to the block type's own stylesheet handle (`wp-block-list` for
-`core/list`) and printed with it, so it prints, once, exactly when a block of that type renders on the page, whatever
-its style class, on a block theme's canvas and a classic theme's page alike (in a classic theme's head among the
-content's styles after `wp-block-library`). The text is printed as written, as `wp_add_inline_style` prints it.
-The block style variations of a theme's partials (the `theme.json` files under `styles/`) are not registered yet
-(blocks-render D48): they come with the theme styles module.
+Block styles are `register_block_style` calls: the theme's, then its parent's; a style declared again for the same
+block replaces the earlier one in its place. The styles the theme's style partials register (the files under
+`styles/` with `blockTypes`, read by the global styles module) come after them: `ThemeBlockStyles` answers from the
+site's block style registry (`ResolvedStyles.blockStyleRegistry()`), the declared styles, then the partials'. A block
+type's own `block.json` styles are never registered, as in WordPress. A style partial named as a declared block style
+adds its variation instance, and the declared inline CSS still prints. They are the current site's: another site's
+theme does not register them, so there a block keeps its saved `is-style-*` class and no CSS comes with it.
+
+A style's `inlineStyle` goes to its block type's generated style handle (`wp-block-list` for `core/list`,
+`ns-name-style` for another `ns/name`) only when WordPress's own styles register that handle: it is printed with that
+handle, so it prints, once, exactly when a block of that type renders on the page, whatever its style class, on a
+block theme's canvas and a classic theme's page alike (in a classic theme's head among the content's styles after
+`wp-block-library`). Otherwise it goes to `wp-block-library`, which prints it on every page ("Where styles print"). A
+style the theme itself declares under the generated handle is queued after the block styles' CSS is placed, so the CSS
+goes to `wp-block-library`, as in WordPress. When the theme itself queues a block type's generated handle that
+WordPress's own styles register (such as `wp-block-paragraph`), that handle prints with the type's declared block
+styles' CSS on every page, a block of the type rendered or not, as WordPress attaches the CSS when it places the block
+styles. The text is printed as written, as `wp_add_inline_style` prints it. A declaration holds inline CSS only:
+WordPress's `style_handle` and `style_data` arguments of a block style have no counterpart.
 
 In WordPress a child's `functions.php` may define a function its parent guards with `function_exists`, and so
 replace what the parent registers there. QuarkWord runs no theme PHP, so both declarations register what they list,
@@ -1049,8 +1066,17 @@ order; then, on a block theme's canvas, the custom properties of the duotone pre
 (`:root{--wp--preset--duotone--<slug>:url(#wp-duotone-<slug>);}`), with or without a `theme.json`. The items are
 joined by line feeds, and a `</style` in them is written `\3c\2fstyle`, as every inline style. The handle is
 registered only when there are items: with none (WordPress reaches that only through its theme.json data filters),
-neither `global-styles` nor the handles that depend on it print. The block style variation styles print nothing yet,
-and the font faces are not printed (an open gap of a later slice). There is no Additional CSS (D3). The bare support
+neither `global-styles` nor the handles that depend on it print. `block-style-variation-styles` is an inline style
+without a file, `<style id="block-style-variation-styles-inline-css">`: one stylesheet per block style variation
+instance the page's blocks rendered (`is-style-<name>--<n>`, written by the global styles module), in the order the
+instances were taken. There is no Additional CSS (D3).
+
+The font faces print at `wp_head` 50 on every kind of page (`FontFacesStyle`), the `wp-fonts-local` element the global
+styles module keeps for the page's address: after the block-level settings' rules on a block theme's canvas, after the
+shortlink on a single page, on the REST API link's line when no canonical or shortlink line comes between them (that
+link ends without a line feed), and before the site icon; on a classic theme's page before the late styles printed
+before `</head>`. Nothing prints when no face survives, when the site's global styles cannot be written (the first
+failure per site address and exception class is a warning) and outside a request. The bare support
 style tags blocks add while they render (`AssetCollector.addSupportStyle`) print in the head at their own priority,
 after every `HeadContributor` of that priority, in the order they were added: priority 1 after the title, 10 after
 the link run. Nothing of one request's queue, inline CSS or printed handles reaches another request.
@@ -1069,9 +1095,11 @@ the head did not print, in queue order, the blocks' custom CSS among them (after
 on, which the head printed). The handles the content queued may print inline, as WordPress's `wp_maybe_inline_styles`
 runs again at `wp_footer` priority 1 with a fresh budget over every queued stylesheet that still has its file: the ones
 the head linked count again, smallest first, and the pass stops at the first that would pass the budget, so a head link
-can keep a late style a file. A handle queued while the footer prints stays a file. The block-support styles the content
-stored after the head are not printed, as WordPress prints none it stores after its head. A shell that never prints
-`{head}` prints no head styles and marks none printed, as a PHP template that never calls `wp_head()`: no
+can keep a late style a file. A handle queued while the footer prints stays a file. A block rendered after the head with
+a block style variation instance queues `block-style-variation-styles` when the first instance registers it, before that
+block's custom CSS, so the variation styles print among the late styles in that place. The block-support styles the
+content stored after the head are not printed, as WordPress prints none it stores after its head. A shell that never
+prints `{head}` prints no head styles and marks none printed, as a PHP template that never calls `wp_head()`: no
 `wp-block-library`, `global-styles` or theme style; the blocks' custom CSS prints nothing (the `global-styles` it
 depends on is never registered), and the block styles print in the footer as late styles.
 
@@ -1086,7 +1114,8 @@ adds no item to the global styles, and its style, its stored block-support CSS, 
 filter print nowhere, as WordPress renders it after its footer ran. A shell that never prints `{footer}` is a template
 that never calls `wp_footer()`: none of the body's styles prints (no block style, no `global-styles` on a classic
 page, no custom CSS, no duotone styles or filters); the head keeps only its own styles and, on a classic page, the
-blank lines where the placeholders stood.
+blank lines where the placeholders stood. A classic theme's block canvas is the exception: it reads the live style
+queue whether its `qute/document.html` prints `{footer}` or not, as WordPress's canvas template always runs its footer.
 
 A classic theme's page, Qute or block canvas alike, is printed in the shape WordPress 7.1's hoist leaves it.
 WordPress prints a classic head before the content, captures the styles queued later and moves them into the head when
@@ -1098,15 +1127,19 @@ this shape is always printed:
 - `wp-block-library`: its `<link>`, or its inlined stylesheet followed by a blank line and its `sourceURL`; right after
   it a line feed, the late core block styles in block registry order (`BlockTypeRegistry.all()`: the core types in the
   core data's order, then the application's) and the library's own inline CSS in a `wp-block-library-inline-css-extra`
-  element, when there are any; then a line feed;
+  element (the theme's declared block styles' CSS that goes to `wp-block-library` among it), when there are any; then
+  a line feed;
 - `classic-theme-styles` when the theme has no `theme.json`;
 - the late styles of other block libraries in registry order, after a line feed, when there are any; then a line feed
   where WordPress's block styles placeholder stood, and where its global styles placeholder stood the `global-styles`
   element followed by a line feed (only the line feed when it has no items);
 - the skip link's style on a block canvas whose template has content, then the theme's declared styles;
-- just before `</head>`, followed by a line feed: the other handles the body queued (the blocks' custom CSS and the
-  block style variation styles among them, in the order they were first queued, after the `global-styles` element they
-  depend on), the stored block-support styles (on a canvas with the duotone block rules), the handles queued while the
+- the head's own lines up to priority 50 (the shortlink line among them), then `wp-fonts-local`, then the head's later
+  lines (the site icon at priority 99);
+- just before `</head>`, followed by a line feed: the other handles the body queued (the block style variation styles
+  and the blocks' custom CSS among them, in the order they were first queued, after the `global-styles` element they
+  depend on: the variation styles join the queue when the first instance registers them, before that block's custom
+  CSS), the stored block-support styles (on a canvas with the duotone block rules), the handles queued while the
   footer was assembled, then `core-block-supports-duotone` with the duotone presets used and the duotone block rules.
 
 The classic `global-styles` element holds the items WordPress writes when the footer starts (`wp_footer` priority 1):
@@ -1116,6 +1149,11 @@ holds the duotone presets: the custom properties of the duotone presets the bloc
 `core-block-supports-duotone`, before `</head>`, on every classic theme's page, with or without a `theme.json` (the
 presets of the user's global styles included). A block theme appends them to its `global-styles` element instead, on its
 canvas (with or without a `theme.json`), and prints no `core-block-supports-duotone`.
+
+The inline CSS of a theme's declared block styles whose generated handle neither WordPress's own styles nor the
+theme's declared styles register goes to `wp-block-library` on every page: after the library's own inline CSS in its
+`wp-block-library-inline-css` element on a block canvas and in a block theme's Qute page head, in the
+`wp-block-library-inline-css-extra` element on a classic theme's page (with or without a `theme.json`).
 
 The inline budget applies twice there, as in WordPress: to the head's queue, then to the late handles the body queued;
 handles queued in the footer stay files. The bare support style tags blocks add on a classic theme's page belong to
@@ -1292,19 +1330,21 @@ What the comparison leaves out is listed, never hidden:
   slice). Logged-in pages, the admin bar and the preview page are not compared.
 - Interactivity directives are compared as the blocks write them: directive processing is off on both sides (a
   harness rule, core-blocks D33), so neither page carries the processed directive attributes.
-- A closed list of elements is removed from both pages, each one an open gap of a later slice, matched by its tag and
-  identifying attributes: the block style variation styles and the font faces (the global styles slice), and the
-  import map, module preloads, script modules, module data and scripts (`comment-reply` included) (the scripts
-  slice). The theme.json global styles element (`global-styles`) is compared byte for byte on every page.
+- A closed list of elements is removed from both pages, each one an open gap of the scripts slice, matched by its tag
+  and identifying attributes: the import map, module preloads, script modules, module data and scripts
+  (`comment-reply` included). The theme.json global styles element (`global-styles`), the block style variation styles
+  and the font faces are compared byte for byte on every page.
 - QuarkWord resolves the theme's settings through the global styles module, and every page run first compares the
   resolver's settings, styles and `wp_theme_has_theme_json()` with the ones WordPress resolved for the theme, recorded
   by the harness, naming the first path that differs before any page is compared.
-- An open gap a page still shows is a line of `integration-tests/core-blocks`'
+- An open gap a page would still show is a line of `integration-tests/core-blocks`'
   `page-parity-known-differences.txt`, tagged with its slice in place of a label, and asserted both ways (it still
-  differs, and it is used). Two post pages carry one: WordPress adds a block style variation instance class
-  (`is-style-<variation>--<n>`) to the post's terms, styled by the theme's `styles/` variation, which the global
-  styles slice registers (blocks-render D33, D48). Every other byte of the compared pages, ids aside (each side's
-  post, term and user ids are normalised), is WordPress's.
+  differs, and it is used); none is left. Every byte of the compared pages, ids aside (each side's post, term and user
+  ids are normalised), is WordPress's.
+- `ClassicPageParityDbTest` (`integration-tests/core-blocks`) compares a classic theme's whole pages live: a harness
+  classic theme whose `index.php` prints its head and footer around one block markup, and its Qute twin. The classic
+  hoist's `global-styles`, `wp-fonts-local`, the late `block-style-variation-styles` and the blocks' custom CSS are
+  compared byte for byte.
 - The module's page tests and `integration-tests/theme` compare whole pages with the pages WordPress printed for the
   same own theme files, kept as test resources. WordPress's `global-styles` element holds WordPress's CSS, which is
   not kept in the tree: the expected pages and literals hold its digest line instead (its length and SHA-256, see
@@ -1360,3 +1400,5 @@ These are read when the application starts:
 | D20 | (no longer a difference: reserved and never used) |
 | D21 | (no longer a difference: reserved and never used) |
 | D22 | (no longer a difference: reserved and never used) |
+| D23 | (no longer a difference: reserved and never used) |
+| D24 | (no longer a difference: reserved and never used) |
