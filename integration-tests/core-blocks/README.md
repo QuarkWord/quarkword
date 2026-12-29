@@ -40,15 +40,25 @@ default theme, converted from the pinned release by `testing/wp-default-theme`, 
   the front page, a post, pages and a child page, a page with a custom template, the archives, searches, a path that
   names nothing, the second page of posts, a protected post, a static front page with its posts page, a site that
   asks search engines not to index it, and pages whose site name, search query, author or post title hold markup.
-  Each page's head holds the theme.json global styles element (`global-styles`), compared byte for byte with
-  WordPress's like the rest of the head. Every case id starts with `pages-`. Outputs go to
-  `target/render-parity-pages/`.
-- All three runs are `RenderParityRun`; each asserts the known differences whose case-glob matches its own cases, and
+  Each page's head holds the theme.json global styles element (`global-styles`), the block style variation styles
+  (`block-style-variation-styles`) and the font faces (`wp-fonts-local`), compared byte for byte with WordPress's like
+  the rest of the head; the blocks styled with the theme's section and text variations carry WordPress's instance
+  classes. Every case id starts with `pages-`. Outputs go to `target/render-parity-pages/`.
+- `ClassicPageParityDbTest` (`-Pwp-parity`): the same comparison on a classic theme that prints its head and footer,
+  over the case file `src/test/resources/render-cases-classic/classic-head.json` (the front page, a post and a path
+  that names nothing; every case id starts with `classic-`), on the `base` fixtures, as a fourth application run with
+  a database of its own (`classicpages`) and the style budget 0. Its theme is the harness's `qwclassichead`, whose
+  `index.php` prints the whole document around `wp_head()`, one fixed block markup and `wp_footer()`; this application
+  installs its Qute twin (`src/main/resources/META-INF/quarkword/themes/qwclassichead/`). The classic hoist's
+  `global-styles`, `wp-fonts-local`, the late `block-style-variation-styles` and the blocks' custom CSS are compared
+  live: 12 comparisons (3 page cases, 4 aspects each), at least 11. Outputs go to `target/render-parity-classic/`.
+- All four runs are `RenderParityRun`; each asserts the known differences whose case-glob matches its own cases, and
   an entry matching the cases of two folders, or of none, fails every run. A case that renders markup is compared on
   the ten aspects above, with its known differences in `render-parity-known-differences.txt` (labels of the
   core-blocks README); a page case (mode `page`, the whole page through the active theme) on its status, head, body
   and main query, with its known differences in `page-parity-known-differences.txt` (labels of the theme engine's
-  README). An open gap a later slice closes is tagged with that slice (`M3h`, `M3j`, `M3l`) in place of a label.
+  README; a page entry of the classic run would take a theme engine label too). An open gap a later slice closes is
+  tagged with that slice (`M3j`, `M3l`) in place of a label.
   Before the run, the resolver's settings are compared with WordPress's recorded ones: the settings, styles and
   `theme.json` flag the global styles module resolves for the run's theme must equal what the harness's warm-up request
   recorded (`wp_get_global_settings()`, `wp_get_global_styles()`, `wp_theme_has_theme_json()`, each in the shape
@@ -76,6 +86,7 @@ mvn -pl integration-tests/core-blocks -am verify -Dtest='CoreBlocksAppDbTest,Kno
 mvn -pl integration-tests/core-blocks -am verify -Pwp-parity -Dtest=RenderParityDbTest -Dsurefire.failIfNoSpecifiedTests=false -DtestDb=postgresql
 mvn -pl integration-tests/core-blocks -am verify -Pwp-parity -Dtest=SingularRenderParityDbTest -Dsurefire.failIfNoSpecifiedTests=false -DtestDb=postgresql
 mvn -pl integration-tests/core-blocks -am verify -Pwp-parity -Dtest=PageParityDbTest -Dsurefire.failIfNoSpecifiedTests=false -DtestDb=postgresql
+mvn -pl integration-tests/core-blocks -am verify -Pwp-parity -Dtest=ClassicPageParityDbTest -Dsurefire.failIfNoSpecifiedTests=false -DtestDb=postgresql
 ```
 
 Then the same with `-DtestDb=mysql`. The parity runs need php 8.4 with mysqli and a container runtime (Podman through
