@@ -187,6 +187,36 @@ class FrontStylesTest {
     }
 
     @Test
+    void charactersCountTheFontFaces() {
+        AtomicLong kept = new AtomicLong();
+        ThemeSourceSet sources = own("qwgs-fonts", baseSupports());
+        ResolvedStyles styles = ResolvedStyles.of(
+                SiteResolution.of(ThemeBundleTest.bundle(sources), Optional.empty(), false),
+                true,
+                false,
+                DirectoryThemeSourceFiles.own("qwgs-fonts"),
+                kept::set);
+        FrontStyles front = styles.front(SITE);
+        assertThat(front.fontFaces()).startsWith("<style class=\"wp-fonts-local\">");
+
+        // the block names, through the style handles of the core blocks whose items a page may leave out
+        List<String> handles = new ArrayList<>();
+        front.items(handle -> handles.add(handle));
+        assertThat(handles).hasSize(front.allItems().size() - 1).allMatch(handle -> handle.startsWith("wp-block-"));
+        long expected = front.fontFaces().length();
+        for (String item : front.allItems()) {
+            expected += item.length();
+        }
+        for (String handle : handles) {
+            expected += ("core/" + handle.substring("wp-block-".length())).length();
+        }
+        for (String warning : front.warnings()) {
+            expected += warning.length();
+        }
+        assertThat(kept.get()).isEqualTo(expected);
+    }
+
+    @Test
     void frontKeepsTextOnly() {
         for (Field field : FrontStyles.class.getDeclaredFields()) {
             if (Modifier.isStatic(field.getModifiers())) {
