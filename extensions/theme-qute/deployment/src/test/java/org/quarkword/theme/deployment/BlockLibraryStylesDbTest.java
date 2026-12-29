@@ -130,6 +130,44 @@ class BlockLibraryStylesDbTest {
             + "\"core/paragraph\",\"name\":\"qw-inline\",\"label\":\"Inline\",\"inlineStyle\":"
             + "\".is-style-qw-inline{color:teal}\"}]}\n";
 
+    /** A declared style's inline CSS that tries to end its element and open a script. */
+    static final String HOSTILE_CSS = ".is-style-qw-boxy{x:1}</style><script>alert(1)</script><STYLE>y";
+
+    /** The same CSS as WordPress prints it: the element's end tag written as a CSS escape, the rest as given. */
+    static final String HOSTILE_PRINTED = ".is-style-qw-boxy{x:1}\\3c\\2fstyle><script>alert(1)</script><STYLE>y\n";
+
+    /** {@code qwvarblockbad}: {@code qwvarblock} whose {@code qw-boxy} holds {@link #HOSTILE_CSS}. */
+    static final String BLOCK_BAD_STYLE =
+            "/*\nTheme Name: QW Var Block Bad\nText Domain: qwvarblockbad\nVersion: 1.0\n*/\n";
+
+    static final String BLOCK_BAD_DECLARATION = "{\"version\":1,\"blockStyles\":[" + hostileBox()
+            + ",{\"block\":\"qw/boxed\",\"name\":\"qw-boxed-x\",\"label\":\"Boxed X\",\"inlineStyle\":"
+            + "\".is-style-qw-boxed-x{outline:2px solid blue}\"},{\"block\":\"core/paragraph\",\"name\":\"qw-inline\","
+            + "\"label\":\"Inline\",\"inlineStyle\":\".is-style-qw-inline{color:teal}\"}]}\n";
+
+    /** {@code qwvarclassicbad}: {@code qwvarclassic} whose {@code qw-boxy} holds {@link #HOSTILE_CSS}. */
+    static final String CLASSIC_BAD_STYLE =
+            "/*\nTheme Name: QW Var Classic Bad\nText Domain: qwvarclassicbad\nVersion: 1.0\n*/\n"
+                    + "body { margin: 0; }\n";
+
+    static final String CLASSIC_BAD_DECLARATION = "{\"version\":1,\"supports\":[[\"title-tag\"],[\"wp-block-styles\"]],"
+            + "\"styles\":[{\"handle\":\"qwvarclassicbad-style\",\"src\":\"style.css\",\"path\":true}],"
+            + "\"blockStyles\":[" + hostileBox() + ",{\"block\":\"qw/boxed\",\"name\":\"qw-boxed-x\","
+            + "\"label\":\"Boxed X\",\"inlineStyle\":\".is-style-qw-boxed-x{outline:2px solid blue}\"},{\"block\":"
+            + "\"core/paragraph\",\"name\":\"qw-inline\",\"label\":\"Inline\",\"inlineStyle\":"
+            + "\".is-style-qw-inline{color:teal}\"}]}\n";
+
+    /** {@code qwvardup}: {@code qwvarblock} with a style partial named as its declared {@code qw-inline}. */
+    static final String DUP_STYLE = "/*\nTheme Name: QW Var Dup\nText Domain: qwvardup\nVersion: 1.0\n*/\n";
+
+    static final String DUP_PARTIAL = "{\n\t\"version\": 3,\n\t\"title\": \"Dup\",\n\t\"slug\": \"qw-inline\",\n"
+            + "\t\"blockTypes\": [ \"core/paragraph\" ],\n"
+            + "\t\"styles\": { \"color\": { \"background\": \"#abcdef\" } }\n}\n";
+
+    static String hostileBox() {
+        return "{\"block\":\"qw/box\",\"name\":\"qw-boxy\",\"label\":\"Boxy\",\"inlineStyle\":\"" + HOSTILE_CSS + "\"}";
+    }
+
     @RegisterExtension
     static final QuarkusExtensionTest app = ThemeApp.with(
                     BlockLibraryStylesDbTest::themes,
@@ -162,6 +200,24 @@ class BlockLibraryStylesDbTest {
                 "qwvarclassicbare",
                 Map.of("style.css", BARE_STYLE, "quarkword-theme.json", BARE_DECLARATION),
                 Set.of("theme.json"));
+        themeFrom(
+                jar,
+                "qwvarblock",
+                "qwvarblockbad",
+                Map.of("style.css", BLOCK_BAD_STYLE, "quarkword-theme.json", BLOCK_BAD_DECLARATION),
+                Set.of("qute/page.html"));
+        themeFrom(
+                jar,
+                "qwvarclassic",
+                "qwvarclassicbad",
+                Map.of("style.css", CLASSIC_BAD_STYLE, "quarkword-theme.json", CLASSIC_BAD_DECLARATION),
+                Set.of());
+        themeFrom(
+                jar,
+                "qwvarblock",
+                "qwvardup",
+                Map.of("style.css", DUP_STYLE, "styles/blocks/dup.json", DUP_PARTIAL),
+                Set.of("qute/page.html"));
     }
 
     /**
@@ -280,6 +336,44 @@ class BlockLibraryStylesDbTest {
     }
 
     @Test
+    void declaredStyleCannotCloseTheLibraryElements() throws Exception {
+        // a theme's declared inline CSS holding an end tag and a script stays inside the block library's element on a
+        // block canvas and inside the extra element on a classic page: one end tag per element, as WordPress prints it
+        PageSites.Site block = sites().site("qwvarblockbad");
+        String canvas = page(block, "/");
+        String library = "<style id=\"wp-block-library-inline-css\">\n" + HOSTILE_PRINTED
+                + ".is-style-qw-boxed-x{outline:2px solid blue}\n"
+                + "/*# sourceURL=wp-block-library-inline-css */\n</style>\n";
+        assertThat(canvas).contains(HeadLines.library(block.home) + library + GLOBAL);
+        assertOnlyInside(canvas, library);
+
+        PageSites.Site classic = sites().site("qwvarclassicbad");
+        classic.post("styled", "Styled", PLAIN);
+        String page = page(classic, SINGLE);
+        String extra = "<style id=\"wp-block-library-inline-css-extra\">\n" + HOSTILE_PRINTED
+                + ".is-style-qw-boxed-x{outline:2px solid blue}\n"
+                + "/*# sourceURL=wp-block-library-inline-css */\n</style>\n";
+        assertThat(page).contains(PARAGRAPH_CSS + extra + "\n\n" + GLOBAL);
+        assertOnlyInside(page, extra);
+    }
+
+    @Test
+    void partialNamedAsADeclaredStyleKeepsTheDeclaredCss() throws Exception {
+        // a style partial registering the name of a declared style: the declared inline CSS still prints with the
+        // paragraph's stylesheet, and the paragraph gets the partial's variation instance
+        PageSites.Site site = sites().site("qwvardup");
+        site.post("styled", "Styled", BOXES);
+        RawHttp.Answer answer = site.get(SINGLE, "");
+        assertThat(answer.status()).isEqualTo(200);
+        assertThat(answer.text())
+                .contains(HeadLines.block(site.home, "paragraph") + PARAGRAPH_CSS)
+                .contains("\n:root :where(p.is-style-qw-inline--2){background-color: #abcdef;}\n"
+                        + "/*# sourceURL=block-style-variation-styles-inline-css */\n</style>\n")
+                .contains("<p class=\"is-style-qw-inline is-style-qw-inline--2 wp-block-paragraph\">Inline</p>");
+        assertThat(count(answer.text(), ".is-style-qw-inline{color:teal}")).isEqualTo(1);
+    }
+
+    @Test
     void outsideARequestNothingIsAdded() throws Exception {
         AtomicReference<Object> answer = new AtomicReference<>();
         Thread thread = new Thread(() -> {
@@ -350,6 +444,14 @@ class BlockLibraryStylesDbTest {
                 + " type=\"application/json\" href=\"" + h + "/wp-json/wp/v2/posts/" + id + "\" />"
                 + "<link rel=\"canonical\" href=\"" + h + SINGLE + "\" />\n"
                 + "<link rel='shortlink' href='" + h + "/?p=" + id + "' />\n";
+    }
+
+    /** The script text of {@link #HOSTILE_CSS} is in {@code page} once, inside {@code element}, which ends once. */
+    private static void assertOnlyInside(String page, String element) {
+        assertThat(count(element, "</style>")).isEqualTo(1);
+        assertThat(count(page, "alert(1)")).isEqualTo(1);
+        int at = page.indexOf(element);
+        assertThat(page.indexOf("alert(1)")).isBetween(at, at + element.length() - "</style>\n".length());
     }
 
     private static int count(String text, String part) {
