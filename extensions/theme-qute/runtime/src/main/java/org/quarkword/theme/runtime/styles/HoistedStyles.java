@@ -28,7 +28,8 @@ import org.quarkword.theme.PageContext;
  *
  * <ol>
  *   <li>{@code wp-img-auto-sizes-contain}, then, on a block canvas (whose blocks render before the head in WordPress
- *       too), the handles its blocks queued, in the order they were queued;
+ *       too), the handles its blocks queued, in the order they were queued, except the variation styles and the
+ *       blocks' custom CSS;
  *   <li>{@code wp-block-library}: its {@code <link>}, or its inlined stylesheet followed by a blank line and its
  *       {@code sourceURL}; right after it a line feed, the late core block styles in block registry order
  *       ({@link BlockRegistryOrder}) and the library's own inline CSS (the declared block styles' CSS of
@@ -49,9 +50,12 @@ import org.quarkword.theme.PageContext;
  * {@code global-styles} they depend on, in the order they were first queued), the stored block-support styles, the
  * handles queued while the footer was assembled, then {@code core-block-supports-duotone} with the duotone presets used
  * (never in the {@code global-styles} element of a classic theme, with or without a {@code theme.json}) and the
- * duotone block rules. The handles a shell queues after printing its footer print nowhere, as WordPress queues them
- * after its footer ran. Stylesheets are inlined in two phases with the configured budget each: the head's queue, then
- * the late handles the body queued; handles queued in the footer stay files.
+ * duotone block rules. On a block canvas these are its variation styles and custom CSS (queued at
+ * {@code wp_enqueue_scripts} 1, after the blocks rendered), the stored block-support styles and the duotone styles.
+ * The handles a shell queues after printing its footer print nowhere, as WordPress queues them after its footer ran;
+ * a block canvas reads the live queue instead, whether its shell prints its footer or not, as WordPress's canvas
+ * template always runs its footer. Stylesheets are inlined in two phases with the configured budget each: the head's
+ * queue, then the late handles the body queued; handles queued in the footer stay files.
  */
 @ApplicationScoped
 public class HoistedStyles {
@@ -107,15 +111,30 @@ public class HoistedStyles {
             // a canvas renders before the head, so the duotone block rules are stored by then, as in WordPress
             DuotoneState.of(scope).storeBlockRules(scope.styleStores());
         }
-        // what the page queued after its footer started is queued after WordPress's footer ran: it prints nowhere
-        List<String> queued = new ArrayList<>(assets.styles());
-        queued.removeAll(printed.afterFooter());
-        List<String> body = printed.bodyQueue().orElse(queued);
+        List<String> queued;
+        List<String> body;
+        if (canvas) {
+            // a canvas renders before the shell, as under WordPress's canvas template, which always runs its footer:
+            // the live queue, whether the shell prints its footer or not, with the variation styles and the custom CSS
+            // queued after the blocks' own handles, at wp_enqueue_scripts 1
+            queued = PageStyleQueue.canvasRendered(assets);
+            body = queued;
+        } else {
+            // what the page queued after its footer started is queued after WordPress's footer ran: it prints nowhere
+            queued = new ArrayList<>(assets.styles());
+            queued.removeAll(printed.afterFooter());
+            body = printed.bodyQueue().orElse(queued);
+        }
 
         List<String> early = new ArrayList<>();
         early.add(AssetCollector.AUTO_SIZES_HANDLE);
         if (canvas) {
-            early.addAll(body);
+            // the two of wp_enqueue_scripts 1 wait for the global styles they depend on: they print at the head's end
+            for (String handle : body) {
+                if (!PageStyleQueue.priorityOne(handle)) {
+                    early.add(handle);
+                }
+            }
         }
         List<String> afterLibrary = new ArrayList<>();
         if (!page.theme().themeJsonLists().present()) {
@@ -165,8 +184,9 @@ public class HoistedStyles {
         // the global styles are written when the footer starts, for the head's handles and the body's queue
         List<String> written = new ArrayList<>(head);
         written.addAll(body);
-        // a shell that never printed its footer never wrote them, as a template without wp_footer()
-        List<String> items = printed.footerNeverStarted() ? List.of() : globalStyles.classic(page, written);
+        // a shell that never printed its footer never wrote them, as a template without wp_footer(); a canvas's
+        // template always runs its footer
+        List<String> items = !canvas && printed.footerNeverStarted() ? List.of() : globalStyles.classic(page, written);
         if (!items.isEmpty()) {
             added.put(GlobalStylesSource.GLOBAL_STYLES, items);
         }

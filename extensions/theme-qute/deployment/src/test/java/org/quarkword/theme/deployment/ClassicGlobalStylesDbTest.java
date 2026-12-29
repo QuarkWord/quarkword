@@ -19,12 +19,14 @@ import org.jboss.shrinkwrap.api.asset.StringAsset;
 import org.jboss.shrinkwrap.api.spec.JavaArchive;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
+import org.quarkword.core.PostId;
 import org.quarkword.globalstyles.runtime.GlobalStylesResolver;
 import org.quarkword.media.Media;
 import org.quarkword.multisite.Sites;
 import org.quarkword.persistence.SiteScope;
 import org.quarkword.persistence.runtime.OptionWrites;
 import org.quarkword.security.SystemIdentity;
+import org.quarkword.testing.wporacle.StyleElementDigest;
 
 /**
  * The global styles of a classic theme's page, on both databases, as WordPress 7.1's hoist leaves them: the
@@ -43,7 +45,12 @@ import org.quarkword.security.SystemIdentity;
  * {@code qwgsclassicfoot} ({@code qwgsclassic} whose shell renders a heading after its footer), {@code qwgsclassicjson}
  * ({@code qwgsclassic} with a {@code theme.json} of its own that only names its version) and {@code qwgsnojson}
  * (a block theme without a {@code theme.json} whose index template renders a paragraph and two images with duotone
- * presets, the user's {@code qwgs-ink} and the core {@code dark-grayscale}). Each site has the same user global styles:
+ * presets, the user's {@code qwgs-ink} and the core {@code dark-grayscale}); {@code qwvarhybrid} ({@code qwvarclassic}
+ * with a single block template printing the post's content, so its single posts are block canvases of a classic theme)
+ * and {@code qwvarhybridnofoot} ({@code qwvarhybrid} whose shell prints no footer) have no user styles. On a classic
+ * theme's block canvas the variation styles and the blocks' custom CSS print at the end of the head, and a shell
+ * without a footer keeps every style of the canvas, as WordPress's canvas template always runs its footer. Each
+ * {@code qwgs*} site has the same user global styles:
  * the duotone preset {@code qwgs-ink}, root custom CSS, custom CSS for headings and a paragraph colour. Each expected
  * head is WordPress's for the same theme files (their PHP twins print the same block markup at the same places), user
  * styles, rows and request with every stylesheet linked (an inline budget of 0, as the application is configured here)
@@ -130,6 +137,62 @@ class ClassicGlobalStylesDbTest {
     /** The shell of {@code qwgsclassic} without {@code {footer}}. */
     static final String NOFOOT_SHELL = SHELL_START + "{body}</body>\n</html>\n";
 
+    /** The header of {@code qwvarhybrid}. */
+    static final String HYBRID_STYLE =
+            "/*\nTheme Name: QW Var Hybrid\nText Domain: qwvarhybrid\nVersion: 1.0\n*/\nbody { margin: 0; }\n";
+
+    /** The header of {@code qwvarhybridnofoot}. */
+    static final String HYBRID_NOFOOT_STYLE = "/*\nTheme Name: QW Var Hybrid No Foot\nText Domain: qwvarhybridnofoot\n"
+            + "Version: 1.0\n*/\nbody { margin: 0; }\n";
+
+    /** {@code qwvarclassic}'s declaration with its style under the handle {@code qwvarhybrid-style}. */
+    static final String HYBRID_DECLARATION = "{\"version\":1,\"supports\":[[\"title-tag\"],[\"wp-block-styles\"]],"
+            + "\"styles\":[{\"handle\":\"qwvarhybrid-style\",\"src\":\"style.css\",\"path\":true}],"
+            + "\"blockStyles\":[{\"block\":\"qw/box\",\"name\":\"qw-boxy\",\"label\":\"Boxy\",\"inlineStyle\":"
+            + "\".is-style-qw-boxy{outline:1px solid red}\"},{\"block\":\"qw/boxed\",\"name\":\"qw-boxed-x\","
+            + "\"label\":\"Boxed X\",\"inlineStyle\":\".is-style-qw-boxed-x{outline:2px solid blue}\"},{\"block\":"
+            + "\"core/paragraph\",\"name\":\"qw-inline\",\"label\":\"Inline\",\"inlineStyle\":"
+            + "\".is-style-qw-inline{color:teal}\"}]}\n";
+
+    /** The single template of {@code qwvarhybrid}: the post's content. */
+    static final String HYBRID_SINGLE = "<!-- wp:post-content /-->\n";
+
+    /** The shell of {@code qwvarclassic} without {@code {footer}}. */
+    static final String HYBRID_NOFOOT_SHELL = "<!DOCTYPE html>\n<html {lang}>\n<head>\n<meta charset=\"{charset}\">\n"
+            + "{head}</head>\n<body class=\"{bodyClass}\">\n{bodyOpen}<header class=\"site-header\"><p"
+            + " class=\"site-title\">QW Var Classic</p></header>\n{body}</body>\n</html>\n";
+
+    /** A {@code qw-card} group with custom CSS: the page's only variation instance. */
+    static final String HYBRID_FIRST =
+            "<!-- wp:group {\"className\":\"is-style-qw-card\",\"style\":{\"css\":\"color:red\"}} -->\n"
+                    + "<div class=\"wp-block-group is-style-qw-card\"><!-- wp:paragraph -->\n"
+                    + "<p>Card with custom CSS</p>\n<!-- /wp:paragraph --></div>\n<!-- /wp:group -->";
+
+    /** A group with custom CSS and no variation. */
+    static final String HYBRID_CSS = "<!-- wp:group {\"style\":{\"css\":\"color:red\"}} -->\n"
+            + "<div class=\"wp-block-group\"><!-- wp:paragraph -->\n<p>Boxed</p>\n<!-- /wp:paragraph --></div>\n"
+            + "<!-- /wp:group -->";
+
+    /** One paragraph without a style. */
+    static final String HYBRID_PLAIN = "<!-- wp:paragraph -->\n<p>Plain</p>\n<!-- /wp:paragraph -->";
+
+    /** WordPress's {@code global-styles} element on {@code qwvarhybrid}'s pages. */
+    static final String HYBRID_GLOBAL = "<!-- global-styles-inline-css 12631 "
+            + "68f237a1f55488bea752d5076e23b30b1f95cb45e1aca45898390d7c6e74f0c3 -->\n";
+
+    /** WordPress's variation element on {@code qwvarhybrid}'s page of {@link #HYBRID_FIRST}: one instance. */
+    static final String HYBRID_FIRST_VARIATIONS = "<!-- block-style-variation-styles-inline-css 1345 "
+            + "261e2f192149666fa766381180dc7fa117bb35f1e443f63964e1ea3b9753bc64 -->\n";
+
+    /** The paragraph's declared style, on the paragraph's own handle. */
+    static final String PARAGRAPH_CSS = "<style id=\"wp-block-paragraph-inline-css\">\n"
+            + ".is-style-qw-inline{color:teal}\n/*# sourceURL=wp-block-paragraph-inline-css */\n</style>\n";
+
+    /** The declared block styles whose generated handle nobody registers, in the library's extra element. */
+    static final String HYBRID_EXTRA = "<style id=\"wp-block-library-inline-css-extra\">\n"
+            + ".is-style-qw-boxy{outline:1px solid red}\n.is-style-qw-boxed-x{outline:2px solid blue}\n"
+            + "/*# sourceURL=wp-block-library-inline-css */\n</style>\n";
+
     @RegisterExtension
     static final QuarkusExtensionTest app = ThemeApp.with(
                     jar -> {
@@ -150,13 +213,41 @@ class ClassicGlobalStylesDbTest {
                                 "qwgsclassic",
                                 "qwgsclassicnofoot",
                                 Map.of("style.css", NOFOOT_STYLE, "qute/document.html", NOFOOT_SHELL));
+                        themeAs(
+                                jar,
+                                "qwvarclassic",
+                                "qwvarhybrid",
+                                Map.of(
+                                        "style.css",
+                                        HYBRID_STYLE,
+                                        "quarkword-theme.json",
+                                        HYBRID_DECLARATION,
+                                        "templates/single.html",
+                                        HYBRID_SINGLE));
+                        themeAs(
+                                jar,
+                                "qwvarclassic",
+                                "qwvarhybridnofoot",
+                                Map.of(
+                                        "style.css",
+                                        HYBRID_NOFOOT_STYLE,
+                                        "quarkword-theme.json",
+                                        HYBRID_DECLARATION,
+                                        "templates/single.html",
+                                        HYBRID_SINGLE,
+                                        "qute/document.html",
+                                        HYBRID_NOFOOT_SHELL));
                     },
                     ClassicGlobalStylesDbTest.class,
                     GlobalStylesDigests.class,
                     HeadLines.class,
                     PageSites.class,
                     Jdbc.class,
-                    RawHttp.class)
+                    RawHttp.class,
+                    VarBlockTypes.class,
+                    VarBlockTypes.Types.class,
+                    VarBlockTypes.BoxRenderer.class,
+                    VarBlockTypes.BoxedRenderer.class)
             .overrideConfigKey("quarkword.theme.default", "qwgsclassic")
             .overrideConfigKey("quarkword.theme.inline-styles-limit", "0");
 
@@ -337,6 +428,45 @@ class ClassicGlobalStylesDbTest {
     }
 
     @Test
+    void hb31ClassicCanvasPrintsVariationStylesAtTheHeadEnd() throws Exception {
+        // a classic theme's block canvas: the variation styles and the blocks' custom CSS are queued at
+        // wp_enqueue_scripts 1 once the canvas rendered, and wait for the global styles they depend on: they print at
+        // the end of the head, after its own lines, the variation styles first
+        PageSites.Site site = sites().site("qwvarhybrid");
+        PostId first = site.post("styled", "Styled", HYBRID_FIRST);
+        String text = hybridPage(site);
+        assertThat(hybridHead(text))
+                .isEqualTo(hybridHead(
+                        site, "qwvarhybrid", first, "group", HYBRID_FIRST_VARIATIONS + customCss("2875f9e8")));
+        assertThat(text)
+                .contains("<div class=\"wp-block-group is-style-qw-card is-layout-flow wp-block-group-is-layout-flow"
+                        + " is-style-qw-card--1 has-custom-css wp-custom-css-2875f9e8\">");
+        // the custom CSS alone, at the same place
+        PageSites.Site css = sites().site("qwvarhybrid");
+        PostId boxed = css.post("styled", "Styled", HYBRID_CSS);
+        assertThat(hybridHead(hybridPage(css)))
+                .isEqualTo(hybridHead(css, "qwvarhybrid", boxed, "group", customCss("f143b79b")));
+    }
+
+    @Test
+    void classicCanvasWithoutFooterKeepsItsStyles() throws Exception {
+        // a classic theme's block canvas whose shell prints no footer: its block styles, global styles, variation
+        // styles and custom CSS print as on the canvas whose shell prints it, as WordPress's canvas template always
+        // runs its footer
+        for (String theme : List.of("qwvarhybrid", "qwvarhybridnofoot")) {
+            PageSites.Site site = sites().site(theme);
+            PostId first = site.post("styled", "Styled", HYBRID_FIRST);
+            assertThat(hybridHead(hybridPage(site)))
+                    .as(theme)
+                    .isEqualTo(
+                            hybridHead(site, theme, first, "group", HYBRID_FIRST_VARIATIONS + customCss("2875f9e8")));
+            PageSites.Site plain = sites().site(theme);
+            PostId post = plain.post("styled", "Styled", HYBRID_PLAIN);
+            assertThat(hybridHead(hybridPage(plain))).as(theme).isEqualTo(hybridHead(plain, theme, post, null, ""));
+        }
+    }
+
+    @Test
     void tc44BlockThemeWithoutThemeJsonAppendsToGlobalStyles() throws Exception {
         // a block theme without a theme.json: the duotone presets the canvas used are appended to its global styles,
         // and no core-block-supports-duotone element prints
@@ -353,6 +483,52 @@ class ClassicGlobalStylesDbTest {
     }
 
     // ---- helpers
+
+    /**
+     * WordPress's head of {@code qwvarhybrid}'s single post {@code post} from the auto-sizes style to the end, on the
+     * theme folder {@code folder}: the paragraph's style with its declared CSS, {@code block}'s style when not
+     * {@code null}, the post content's, the block library and its extra element, the global styles, the skip link,
+     * the theme's style, the links, then {@code late} and a line feed when it is not empty.
+     */
+    static String hybridHead(PageSites.Site site, String folder, PostId post, String block, String late) {
+        String h = site.home;
+        long id = post.value();
+        return HeadLines.AUTO + HeadLines.block(h, "paragraph") + PARAGRAPH_CSS
+                + (block == null ? "" : HeadLines.block(h, block)) + HeadLines.block(h, "post-content")
+                + HeadLines.library(h) + "\n" + HYBRID_EXTRA + "\n\n" + HYBRID_GLOBAL + "\n" + HeadLines.skipLink(h)
+                + "<link rel='stylesheet' id='qwvarhybrid-style-css' href='" + h + "/wp-content/themes/" + folder
+                + "/style.css?ver=1.0' media='all' />\n"
+                + "<link rel=\"https://api.w.org/\" href=\"" + h
+                + "/wp-json/\" /><link rel=\"alternate\" title=\"JSON\""
+                + " type=\"application/json\" href=\"" + h + "/wp-json/wp/v2/posts/" + id + "\" />"
+                + "<link rel=\"canonical\" href=\"" + h + "/2026/01/05/styled/\" />\n"
+                + "<link rel='shortlink' href='" + h + "/?p=" + id + "' />\n"
+                + (late.isEmpty() ? "" : late + "\n");
+    }
+
+    /** The single post of {@code site}'s hybrid theme, its global styles and variation elements as digest lines. */
+    static String hybridPage(PageSites.Site site) throws Exception {
+        RawHttp.Answer answer = site.get("/2026/01/05/styled/", "");
+        assertThat(answer.status()).isEqualTo(200);
+        return StyleElementDigest.digest(
+                GlobalStylesDigests.digested(answer.text()), "block-style-variation-styles-inline-css");
+    }
+
+    /** The head of a digested page from the auto-sizes style to {@code </head>}, without the font faces' element. */
+    static String hybridHead(String page) {
+        String head = page.substring(page.indexOf(HeadLines.AUTO), page.indexOf("</head>"));
+        int start = head.indexOf("<style class=\"wp-fonts-local\">");
+        if (start < 0) {
+            return head;
+        }
+        int end = head.indexOf("</style>\n", start);
+        return head.substring(0, start) + head.substring(end + "</style>\n".length());
+    }
+
+    static String customCss(String hash) {
+        return "<style id=\"wp-block-custom-css-inline-css\">\n:root :where(.wp-custom-css-" + hash + "){color:red}\n"
+                + "/*# sourceURL=wp-block-custom-css-inline-css */\n</style>\n";
+    }
 
     /**
      * A new site on {@code theme} with the fixture and the user global styles: written past the services, as the PHP

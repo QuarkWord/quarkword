@@ -20,8 +20,10 @@ import org.quarkword.lib.wpblocks.Block;
  * blocks render before that hook, and the head's queue places the handle at priority 1 ({@link PageStyleQueue}); an
  * isolated render, with no page, never queues it.
  *
- * <p>It runs with the variation styles' own priority, right after them (beans of one priority run in class name
- * order), so the handle is queued before the blocks' custom CSS of the same block.
+ * <p>It runs with the variation styles' own priority, right after them: beans of one priority run in the order of
+ * their fully qualified class names ({@code Filters.ordered}), and blocks-render's package
+ * ({@code org.quarkword.blocksrender}) sorts before the theme module's ({@code org.quarkword.theme}). So the handle is
+ * queued before the blocks' custom CSS of the same block.
  */
 @ApplicationScoped
 @Priority(SupportOrder.DATA_VARIATION)

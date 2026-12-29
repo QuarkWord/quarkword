@@ -96,6 +96,32 @@ public class PageStyleQueue {
     }
 
     /**
+     * The handles a block canvas's rendering queued ({@link #rendered}), the two that the {@code wp_enqueue_scripts}
+     * callbacks of priority 1 queue moved after the others, in their order: those callbacks run after the canvas
+     * rendered.
+     */
+    static List<String> canvasRendered(AssetCollector assets) {
+        List<String> rendered = rendered(assets);
+        List<String> out = new ArrayList<>(rendered.size());
+        for (String handle : rendered) {
+            if (!PRIORITY_ONE.contains(handle)) {
+                out.add(handle);
+            }
+        }
+        for (String handle : PRIORITY_ONE) {
+            if (rendered.contains(handle)) {
+                out.add(handle);
+            }
+        }
+        return out;
+    }
+
+    /** Whether {@code handle} is one of the two the {@code wp_enqueue_scripts} callbacks of priority 1 queue. */
+    static boolean priorityOne(String handle) {
+        return PRIORITY_ONE.contains(handle);
+    }
+
+    /**
      * The queue for a theme with a {@code theme.json} ({@code themeJson}) whose rendering queued {@code rendered}
      * (with {@link #rendered}'s addition) and stored {@code stored}, with the skip link when {@code skipLink}, and the
      * theme's declared styles {@code themeHandles}.

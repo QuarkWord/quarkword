@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.agroal.api.AgroalDataSource;
 import io.quarkus.agroal.DataSource;
+import io.quarkus.arc.Arc;
+import io.quarkus.arc.ManagedContext;
 import io.quarkus.test.QuarkusExtensionTest;
 import io.quarkus.test.common.http.TestHTTPResource;
 import jakarta.inject.Inject;
@@ -11,12 +13,17 @@ import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Callable;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.jboss.shrinkwrap.api.spec.JavaArchive;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
+import org.quarkword.blocksrender.AssetCollector;
+import org.quarkword.blocksrender.BlockRenders;
 import org.quarkword.core.PostId;
+import org.quarkword.core.SiteId;
 import org.quarkword.globalstyles.runtime.GlobalStylesResolver;
 import org.quarkword.media.Media;
 import org.quarkword.multisite.Sites;
@@ -426,7 +433,49 @@ class VariationStylesPagesDbTest {
         assertThat(outside).doesNotContain("alert(").doesNotContain("<script>");
     }
 
+    @Test
+    void isolatedRenderNeverQueuesTheVariationStyles() throws Exception {
+        // a render with no page, so no wp_enqueue_scripts ran: the instance adds its stylesheet to the handle, and
+        // nothing queues the handle
+        SiteId site = sites().site("qwvarblock").id;
+        List<Boolean> seen = inRequest(site, () -> {
+            String html = renders.doBlocks(FIRST);
+            AssetCollector assets = renders.scope().assets();
+            String handle = "block-style-variation-styles";
+            return List.of(
+                    html.contains(" is-style-qw-card--1 "),
+                    !assets.inlineStyles(handle).isEmpty(),
+                    assets.styles().contains(handle));
+        });
+        assertThat(seen).containsExactly(true, true, false);
+    }
+
     // ---- helpers
+
+    private <T> T inRequest(SiteId site, Callable<T> work) throws Exception {
+        AtomicReference<T> result = new AtomicReference<>();
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        Thread thread = new Thread(() -> {
+            ManagedContext requestContext = Arc.container().requestContext();
+            requestContext.activate();
+            try {
+                result.set(scope.call(site, work));
+            } catch (Throwable t) {
+                failure.set(t);
+            } finally {
+                requestContext.terminate();
+            }
+        });
+        thread.start();
+        thread.join();
+        if (failure.get() instanceof Exception e) {
+            throw e;
+        }
+        if (failure.get() != null) {
+            throw new AssertionError(failure.get());
+        }
+        return result.get();
+    }
 
     /** A single post's id and page. */
     record Single(long id, String text) {}
@@ -521,6 +570,9 @@ class VariationStylesPagesDbTest {
 
     @Inject
     GlobalStylesResolver resolver;
+
+    @Inject
+    BlockRenders renders;
 
     private PageSites sites() {
         return new PageSites(server, dataSource, sites, scope, options, system, media);
