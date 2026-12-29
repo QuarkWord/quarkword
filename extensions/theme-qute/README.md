@@ -1406,3 +1406,4 @@ These are read when the application starts:
 | D22 | (no longer a difference: reserved and never used) |
 | D23 | (no longer a difference: reserved and never used) |
 | D24 | (no longer a difference: reserved and never used) |
+| D25 | The theme files in a list of block templates or template parts (the block templates view the REST routes read: `get_block_templates`) come in the order of the theme's file index, folder by folder by the bytes of each name, so `page-wide.html` comes before `page.html`; WordPress lists them in the order its directory iterator gives, which depends on the file system. The stored rows still come first and a theme's files before its parent's, as in WordPress. |

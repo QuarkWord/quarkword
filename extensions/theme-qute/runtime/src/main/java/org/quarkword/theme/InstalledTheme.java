@@ -155,9 +155,13 @@ public final class InstalledTheme {
     /**
      * The indexed file that {@code name} (leading {@code /} already dropped) names as the file system resolves it, by
      * the rule of {@link #exists}, when it lies under the theme's folder {@code folder}; empty when the name leaves
-     * that folder, names a directory or nothing, or is longer than {@value #PATH_MAX} characters or holds a NUL.
+     * that folder, names a directory or nothing, or is longer than {@value #PATH_MAX} characters or holds a NUL, and
+     * for a null folder or name.
      */
-    Optional<ThemeFile> resolvedFile(String folder, String name) {
+    public Optional<ThemeFile> resolvedFile(String folder, String name) {
+        if (folder == null || name == null) {
+            return Optional.empty();
+        }
         String prefix = folder + "/";
         return resolve(name)
                 .map(path -> String.join("/", path))

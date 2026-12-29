@@ -1,0 +1,16 @@
+{
+	"version": 3,
+	"title": "Day",
+	"settings": {
+		"color": {
+			"palette": [
+				{ "slug": "base", "color": "#fffff0", "name": "Base" },
+				{ "slug": "contrast", "color": "#222222", "name": "Contrast" }
+			]
+		}
+	},
+	"styles": {
+		"color": { "background": "#fffff0" },
+		"background": { "backgroundImage": { "url": "file:./assets/day.png" } }
+	}
+}

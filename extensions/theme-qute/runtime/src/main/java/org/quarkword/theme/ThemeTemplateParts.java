@@ -52,21 +52,36 @@ public final class ThemeTemplateParts {
             if (file.isEmpty()) {
                 continue;
             }
-            Optional<byte[]> bytes = file.get().read();
-            if (bytes.isEmpty()) {
-                // the file can no longer be read: as if it were not there
-                continue;
+            Optional<PartFile> part = fromFile(view, slug, file.get(), theme);
+            if (part.isPresent()) {
+                return part;
             }
-            TemplatePartEntry entry = view.themeJsonLists().templateParts().get(slug);
-            return Optional.of(new PartFile(
-                    slug,
-                    view.theme().stylesheet(),
-                    title(entry, slug),
-                    area(entry),
-                    new String(bytes.get(), StandardCharsets.UTF_8),
-                    theme));
         }
         return Optional.empty();
+    }
+
+    /**
+     * The part {@code slug} whose file is {@code file} of the theme {@code from} (the theme {@code view} shows or its
+     * parent), its area and title from the merged {@code templateParts} entry: what WordPress builds for a part file
+     * it lists. Empty when the file can no longer be read, or an argument is null.
+     */
+    public static Optional<PartFile> fromFile(ActiveThemeView view, String slug, ThemeFile file, InstalledTheme from) {
+        if (view == null || slug == null || file == null || from == null) {
+            return Optional.empty();
+        }
+        Optional<byte[]> bytes = file.read();
+        if (bytes.isEmpty()) {
+            // the file can no longer be read: as if it were not there
+            return Optional.empty();
+        }
+        TemplatePartEntry entry = view.themeJsonLists().templateParts().get(slug);
+        return Optional.of(new PartFile(
+                slug,
+                view.theme().stylesheet(),
+                title(entry, slug),
+                area(entry),
+                new String(bytes.get(), StandardCharsets.UTF_8),
+                from));
     }
 
     /** The entry's area when it is a known one, else {@value #UNCATEGORIZED}. */

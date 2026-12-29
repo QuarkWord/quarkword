@@ -48,7 +48,8 @@ import org.quarkword.theme.ThemeRegistry;
  * {@code wp_theme} term on every call, and its template files, indexed once per installed theme when the bean is made.
  * Each theme's index maps every {@code .html} file (the extension in any case) under the theme's own templates folder,
  * at any depth, to its slug (the path below the folder without the extension), in the order of the theme's file index;
- * dot-named files and folders are never in it. Nothing is kept per site.
+ * dot-named files and folders are never in it. Its template part files are indexed alike, for the block templates
+ * view. Nothing is kept per site.
  *
  * <p>A row whose title is empty in PHP's sense ({@code ""} or {@code "0"}) or equal to its slug, and whose excerpt is
  * empty in that sense, gets the title WordPress derives for a slug of the hierarchy, once, when it becomes a
@@ -94,6 +95,9 @@ public class ThemeBlockTemplates implements BlockTemplates {
     /** Each installed theme's template files by slug, keyed by the theme's stylesheet. */
     private final Map<String, Map<String, ThemeFile>> files;
 
+    /** Each installed theme's template part files by slug, keyed by the theme's stylesheet. */
+    private final Map<String, Map<String, ThemeFile>> parts;
+
     @Inject
     public ThemeBlockTemplates(
             ThemeRegistry registry,
@@ -117,17 +121,20 @@ public class ThemeBlockTemplates implements BlockTemplates {
         this.capabilities = capabilities;
         this.site = site;
         Map<String, Map<String, ThemeFile>> index = new HashMap<>();
+        Map<String, Map<String, ThemeFile>> partIndex = new HashMap<>();
         for (InstalledTheme theme : registry.all()) {
-            index.put(theme.stylesheet(), index(theme));
+            index.put(theme.stylesheet(), index(theme, theme.templatesFolder()));
+            partIndex.put(theme.stylesheet(), index(theme, theme.partsFolder()));
         }
         this.files = Collections.unmodifiableMap(index);
+        this.parts = Collections.unmodifiableMap(partIndex);
     }
 
-    /** The theme's template files by slug, in index order. */
-    private static Map<String, ThemeFile> index(InstalledTheme theme) {
-        String prefix = theme.templatesFolder() + "/";
+    /** The theme's {@code .html} files under {@code folder} by slug, in index order. */
+    private static Map<String, ThemeFile> index(InstalledTheme theme, String folder) {
+        String prefix = folder + "/";
         Map<String, ThemeFile> bySlug = new LinkedHashMap<>();
-        for (ThemeFile file : theme.files(theme.templatesFolder())) {
+        for (ThemeFile file : theme.files(folder)) {
             String path = file.path();
             if (path.startsWith(prefix) && endsWithHtml(path)) {
                 bySlug.putIfAbsent(path.substring(prefix.length(), path.length() - HTML.length()), file);
@@ -159,6 +166,17 @@ public class ThemeBlockTemplates implements BlockTemplates {
         }
         ActiveThemeView view = registry.active();
         if (!supportsBlockTemplates(view)) {
+            return List.of();
+        }
+        return resolve(view, slugs);
+    }
+
+    /**
+     * {@link #find}'s answer for the theme {@code view} shows, whether or not it supports block templates: WordPress's
+     * template lookup over REST resolves on any theme.
+     */
+    List<BlockTemplate> resolve(ActiveThemeView view, List<String> slugs) {
+        if (slugs == null || slugs.isEmpty()) {
             return List.of();
         }
         // the asked slugs, each once, at its last position (WordPress's array_flip keeps the last index of a repeated
@@ -197,6 +215,19 @@ public class ThemeBlockTemplates implements BlockTemplates {
         List<BlockTemplate> found = new ArrayList<>(fromRows(view, rows));
         found.addAll(fromFiles(view, null, stored(rows)));
         return List.copyOf(found);
+    }
+
+    /**
+     * The template files of the theme {@code view} shows, then of its parent, in index order, leaving out the slugs in
+     * {@code taken} and, for the parent, the slugs the theme has: the file half of {@link #all()}.
+     */
+    List<BlockTemplate> files(ActiveThemeView view, Set<String> taken) {
+        return fromFiles(view, null, taken);
+    }
+
+    /** The template part files by slug of an installed theme, in index order; empty for any other name. */
+    Map<String, ThemeFile> partFiles(String stylesheet) {
+        return parts.getOrDefault(stylesheet, Map.of());
     }
 
     /** WordPress's {@code block-templates} support: a block theme, or a theme with a {@code theme.json}. */
@@ -261,8 +292,6 @@ public class ThemeBlockTemplates implements BlockTemplates {
      * {@code null}) and not in {@code taken}; a file that can no longer be read counts as absent.
      */
     private List<BlockTemplate> fromFiles(ActiveThemeView view, Set<String> asked, Set<String> taken) {
-        String stylesheet = view.theme().stylesheet();
-        ThemeJsonLists lists = view.themeJsonLists();
         Set<String> seen = new LinkedHashSet<>(taken);
         List<BlockTemplate> out = new ArrayList<>();
         for (InstalledTheme theme : view.chain()) {
@@ -272,28 +301,42 @@ public class ThemeBlockTemplates implements BlockTemplates {
                 if ((asked != null && !asked.contains(slug)) || seen.contains(slug)) {
                     continue;
                 }
-                Optional<byte[]> bytes = entry.getValue().read();
-                if (bytes.isEmpty()) {
+                Optional<BlockTemplate> template = fileTemplate(view, slug, entry.getValue());
+                if (template.isEmpty()) {
                     continue;
                 }
                 seen.add(slug);
-                DefaultTemplateType type = TemplateNames.defaultTypes().get(slug);
-                out.add(new BlockTemplate(
-                        stylesheet + "//" + slug,
-                        stylesheet,
-                        slug,
-                        BlockTemplate.THEME,
-                        Optional.empty(),
-                        true,
-                        type == null,
-                        type != null ? type.title() : customTitle(lists, slug),
-                        postTypes(lists, slug),
-                        renders.applyBlockHooksToTemplate(
-                                new String(bytes.get(), StandardCharsets.UTF_8), Optional.empty()),
-                        Optional.of(entry.getValue())));
+                out.add(template.get());
             }
         }
         return out;
+    }
+
+    /**
+     * The template WordPress builds from the template file {@code file} of slug {@code slug} under the theme
+     * {@code view} shows (its own file or its parent's): the active stylesheet's id, the default type's title, else
+     * the {@code customTemplates} title, else the slug. Empty when the file can no longer be read.
+     */
+    Optional<BlockTemplate> fileTemplate(ActiveThemeView view, String slug, ThemeFile file) {
+        Optional<byte[]> bytes = file.read();
+        if (bytes.isEmpty()) {
+            return Optional.empty();
+        }
+        String stylesheet = view.theme().stylesheet();
+        ThemeJsonLists lists = view.themeJsonLists();
+        DefaultTemplateType type = TemplateNames.defaultTypes().get(slug);
+        return Optional.of(new BlockTemplate(
+                stylesheet + "//" + slug,
+                stylesheet,
+                slug,
+                BlockTemplate.THEME,
+                Optional.empty(),
+                true,
+                type == null,
+                type != null ? type.title() : customTitle(lists, slug),
+                postTypes(lists, slug),
+                renders.applyBlockHooksToTemplate(new String(bytes.get(), StandardCharsets.UTF_8), Optional.empty()),
+                Optional.of(file)));
     }
 
     /**
@@ -301,16 +344,45 @@ public class ThemeBlockTemplates implements BlockTemplates {
      * and the excerpt is empty (see the class description).
      */
     private String rowTitle(String slug, PostSnapshot post) {
-        String title = post.title() == null ? "" : post.title();
-        String excerpt = post.excerpt() == null ? "" : post.excerpt();
+        return rowText(slug, post.title(), post.excerpt()).title();
+    }
+
+    /**
+     * A row's title and description: its post title and excerpt, or, when the title is empty in PHP's sense or the
+     * slug and the excerpt is empty in that sense, the title WordPress derives for its slug (see the class
+     * description) and, when the object it names was found, the description {@code Template for <its name>}; a
+     * missing object leaves the excerpt as the description.
+     */
+    RowText rowText(String slug, String storedTitle, String storedExcerpt) {
+        String title = storedTitle == null ? "" : storedTitle;
+        String excerpt = storedExcerpt == null ? "" : storedExcerpt;
         if ((!phpEmpty(title) && !title.equals(slug)) || !phpEmpty(excerpt)) {
-            return title;
+            return new RowText(title, excerpt);
         }
-        return derivedTitle(slug).orElse(title);
+        return derivedTitle(slug)
+                .map(derived -> new RowText(
+                        derived.title(),
+                        derived.name().map(name -> "Template for " + name).orElse(excerpt)))
+                .orElseGet(() -> new RowText(title, excerpt));
+    }
+
+    /** A row's title and description. */
+    record RowText(String title, String description) {}
+
+    /** A derived title and the name of the object it names, when that was found. */
+    private record Derived(String title, Optional<String> name) {
+
+        static Derived found(String kind, String name) {
+            return new Derived(kind + ": " + name, Optional.of(name));
+        }
+
+        static Derived missing(String title) {
+            return new Derived(title, Optional.empty());
+        }
     }
 
     /** The title WordPress derives for a slug of the hierarchy; empty for any other slug. */
-    private Optional<String> derivedTitle(String slug) {
+    private Optional<Derived> derivedTitle(String slug) {
         if (slug.startsWith(SINGLE)) {
             return singleTitle(slug.substring(SINGLE.length()));
         }
@@ -322,8 +394,8 @@ public class ThemeBlockTemplates implements BlockTemplates {
             // only a user of this site who can edit posts is an author, as WordPress's author lookup has it
             return Optional.of(users.findByNicename(nicename)
                     .filter(user -> capabilities.userCan(user.id(), site.siteId(), "edit_posts", Optional.empty()))
-                    .map(user -> "Author: " + user.displayName())
-                    .orElse("Deleted author: " + nicename));
+                    .map(user -> Derived.found("Author", user.displayName()))
+                    .orElse(Derived.missing("Deleted author: " + nicename)));
         }
         if (slug.startsWith(CATEGORY)) {
             return taxonomies.find("category").map(tax -> termTitle(tax, slug.substring(CATEGORY.length())));
@@ -341,8 +413,8 @@ public class ThemeBlockTemplates implements BlockTemplates {
      * {@code single-{type}-{slug}}: the registered types, in registration order, whose name and a hyphen start
      * {@code rest}; the first whose post is found names it, else the last one names the missing post.
      */
-    private Optional<String> singleTitle(String rest) {
-        Optional<String> title = Optional.empty();
+    private Optional<Derived> singleTitle(String rest) {
+        Optional<Derived> title = Optional.empty();
         for (PostTypeDefinition type : types.all()) {
             String prefix = type.key() + "-";
             if (!rest.startsWith(prefix)) {
@@ -351,16 +423,16 @@ public class ThemeBlockTemplates implements BlockTemplates {
             String name = rest.substring(prefix.length());
             Optional<PostSnapshot> found = publishedPost(type.key(), name);
             if (found.isPresent()) {
-                return Optional.of(singular(type.labels()) + ": " + titleOf(found.get()));
+                return Optional.of(Derived.found(singular(type.labels()), titleOf(found.get())));
             }
-            title = Optional.of(notFound(type.labels(), name));
+            title = Optional.of(Derived.missing(notFound(type.labels(), name)));
         }
         return title;
     }
 
     /** {@code taxonomy-{taxonomy}-{slug}}, the taxonomies tried as {@link #singleTitle} tries the types. */
-    private Optional<String> taxonomyTitle(String rest) {
-        Optional<String> title = Optional.empty();
+    private Optional<Derived> taxonomyTitle(String rest) {
+        Optional<Derived> title = Optional.empty();
         for (TaxonomyDefinition taxonomy : taxonomies.all()) {
             String prefix = taxonomy.key() + "-";
             if (!rest.startsWith(prefix)) {
@@ -370,23 +442,23 @@ public class ThemeBlockTemplates implements BlockTemplates {
             Optional<TermSnapshot> found = term(taxonomy.key(), name);
             if (found.isPresent()) {
                 return Optional.of(
-                        singular(taxonomy.labels()) + ": " + found.get().name());
+                        Derived.found(singular(taxonomy.labels()), found.get().name()));
             }
-            title = Optional.of(notFound(taxonomy.labels(), name));
+            title = Optional.of(Derived.missing(notFound(taxonomy.labels(), name)));
         }
         return title;
     }
 
-    private String postTitle(PostTypeDefinition type, String name) {
+    private Derived postTitle(PostTypeDefinition type, String name) {
         return publishedPost(type.key(), name)
-                .map(post -> singular(type.labels()) + ": " + titleOf(post))
-                .orElseGet(() -> notFound(type.labels(), name));
+                .map(post -> Derived.found(singular(type.labels()), titleOf(post)))
+                .orElseGet(() -> Derived.missing(notFound(type.labels(), name)));
     }
 
-    private String termTitle(TaxonomyDefinition taxonomy, String name) {
+    private Derived termTitle(TaxonomyDefinition taxonomy, String name) {
         return term(taxonomy.key(), name)
-                .map(term -> singular(taxonomy.labels()) + ": " + term.name())
-                .orElseGet(() -> notFound(taxonomy.labels(), name));
+                .map(term -> Derived.found(singular(taxonomy.labels()), term.name()))
+                .orElseGet(() -> Derived.missing(notFound(taxonomy.labels(), name)));
     }
 
     /** The newest published post of {@code type} whose slug is exactly {@code name}. */
@@ -434,7 +506,7 @@ public class ThemeBlockTemplates implements BlockTemplates {
     }
 
     /** The template file of {@code slug} in the theme, else in its parent. */
-    private Optional<ThemeFile> file(ActiveThemeView view, String slug) {
+    Optional<ThemeFile> file(ActiveThemeView view, String slug) {
         for (InstalledTheme theme : view.chain()) {
             ThemeFile file = files.getOrDefault(theme.stylesheet(), Map.of()).get(slug);
             if (file != null) {
@@ -444,7 +516,7 @@ public class ThemeBlockTemplates implements BlockTemplates {
         return Optional.empty();
     }
 
-    private static boolean isDefaultType(String slug) {
+    static boolean isDefaultType(String slug) {
         return TemplateNames.defaultTypes().containsKey(slug);
     }
 
@@ -454,7 +526,7 @@ public class ThemeBlockTemplates implements BlockTemplates {
      * other text ({@code "false"}, {@code "0.0"}, a space) is not, and neither is an object (a PHP object, which PHP
      * never takes as empty; a PHP array with keys is never empty either).
      */
-    private static boolean isSuggestion(PostSnapshot post) {
+    static boolean isSuggestion(PostSnapshot post) {
         List<JsonNode> values = post.meta(SUGGESTION);
         if (values.isEmpty()) {
             return false;
@@ -479,7 +551,7 @@ public class ThemeBlockTemplates implements BlockTemplates {
     }
 
     /** The {@code customTemplates} title when PHP takes it as true (neither empty nor {@code "0"}), else the slug. */
-    private static String customTitle(ThemeJsonLists lists, String slug) {
+    static String customTitle(ThemeJsonLists lists, String slug) {
         CustomTemplateEntry entry = lists.customTemplates().get(slug);
         if (entry == null || entry.title().isEmpty() || entry.title().equals("0")) {
             return slug;
@@ -487,7 +559,7 @@ public class ThemeBlockTemplates implements BlockTemplates {
         return entry.title();
     }
 
-    private static List<String> postTypes(ThemeJsonLists lists, String slug) {
+    static List<String> postTypes(ThemeJsonLists lists, String slug) {
         CustomTemplateEntry entry = lists.customTemplates().get(slug);
         return entry == null ? List.of() : entry.postTypes();
     }

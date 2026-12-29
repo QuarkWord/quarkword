@@ -50,6 +50,7 @@ import org.quarkword.theme.runtime.RegistryThemeSourceFiles;
 import org.quarkword.theme.runtime.RegistryThemes;
 import org.quarkword.theme.runtime.ThemeBlockStyles;
 import org.quarkword.theme.runtime.ThemeBlockTemplates;
+import org.quarkword.theme.runtime.ThemeBlockTemplatesView;
 import org.quarkword.theme.runtime.ThemeBuildConfig;
 import org.quarkword.theme.runtime.ThemeConfig;
 import org.quarkword.theme.runtime.ThemeOptionsSeed;
@@ -112,10 +113,10 @@ class ThemeQuteProcessor {
     }
 
     /**
-     * The registry, core's theme interface over it, the template part files, the block templates, the template
-     * resolver, the page templates, the block template markup (with its empty-template alert) and the theme's
-     * patterns are reached only through interfaces and injection points of other modules or the page renderer, and
-     * the option seeding only through its observers: none of them may be removed.
+     * The registry, core's theme interface over it, the template part files, the block templates and their REST view,
+     * the template resolver, the page templates, the block template markup (with its empty-template alert) and the
+     * theme's patterns are reached only through interfaces and injection points of other modules or the page renderer,
+     * and the option seeding only through its observers: none of them may be removed.
      */
     @BuildStep
     UnremovableBeanBuildItem unremovable() {
@@ -125,6 +126,7 @@ class ThemeQuteProcessor {
                 ThemeOptionsSeed.class,
                 ThemeTemplatePartFiles.class,
                 ThemeBlockTemplates.class,
+                ThemeBlockTemplatesView.class,
                 TemplateResolver.class,
                 ThemePageTemplates.class,
                 BlockTemplateHtml.class,

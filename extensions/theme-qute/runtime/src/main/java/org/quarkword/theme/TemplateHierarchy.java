@@ -16,6 +16,7 @@ import org.quarkword.blocksrender.RenderMedia.AttachmentView;
 import org.quarkword.core.PostTypeDefinition;
 import org.quarkword.core.SiteContext;
 import org.quarkword.core.SiteOptions;
+import org.quarkword.core.TaxonomyDefinition;
 import org.quarkword.core.theme.TemplateNames;
 import org.quarkword.front.FrontFlags;
 import org.quarkword.front.FrontRequest;
@@ -23,6 +24,7 @@ import org.quarkword.front.QueriedObject;
 import org.quarkword.posts.PageTemplates;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.posts.PostTypes;
+import org.quarkword.taxonomy.Taxonomies;
 import org.quarkword.taxonomy.TermSnapshot;
 
 /**
@@ -79,6 +81,9 @@ public class TemplateHierarchy {
 
     @Inject
     RenderMedia media;
+
+    @Inject
+    Taxonomies taxonomies;
 
     /**
      * The rungs WordPress's template loader consults for {@code request}, in order, ending with {@code index}. A rung's
@@ -143,6 +148,133 @@ public class TemplateHierarchy {
         }
         ladder.add(rung("index", "index.php"));
         return ladder;
+    }
+
+    /**
+     * WordPress's {@code get_template_hierarchy(slug, isCustom, templatePrefix)}: the template slugs a lookup of
+     * {@code slug} resolves, most specific first, ending with {@code index}, with the registered post types and
+     * taxonomies in their registration order. See {@link #forSlug(String, boolean, Optional, List, List)}.
+     */
+    public List<String> forSlug(String slug, boolean isCustom, Optional<String> templatePrefix) {
+        List<String> types = new ArrayList<>();
+        for (PostTypeDefinition type : postTypes.all()) {
+            types.add(type.key());
+        }
+        List<String> names = new ArrayList<>();
+        for (TaxonomyDefinition taxonomy : taxonomies.all()) {
+            names.add(taxonomy.key());
+        }
+        return forSlug(slug, isCustom, templatePrefix, types, names);
+    }
+
+    /**
+     * WordPress's {@code get_template_hierarchy} over the given post types and taxonomies, in their order:
+     * <ul>
+     *   <li>{@code index} alone for {@code index}; {@code page, singular, index} for a custom template whatever the
+     *       slug; {@code front-page, home, index} for {@code front-page};
+     *   <li>otherwise the slug, then, with a prefix that PHP reads as true (neither empty nor {@code 0}), the prefix
+     *       unless it is the slug or its own first segment (the text before its first {@code -}), and that segment
+     *       unless it is the slug;
+     *   <li>without such a prefix: for {@code author-}, {@code category-}, {@code archive-}, {@code tag-} and
+     *       {@code page-} slugs with more after the hyphen, that word; for {@code single-} and {@code taxonomy-} slugs
+     *       with more after the hyphen, the first post type (taxonomy) the rest starts with: the word alone when the
+     *       rest is that name, else {@code single-{type}} and {@code single} when the rest is longer than the name
+     *       and a hyphen (a rest of the name and one more character tries the next name);
+     *   <li>then {@code archive} for slugs starting with {@code author}, {@code taxonomy}, {@code category} or
+     *       {@code tag} and for {@code date}; {@code single} for {@code attachment}; {@code singular} for slugs
+     *       starting with {@code single} or {@code page} and for {@code attachment}; and {@code index}.
+     * </ul>
+     * Names repeat as WordPress repeats them ({@code x} with the prefix {@code index} gives
+     * {@code x, index, index}). Case counts. A null slug or prefix reads as absent.
+     */
+    public static List<String> forSlug(
+            String slug,
+            boolean isCustom,
+            Optional<String> templatePrefix,
+            List<String> postTypes,
+            List<String> taxonomies) {
+        String name = slug == null ? "" : slug;
+        if (name.equals("index")) {
+            return List.of("index");
+        }
+        if (isCustom) {
+            return List.of("page", "singular", "index");
+        }
+        if (name.equals("front-page")) {
+            return List.of("front-page", "home", "index");
+        }
+        List<String> hierarchy = new ArrayList<>();
+        hierarchy.add(name);
+        String prefix = templatePrefix == null ? "" : templatePrefix.orElse("");
+        if (truthy(prefix)) {
+            int hyphen = prefix.indexOf('-');
+            String type = hyphen < 0 ? prefix : prefix.substring(0, hyphen);
+            if (!prefix.equals(name) && !prefix.equals(type)) {
+                hierarchy.add(prefix);
+            }
+            if (!name.equals(type)) {
+                hierarchy.add(type);
+            }
+        } else {
+            Optional<String[]> match = wordMatch(name, List.of("author", "category", "archive", "tag", "page"));
+            if (match.isPresent()) {
+                hierarchy.add(match.get()[0]);
+            } else {
+                wordMatch(name, List.of("taxonomy", "single")).ifPresent(found -> {
+                    String type = found[0];
+                    String rest = found[1];
+                    for (String item : type.equals("single") ? postTypes : taxonomies) {
+                        if (!rest.startsWith(item)) {
+                            continue;
+                        }
+                        if (rest.equals(item)) {
+                            hierarchy.add(type);
+                            break;
+                        }
+                        if (rest.length() > item.length() + 1) {
+                            hierarchy.add(type + "-" + item);
+                            hierarchy.add(type);
+                            break;
+                        }
+                    }
+                });
+            }
+        }
+        if (name.startsWith("author")
+                || name.startsWith("taxonomy")
+                || name.startsWith("category")
+                || name.startsWith("tag")
+                || name.equals("date")) {
+            hierarchy.add("archive");
+        }
+        if (name.equals("attachment")) {
+            hierarchy.add("single");
+        }
+        if (name.startsWith("single") || name.startsWith("page") || name.equals("attachment")) {
+            hierarchy.add("singular");
+        }
+        hierarchy.add("index");
+        return hierarchy;
+    }
+
+    /**
+     * The first of {@code words} the slug starts with, followed by a hyphen and at least one more character on the
+     * line (a final line feed is not part of the rest): the word and the rest.
+     */
+    private static Optional<String[]> wordMatch(String slug, List<String> words) {
+        for (String word : words) {
+            if (!slug.startsWith(word + "-")) {
+                continue;
+            }
+            String rest = slug.substring(word.length() + 1);
+            if (rest.endsWith("\n")) {
+                rest = rest.substring(0, rest.length() - 1);
+            }
+            if (!rest.isEmpty() && rest.indexOf('\n') < 0) {
+                return Optional.of(new String[] {word, rest});
+            }
+        }
+        return Optional.empty();
     }
 
     private static TemplateRung rung(String type, String... names) {

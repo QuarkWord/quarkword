@@ -1,0 +1,6 @@
+{
+	"version": 3,
+	"title": "Card",
+	"blockTypes": [ "core/group" ],
+	"styles": { "border": { "width": "1px", "style": "solid" } }
+}

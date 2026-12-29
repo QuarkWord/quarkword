@@ -35,8 +35,9 @@ public interface BlockTemplates {
     /**
      * WordPress's {@code get_block_templates()} for {@code wp_template}: every published database template of the
      * active theme (as {@link #find} reads them, without a slug list or a row limit), then the theme's template files
-     * without a row, then its parent's for slugs neither has. Files are listed in path order. Empty when the active
-     * theme does not support block templates.
+     * without a row, then its parent's for slugs neither has. Each theme's files are listed in the order of its file
+     * index (folder by folder, by the bytes of each name), where WordPress lists them in the order the directory gives.
+     * Empty when the active theme does not support block templates.
      */
     List<BlockTemplate> all();
 }
