@@ -175,6 +175,44 @@ class BlockLibraryStylesDbTest {
             + "{\"block\":\"core/paragraph\",\"name\":\"qw-inline\",\"label\":\"Inline\",\"inlineStyle\":"
             + "\".is-style-qw-inline{color:teal}\"}]}\n";
 
+    /** The block styles every variant below declares, as {@code qwvarblock} declares them. */
+    static final String BLOCK_STYLES = "\"blockStyles\":[{\"block\":\"qw/box\",\"name\":\"qw-boxy\",\"label\":\"Boxy\","
+            + "\"inlineStyle\":\".is-style-qw-boxy{outline:1px solid red}\"},{\"block\":\"qw/boxed\","
+            + "\"name\":\"qw-boxed-x\",\"label\":\"Boxed X\","
+            + "\"inlineStyle\":\".is-style-qw-boxed-x{outline:2px solid blue}\"},{\"block\":\"core/paragraph\","
+            + "\"name\":\"qw-inline\",\"label\":\"Inline\",\"inlineStyle\":\".is-style-qw-inline{color:teal}\"}]}\n";
+
+    /** The supports of {@code qwvarclassic}'s declaration. */
+    static final String CLASSIC_SUPPORTS = "{\"version\":1,\"supports\":[[\"title-tag\"],[\"wp-block-styles\"]],";
+
+    /** {@code qwvargenclassic}: {@code qwvarclassic} declaring a style under {@code qw/box}'s generated handle. */
+    static final String GEN_CLASSIC_STYLE = "/*\nTheme Name: QW Var Gen Classic\nText Domain: qwvargenclassic\n"
+            + "Version: 1.0\n*/\nbody { margin: 0; }\n";
+
+    static final String GEN_CLASSIC_DECLARATION = CLASSIC_SUPPORTS
+            + "\"styles\":[{\"handle\":\"qwvargenclassic-style\",\"src\":\"style.css\",\"path\":true},"
+            + "{\"handle\":\"qw-box-style\",\"src\":\"css/boxed.css\"}]," + BLOCK_STYLES;
+
+    /** {@code qwvarpara}: {@code qwvarblock} declaring a style under {@code core/paragraph}'s generated handle. */
+    static final String PARA_STYLE = "/*\nTheme Name: QW Var Para\nText Domain: qwvarpara\nVersion: 1.0\n*/\n";
+
+    static final String PARA_DECLARATION =
+            "{\"version\":1,\"styles\":[{\"handle\":\"wp-block-paragraph\",\"src\":\"css/boxed.css\"}]," + BLOCK_STYLES;
+
+    /** {@code qwvarparaclassic}: {@code qwvarclassic} declaring a style under {@code core/paragraph}'s handle. */
+    static final String PARA_CLASSIC_STYLE = "/*\nTheme Name: QW Var Para Classic\nText Domain: qwvarparaclassic\n"
+            + "Version: 1.0\n*/\nbody { margin: 0; }\n";
+
+    static final String PARA_CLASSIC_DECLARATION = CLASSIC_SUPPORTS
+            + "\"styles\":[{\"handle\":\"qwvarparaclassic-style\",\"src\":\"style.css\",\"path\":true},"
+            + "{\"handle\":\"wp-block-paragraph\",\"src\":\"css/boxed.css\"}]," + BLOCK_STYLES;
+
+    /** The style file the classic variants declare (it prints as a link only). */
+    static final String BOXED_CSS = ".wp-block-qw-boxed{outline:0}\n";
+
+    /** A post rendering one {@code qw/box} and no paragraph. */
+    static final String BOX_ONLY = "<!-- wp:qw/box {\"className\":\"is-style-qw-boxy\"} /-->";
+
     static String hostileBox() {
         return "{\"block\":\"qw/box\",\"name\":\"qw-boxy\",\"label\":\"Boxy\",\"inlineStyle\":\"" + HOSTILE_CSS + "\"}";
     }
@@ -235,6 +273,36 @@ class BlockLibraryStylesDbTest {
                 "qwvargen",
                 Map.of("style.css", GEN_STYLE, "quarkword-theme.json", GEN_DECLARATION),
                 Set.of("qute/page.html"));
+        themeFrom(
+                jar,
+                "qwvarclassic",
+                "qwvargenclassic",
+                Map.of(
+                        "style.css",
+                        GEN_CLASSIC_STYLE,
+                        "quarkword-theme.json",
+                        GEN_CLASSIC_DECLARATION,
+                        "css/boxed.css",
+                        BOXED_CSS),
+                Set.of());
+        themeFrom(
+                jar,
+                "qwvarblock",
+                "qwvarpara",
+                Map.of("style.css", PARA_STYLE, "quarkword-theme.json", PARA_DECLARATION),
+                Set.of("qute/page.html"));
+        themeFrom(
+                jar,
+                "qwvarclassic",
+                "qwvarparaclassic",
+                Map.of(
+                        "style.css",
+                        PARA_CLASSIC_STYLE,
+                        "quarkword-theme.json",
+                        PARA_CLASSIC_DECLARATION,
+                        "css/boxed.css",
+                        BOXED_CSS),
+                Set.of());
     }
 
     /**
@@ -399,12 +467,58 @@ class BlockLibraryStylesDbTest {
         String link = "<link rel='stylesheet' id='qw-box-style-css' href='" + h
                 + "/wp-content/themes/qwvargen/css/boxed.css?ver=1.0' media='all' />\n";
         String front = page(site, "/");
-        assertThat(front).contains(HeadLines.library(h) + LIBRARY_CSS + GLOBAL).contains(link);
+        assertThat(front).contains(HeadLines.library(h) + LIBRARY_CSS + GLOBAL).contains(HeadLines.skipLink(h) + link);
         site.post("styled", "Styled", BOXES);
         String single = page(site, SINGLE);
-        assertThat(single).contains(HeadLines.library(h) + LIBRARY_CSS + GLOBAL).contains(link);
+        assertThat(single).contains(HeadLines.library(h) + LIBRARY_CSS + GLOBAL).contains(HeadLines.skipLink(h) + link);
         assertThat(single).doesNotContain("qw-box-style-inline-css");
         assertThat(count(single, ".is-style-qw-boxy{outline:1px solid red}")).isEqualTo(1);
+
+        // on a classic page the CSS stays in the library's extra element; the theme's link follows its own style
+        PageSites.Site classic = sites().site("qwvargenclassic");
+        String c = classic.home;
+        String classicPage = page(classic, "/");
+        assertThat(classicPage)
+                .contains(EXTRA_CSS)
+                .contains(themeStyle(c, "qwvargenclassic", "qwvargenclassic") + "<link rel='stylesheet'"
+                        + " id='qw-box-style-css' href='" + c + "/wp-content/themes/qwvargenclassic/css/boxed.css"
+                        + "?ver=1.0' media='all' />\n")
+                .doesNotContain("qw-box-style-inline-css");
+        assertThat(count(classicPage, ".is-style-qw-boxy{outline:1px solid red}"))
+                .isEqualTo(1);
+    }
+
+    @Test
+    void themeStyleUnderACoreBlockHandleKeepsItsBlockStyleCss() throws Exception {
+        // the theme enqueues core/paragraph's generated handle, which WordPress registers before the block styles are
+        // placed: the paragraph's block style CSS prints with that handle on every page, a paragraph rendered or not
+        PageSites.Site block = sites().site("qwvarpara");
+        String h = block.home;
+        String front = page(block, "/");
+        assertThat(front)
+                .contains(HeadLines.library(h) + LIBRARY_CSS + GLOBAL)
+                .contains(HeadLines.skipLink(h) + HeadLines.block(h, "paragraph") + PARAGRAPH_CSS
+                        + "<link rel=\"https://api.w.org/\"");
+        assertThat(count(front, ".is-style-qw-inline{color:teal}")).isEqualTo(1);
+        // where a paragraph renders, its stylesheet and CSS print where the block puts them, once
+        block.post("styled", "Styled", BOXES);
+        String single = page(block, SINGLE);
+        assertThat(single).contains(HeadLines.block(h, "paragraph") + PARAGRAPH_CSS);
+        assertThat(count(single, ".is-style-qw-inline{color:teal}")).isEqualTo(1);
+        assertThat(count(single, "id='wp-block-paragraph-css'")).isEqualTo(1);
+
+        // a classic page without a paragraph: after the theme's own style, the library's extra element unchanged
+        PageSites.Site classic = sites().site("qwvarparaclassic");
+        String c = classic.home;
+        PostId post = classic.post("styled", "Styled", BOX_ONLY);
+        String head = head(classic, SINGLE);
+        assertThat(head)
+                .contains(HeadLines.library(c) + "\n" + EXTRA_CSS + "\n\n" + GLOBAL)
+                .endsWith(themeStyle(c, "qwvarparaclassic", "qwvarparaclassic")
+                        + HeadLines.block(c, "paragraph")
+                        + PARAGRAPH_CSS
+                        + links(classic, post));
+        assertThat(count(head, ".is-style-qw-inline{color:teal}")).isEqualTo(1);
     }
 
     @Test

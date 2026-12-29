@@ -22,12 +22,14 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 import org.jboss.logging.Logger;
 import org.quarkword.blocksrender.AssetCollector;
+import org.quarkword.blocksrender.BlockAssetHandles;
 import org.quarkword.blocksrender.BlockRenders;
 import org.quarkword.blocksrender.StyleRegistry;
 import org.quarkword.blocksrender.StyleSource;
 import org.quarkword.blocksrender.StyleSource.RegisteredStyle;
 import org.quarkword.blocksrender.StyleTags;
 import org.quarkword.lib.wpkses.Kses;
+import org.quarkword.theme.runtime.ThemeBlockStyles;
 import org.quarkword.theme.runtime.ThemeConfig;
 
 /**
@@ -72,9 +74,22 @@ public class StylePrinter {
     private final Supplier<AssetCollector> assets;
     private final int limit;
 
+    /** The declared block styles' inline CSS by block type, in WordPress's registry order. */
+    private final Supplier<Map<String, List<String>>> blockStyles;
+
     @Inject
-    StylePrinter(@All List<StyleSource> sources, StyleRegistry registry, BlockRenders renders, ThemeConfig config) {
-        this(sources, registry, () -> renders.scope().assets(), config.inlineStylesLimit());
+    StylePrinter(
+            @All List<StyleSource> sources,
+            StyleRegistry registry,
+            BlockRenders renders,
+            ThemeConfig config,
+            ThemeBlockStyles styles) {
+        this(
+                sources,
+                registry,
+                () -> renders.scope().assets(),
+                config.inlineStylesLimit(),
+                styles::inlineStylesByBlock);
     }
 
     /**
@@ -82,6 +97,19 @@ public class StylePrinter {
      * handles registered without a file, the request's collected assets and the inline budget in bytes.
      */
     public StylePrinter(List<StyleSource> sources, StyleRegistry registry, Supplier<AssetCollector> assets, int limit) {
+        this(sources, registry, assets, limit, Map::of);
+    }
+
+    /**
+     * As {@link #StylePrinter(List, StyleRegistry, Supplier, int)}, with the declared block styles' inline CSS by block
+     * type, which WordPress adds to a block type's generated style handle when it places the block styles.
+     */
+    public StylePrinter(
+            List<StyleSource> sources,
+            StyleRegistry registry,
+            Supplier<AssetCollector> assets,
+            int limit,
+            Supplier<Map<String, List<String>>> blockStyles) {
         List<StyleSource> ordered = new ArrayList<>();
         List<StyleSource> theme = new ArrayList<>();
         for (StyleSource source : sources) {
@@ -93,6 +121,7 @@ public class StylePrinter {
         this.registry = Objects.requireNonNull(registry, "registry");
         this.assets = Objects.requireNonNull(assets, "assets");
         this.limit = limit;
+        this.blockStyles = Objects.requireNonNull(blockStyles, "blockStyles");
     }
 
     /** Observing the start creates the bean, so a negative limit fails the start, not the first page. */
@@ -205,7 +234,51 @@ public class StylePrinter {
         return Optional.empty();
     }
 
-    /** The inline CSS of each handle: the request's, then what {@code added} adds to it. */
+    /**
+     * The block styles' inline CSS WordPress placed on {@code handle} when no block of its type rendered: when the
+     * active theme enqueues a block type's generated style handle that WordPress's own styles register, WordPress has
+     * already added the type's registered block styles' CSS to it, so the theme's style prints with that CSS whether
+     * or not a block of the type renders. Empty for every other handle.
+     */
+    private List<String> placedBlockStyles(String handle) {
+        if (handle == null || !declaredByTheme(handle) || !registeredHandle(handle)) {
+            return List.of();
+        }
+        List<String> css = new ArrayList<>();
+        try {
+            for (Map.Entry<String, List<String>> block : blockStyles.get().entrySet()) {
+                if (handle.equals(BlockAssetHandles.style(block.getKey()))) {
+                    css.addAll(block.getValue());
+                }
+            }
+        } catch (RuntimeException e) {
+            LOG.debugf(e, "the block styles of %s could not be read", handle);
+            return List.of();
+        }
+        return css;
+    }
+
+    /** Whether the active theme's declared styles name {@code handle}. */
+    private boolean declaredByTheme(String handle) {
+        for (StyleSource source : sources) {
+            if (source instanceof ThemeStyleSource) {
+                try {
+                    Optional<RegisteredStyle> style = source.style(handle, "");
+                    if (style != null && style.isPresent()) {
+                        return true;
+                    }
+                } catch (RuntimeException e) {
+                    LOG.debugf(e, "style source %s failed on %s", source, handle);
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The inline CSS of each handle: the request's (or, when the request added none, the block styles' CSS WordPress
+     * placed on a theme-enqueued generated handle), then what {@code added} adds to it.
+     */
     private Function<String, List<String>> inlineCss(Map<String, List<String>> added) {
         return handle -> {
             List<String> css;
@@ -214,6 +287,9 @@ public class StylePrinter {
             } catch (RuntimeException e) {
                 // no render scope outside a request: no inline CSS
                 css = List.of();
+            }
+            if (css == null || css.isEmpty()) {
+                css = placedBlockStyles(handle);
             }
             List<String> more = added.get(handle);
             if (more == null || more.isEmpty()) {
