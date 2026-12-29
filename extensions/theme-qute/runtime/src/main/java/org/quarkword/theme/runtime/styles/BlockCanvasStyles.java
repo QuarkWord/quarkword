@@ -58,7 +58,8 @@ public class BlockCanvasStyles {
      * template, the head's styles are taken at this moment, as WordPress's head prints before a PHP template's
      * content: the styles, block items, duotone presets and stored support styles of the blocks rendered so far (the
      * blocks the shell renders above its head), in the canvas's order ({@link PageStyleQueue#slotQueue(PageContext,
-     * AssetCollector)}); {@link #slotHead} then prints them. Only the first call of a page counts; nothing happens on
+     * AssetCollector)}); {@link #slotHead} then prints them, and the page's {@code wp_enqueue_scripts} counts as run
+     * ({@link PrintedStyles#enqueueScriptsRan}). Only the first call of a page counts; nothing happens on
      * another kind of page, outside a request and outside any render.
      */
     public void headReached(PageContext page) {
@@ -75,6 +76,8 @@ public class BlockCanvasStyles {
         PrintedStyles printed = PrintedStyles.of(scope);
         if (printed.slotHead().isEmpty()) {
             printed.slotHead(rendered(page, scope, assets -> queue.slotQueue(page, assets)));
+            // the head's wp_enqueue_scripts has run: what the content registers later joins the queue then
+            printed.enqueueScriptsRan();
         }
     }
 

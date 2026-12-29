@@ -188,6 +188,10 @@ public class ThemePageRenderer implements FrontRenderer {
         if (qute) {
             // the Qute template prints the whole page, its header first: WordPress's get_header has run
             scope.ifPresent(RenderScope::startHeader);
+            if (!theme.active().blockTheme()) {
+                // a classic theme's head, and its wp_enqueue_scripts, run before its content renders
+                scope.ifPresent(s -> PrintedStyles.of(s).enqueueScriptsRan());
+            }
         }
         // a block template (or the canvas) renders before anything else, as WordPress's block canvas renders it first
         String blockBody = switch (template) {

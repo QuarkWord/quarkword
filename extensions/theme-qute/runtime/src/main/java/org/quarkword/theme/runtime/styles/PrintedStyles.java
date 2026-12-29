@@ -16,7 +16,8 @@ import org.quarkword.blocksrender.runtime.supports.DuotoneState;
  * handles the page's body had queued when its footer started (WordPress's {@code wp_footer} priority 1) with what the
  * duotone support and the style stores held then, and the handles queued after that while the page rendered, the
  * styles a classic theme's page prints just before {@code </head>}, and
- * the head styles of a block theme's Qute page, taken when its shell printed the head. It lives in the request's render
+ * the head styles of a block theme's Qute page, taken when its shell printed the head, and whether the page's
+ * {@code wp_enqueue_scripts} has run. It lives in the request's render
  * scope and ends with it.
  */
 public final class PrintedStyles {
@@ -34,6 +35,7 @@ public final class PrintedStyles {
     private String duotoneFiltersAtFooter = "";
     private String beforeHeadEnd = "";
     private String slotHead;
+    private boolean enqueueScriptsRan;
 
     private PrintedStyles() {}
 
@@ -167,6 +169,20 @@ public final class PrintedStyles {
 
     void slotHead(String markup) {
         slotHead = markup == null ? "" : markup;
+    }
+
+    /**
+     * Notes that the page's {@code wp_enqueue_scripts} has run: a classic theme's page before its content renders, a
+     * block theme's page printed by a Qute template when its shell printed the head. Handles registered after it that
+     * WordPress queued at that hook join the queue when they are registered ({@link VariationStylesQueue}).
+     */
+    public void enqueueScriptsRan() {
+        enqueueScriptsRan = true;
+    }
+
+    /** Whether the page's {@code wp_enqueue_scripts} has run; never on a block canvas or an isolated render. */
+    boolean enqueueScriptsHasRun() {
+        return enqueueScriptsRan;
     }
 
     /** Marks the duotone block rules stored; whether they were not stored before. */
