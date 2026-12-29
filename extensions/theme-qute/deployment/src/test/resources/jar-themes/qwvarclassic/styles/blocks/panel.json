@@ -1,0 +1,3 @@
+{ "version": 3, "title": "Panel", "slug": "qw-panel", "blockTypes": [ "core/group" ],
+  "styles": { "spacing": { "padding": { "top": "11px" } }, "css": "& p{margin:0}",
+    "color": { "text": { "ref": "styles.color.text" }, "background": { "ref": "styles.blocks.core/group.color.background" } } } }

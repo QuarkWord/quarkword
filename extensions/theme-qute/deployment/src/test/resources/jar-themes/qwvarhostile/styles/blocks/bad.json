@@ -1,0 +1,2 @@
+{ "version": 3, "title": "Bad", "blockTypes": [ "core/group" ],
+  "styles": { "color": { "text": "#010101" }, "css": "</style><script>alert(4)</script>&{color:red}" } }
