@@ -7,8 +7,10 @@ import com.fasterxml.jackson.databind.node.TextNode;
 import io.agroal.api.AgroalDataSource;
 import io.quarkus.agroal.DataSource;
 import io.quarkus.arc.Arc;
+import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.QuarkusExtensionTest;
 import jakarta.inject.Inject;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -17,7 +19,9 @@ import java.util.concurrent.Callable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.quarkword.core.PostId;
+import org.quarkword.core.SiteCreated;
 import org.quarkword.core.SiteId;
+import org.quarkword.core.SiteInfo;
 import org.quarkword.globalstyles.ThemeSourceFiles;
 import org.quarkword.globalstyles.runtime.UserPostSeed;
 import org.quarkword.globalstyles.runtime.UserStylesPosts;
@@ -31,8 +35,9 @@ import org.quarkword.taxonomy.Terms;
 
 /**
  * The user global styles post seeded for every theme as WordPress creates it for a user who may save unfiltered HTML
- * (with no author), at start-up and when a site's theme changes; never twice for one stylesheet, never when the theme's
- * own or compatible name has a published post, and never failing the loop for a site deleted meanwhile.
+ * (with no author), at start-up, when a site is created and when a site's theme changes; never twice for one
+ * stylesheet, never when the theme's own or compatible name has a published post, and never failing the loop for a
+ * site deleted meanwhile.
  */
 class UserPostSeedDbTest {
 
@@ -295,6 +300,80 @@ class UserPostSeedDbTest {
                                 .content("")
                                 .build())
                         .id());
+    }
+
+    @Test
+    void aSiteCreatedLaterGetsItsPostWithoutAThemeModule() throws Exception {
+        // this application has no theme module: nothing writes a new site's stylesheet option, and the creation alone
+        // seeds the post of the site's active theme once committed
+        SiteId named = TestData.site(dataSource, B);
+        created(named);
+        assertThat(Eventually.holds(() -> postsOf(named, B).size() == 1)).isTrue();
+        // a site without the option runs the default theme, whose post it gets
+        SiteId plain = TestData.site(dataSource);
+        created(plain);
+        assertThat(Eventually.holds(() -> postsOf(plain, A).size() == 1)).isTrue();
+        assertThat(Eventually.stays(
+                        () -> TestData.stylesPosts(dataSource, plain).size() == 1))
+                .isTrue();
+
+        // created twice over, and the start-up loop at the same moment: one post
+        SiteId twice = TestData.site(dataSource, KID);
+        Races.run(List.of(
+                () -> {
+                    created(twice);
+                    return null;
+                },
+                () -> {
+                    created(twice);
+                    return null;
+                },
+                () -> {
+                    bean(UserPostSeed.class).seedSites(List.of(twice));
+                    return null;
+                }));
+        assertThat(Eventually.holds(() -> postsOf(twice, KID).size() == 1)).isTrue();
+        assertThat(Eventually.stays(
+                        () -> TestData.stylesPosts(dataSource, twice).size() == 1))
+                .isTrue();
+
+        // both paths for one new site (a theme module writing the option in the creating transaction): one post of
+        // the theme the option names
+        for (int round = 0; round < 3; round++) {
+            SiteId both = TestData.site(dataSource);
+            Identities.onSite(both, Identities.system(), () -> {
+                QuarkusTransaction.requiringNew().run(() -> {
+                    bean(OptionWrites.class).set(both, "stylesheet", TextNode.valueOf(CLASSIC), null);
+                    fireCreated(both);
+                });
+                return null;
+            });
+            assertThat(Eventually.holds(() -> postsOf(both, CLASSIC).size() == 1))
+                    .isTrue();
+            assertThat(Eventually.stays(
+                            () -> TestData.stylesPosts(dataSource, both).size() == 1))
+                    .isTrue();
+        }
+    }
+
+    /**
+     * Announces the creation of {@code site} as the sites module does, in a transaction of its own, bound to the new
+     * site as the system (the other observers write the site's own rows).
+     */
+    private void created(SiteId site) throws Exception {
+        Identities.onSite(site, Identities.system(), () -> {
+            QuarkusTransaction.requiringNew().run(() -> fireCreated(site));
+            return null;
+        });
+    }
+
+    private static void fireCreated(SiteId site) {
+        SiteInfo info = new SiteInfo(site, "styles.test", "/", "styles", 1, false, false, false, false);
+        Arc.container()
+                .beanManager()
+                .getEvent()
+                .select(SiteCreated.class)
+                .fire(new SiteCreated(site, Instant.now(), info));
     }
 
     /** Gives {@code post} the {@code wp_theme} term named {@code theme} (made when missing), as the system. */

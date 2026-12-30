@@ -16,6 +16,7 @@ import java.util.Objects;
 import java.util.Optional;
 import org.jboss.logging.Logger;
 import org.quarkword.core.OptionChanged;
+import org.quarkword.core.SiteCreated;
 import org.quarkword.core.SiteDirectory;
 import org.quarkword.core.SiteId;
 import org.quarkword.globalstyles.ThemeSourceFiles;
@@ -25,9 +26,11 @@ import org.quarkword.security.SystemIdentity;
 
 /**
  * Seeds the user global styles post of every site's active theme, for every theme: at start-up for every existing site
- * (after the theme options are seeded), and whenever a site's {@code stylesheet} option changes to an installed theme
- * (a new site's first theme included). Each seeding runs as the system in a site scope of its own; one that fails is
- * logged with the site and the stylesheet and never thrown.
+ * (after the theme options are seeded), when a site is created (its active theme, whether or not a theme module
+ * writes its {@code stylesheet} option), and whenever a site's {@code stylesheet} option changes to an installed
+ * theme. The two later paths run once the change is committed, on a thread of their own; when both fire for one new
+ * site, the seeding under the site's post lock leaves one post. Each seeding runs as the system in a site scope of its
+ * own; one that fails is logged with the site and the stylesheet and never thrown.
  */
 @ApplicationScoped
 public class UserPostSeed {
@@ -78,6 +81,21 @@ public class UserPostSeed {
                 "quarkword-global-styles-seed",
                 () -> seedInstalled(site, stylesheet),
                 () -> "the user global styles post of " + stylesheet + " on site " + site.value() + " was not seeded");
+    }
+
+    /**
+     * A site was created: once its creation (with its default options, and the theme options a theme module writes in
+     * the same transaction) is committed, the post of its active theme. It runs after the commit rather than inside the
+     * creating transaction, as {@link #stylesheetChanged} does, so the seeding reads the site's committed options under
+     * a site scope and the system identity of its own, never the creator's context, and a failure can never undo the
+     * site's creation.
+     */
+    void siteCreated(@Observes(during = TransactionPhase.AFTER_SUCCESS) SiteCreated event) {
+        SiteId site = event.site();
+        Detached.start(
+                "quarkword-global-styles-seed",
+                () -> seedActive(site),
+                () -> "the user global styles post of the new site " + site.value() + " was not seeded");
     }
 
     /**

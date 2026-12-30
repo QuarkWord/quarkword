@@ -113,11 +113,12 @@ Every key is checked with the other `quarkword.*` keys and read when the applica
 - **Seeding.** Every theme of every site gets a seeded post as WordPress creates it on the first editor visit:
   WordPress's content (`{"version": 3, "isGlobalStylesUserThemeJSON": true }`), title `Custom Styles`, slug
   `wp-global-styles-<urlencoded stylesheet>`, comments and pings closed, no author, the theme's `wp_theme` term. It is
-  seeded at start-up for every existing site's active theme (after the theme options), and when a site's
-  `stylesheet` option changes to an installed theme (a new site's first theme included), a moment after the change
-  commits, on a thread of its own. It is never seeded twice, nor when the theme or its compatible theme already has a
-  published post. A seeding that fails is logged with the site and the stylesheet and tried again at the next start
-  or theme switch.
+  seeded at start-up for every existing site's active theme (after the theme options), when a site is created (its
+  active theme, also in an application without a theme module, where nothing writes the new site's `stylesheet`
+  option), and when a site's `stylesheet` option changes to an installed theme; the last two a moment after the change
+  commits, on a thread of their own. It is never seeded twice (a new site that both paths reach gets one post), nor
+  when the theme or its compatible theme already has a published post. A seeding that fails is logged with the site
+  and the stylesheet and tried again at the next start or theme switch.
 - **Term slug collisions.** A stylesheet whose `wp_theme` term slug another installed theme's term already holds
   (such as `a/b` and `A B`) gets no seeded post, logged at each start: the term assignment would file it under the
   other theme's term, where its post is never found. WordPress files its post there too, never finds it, and adds
@@ -283,8 +284,9 @@ list the same rows. No parity session can show any of them, so each is a `none` 
 ## Notes
 
 - No `wp_styles_for_blocks` transient is written: the per-site cache replaces WordPress's caches of block styles.
-- The user post exists from its seeding on (a site's start-up or theme switch), not from the first visit of the site
-  editor; for a moment after a theme switch the new theme has none, and reads see no user data, as they would anyway.
+- The user post exists from its seeding on (a site's start-up, creation or theme switch), not from the first visit of
+  the site editor; for a moment after a site's creation or a theme switch the active theme has none, and reads see no
+  user data, as they would anyway.
 - English only: `theme-i18n.json` ships with the core data and is not used, so theme.json titles and names are not
   translated.
 - A theme's block style partials are registered when its data is first built, not lazily on the first request that
