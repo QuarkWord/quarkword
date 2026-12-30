@@ -26,7 +26,7 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import org.quarkword.core.PostId;
 import org.quarkword.core.SiteId;
 import org.quarkword.globalstyles.FrontStyles;
-import org.quarkword.globalstyles.ResolvedStyles;
+import org.quarkword.globalstyles.runtime.ResolvedSiteStyles;
 import org.quarkword.globalstyles.runtime.UserStylesPosts;
 import org.quarkword.persistence.runtime.OptionWrites;
 import org.quarkword.posts.PostChanges;
@@ -259,11 +259,11 @@ class PageGlobalStylesDbTest {
         // a fifth address drops the least recently used
         SiteId many = TestData.site(dataSource, A);
         List<FrontStyles> addresses = new ArrayList<>();
-        for (int address = 1; address <= ResolvedStyles.FRONT_ADDRESSES + 1; address++) {
+        for (int address = 1; address <= ResolvedSiteStyles.FRONT_ADDRESSES + 1; address++) {
             addresses.add(front(many, "http://a" + address + ".example"));
         }
-        assertThat(front(many, "http://a" + (ResolvedStyles.FRONT_ADDRESSES + 1) + ".example"))
-                .isSameAs(addresses.get(ResolvedStyles.FRONT_ADDRESSES));
+        assertThat(front(many, "http://a" + (ResolvedSiteStyles.FRONT_ADDRESSES + 1) + ".example"))
+                .isSameAs(addresses.get(ResolvedSiteStyles.FRONT_ADDRESSES));
         assertThat(front(many, "http://a2.example")).isSameAs(addresses.get(1));
         FrontStyles again = front(many, "http://a1.example");
         assertThat(again).isNotSameAs(addresses.get(0));

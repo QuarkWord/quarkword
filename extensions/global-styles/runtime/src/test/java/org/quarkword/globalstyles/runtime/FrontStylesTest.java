@@ -72,7 +72,7 @@ class FrontStylesTest {
     }
 
     static ResolvedStyles styles(ThemeSourceSet sources, ThemeBundle bundle, Optional<SiteResolution.UserPost> post) {
-        return ResolvedStyles.of(
+        return ResolvedSiteStyles.of(
                 SiteResolution.of(bundle, post, false),
                 sources.blockTheme(),
                 sources.supports().has("disable-layout-styles"),
@@ -161,7 +161,7 @@ class FrontStylesTest {
     void frontIsKeptPerAddress() {
         AtomicLong kept = new AtomicLong();
         ThemeSourceSet sources = own("qwgs-front", baseSupports());
-        ResolvedStyles styles = ResolvedStyles.of(
+        ResolvedStyles styles = ResolvedSiteStyles.of(
                 SiteResolution.of(ThemeBundleTest.bundle(sources), Optional.empty(), false),
                 true,
                 false,
@@ -190,7 +190,7 @@ class FrontStylesTest {
     void charactersCountTheFontFaces() {
         AtomicLong kept = new AtomicLong();
         ThemeSourceSet sources = own("qwgs-fonts", baseSupports());
-        ResolvedStyles styles = ResolvedStyles.of(
+        ResolvedStyles styles = ResolvedSiteStyles.of(
                 SiteResolution.of(ThemeBundleTest.bundle(sources), Optional.empty(), false),
                 true,
                 false,
@@ -282,7 +282,7 @@ class FrontStylesTest {
         ThemeSourceSet sources = folders.sources("twentytwentyfive", baseSupports(), Map.of());
         ThemeBundle bundle = ThemeBundleTest.bundle(sources);
         ResolvedStyles styles =
-                ResolvedStyles.of(SiteResolution.of(bundle, Optional.empty(), false), true, false, folders);
+                ResolvedSiteStyles.of(SiteResolution.of(bundle, Optional.empty(), false), true, false, folders);
         long[] first = new long[1];
         FrontStyles built = assertTimeoutPreemptively(Duration.ofSeconds(FIRST_BOUND_SECONDS), () -> {
             long start = System.nanoTime();

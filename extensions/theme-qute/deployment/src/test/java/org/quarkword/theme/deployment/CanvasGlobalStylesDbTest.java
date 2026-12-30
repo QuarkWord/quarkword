@@ -23,10 +23,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.quarkword.globalstyles.FrontStyles;
 import org.quarkword.globalstyles.PageGlobalStyles;
-import org.quarkword.globalstyles.ResolvedStyles;
 import org.quarkword.globalstyles.ThemeSourceFiles;
 import org.quarkword.globalstyles.ThemeSourceSet;
 import org.quarkword.globalstyles.runtime.ResolvedPageGlobalStyles;
+import org.quarkword.globalstyles.runtime.ResolvedSiteStyles;
 import org.quarkword.globalstyles.runtime.SiteResolution;
 import org.quarkword.globalstyles.runtime.ThemeBundle;
 import org.quarkword.lib.wpthemejson.UserDataLimits;
@@ -371,7 +371,7 @@ class CanvasGlobalStylesDbTest {
             ThemeSourceSet sources = files.read("qwcanvas").orElseThrow();
             ThemeBundle bare = ThemeBundle.build(
                     sources, List.of(), Optional.empty(), SanitizeTitle::of, UserDataLimits.defaults());
-            FrontStyles front = ResolvedStyles.of(SiteResolution.of(bare, Optional.empty(), false), false, files)
+            FrontStyles front = ResolvedSiteStyles.of(SiteResolution.of(bare, Optional.empty(), false), false, files)
                     .front(siteUrl);
             if (!front.items(handle -> true).isEmpty()) {
                 throw new IllegalStateException("the bare styles have items");

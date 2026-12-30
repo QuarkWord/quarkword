@@ -90,7 +90,7 @@ class FrontStylesSelectionTest {
         List<BlockTypeData> types = new ArrayList<>(CoreData.blockTypeData());
         types.add(new BlockTypeData(BOX, null, null, List.of()));
         ThemeBundle bundle = FrontStylesTest.bundle(sources, types, Optional.of(CoreData.themeJson()));
-        return ResolvedStyles.of(
+        return ResolvedSiteStyles.of(
                 SiteResolution.of(
                         bundle,
                         SiteResolutionTest.post("{\"version\":3,\"isGlobalStylesUserThemeJSON\":true,\"styles\":"

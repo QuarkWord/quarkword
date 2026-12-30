@@ -114,8 +114,11 @@ public final class FrontStyles {
         return warnings;
     }
 
-    /** The characters the front styles hold: their items, block names, font faces and notices. */
-    long characters() {
+    /**
+     * The characters the front styles hold: their items, block names, font faces and notices; what the resolver
+     * weighs them by.
+     */
+    public long characters() {
         long characters = fontFaces.length();
         for (List<String> texts : List.of(parts, blockNames, warnings)) {
             for (String text : texts) {

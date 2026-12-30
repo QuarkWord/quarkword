@@ -309,7 +309,7 @@ public class GlobalStylesResolver implements GlobalStyles {
             long version = versions.incrementAndGet();
             SiteStyles styles = new SiteStyles(
                     resolution,
-                    ResolvedStyles.of(
+                    ResolvedSiteStyles.of(
                             resolution,
                             installed.blockTheme(),
                             installed.disableLayoutStyles(),
@@ -459,7 +459,7 @@ public class GlobalStylesResolver implements GlobalStyles {
                 set.compatibleWith(),
                 new SiteStyles(
                         bare,
-                        ResolvedStyles.shared(
+                        ResolvedSiteStyles.shared(
                                 bare,
                                 set.blockTheme(),
                                 disableLayoutStyles,

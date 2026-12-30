@@ -264,7 +264,7 @@ class GlobalStylesParityTest {
         out.put("variations", comparable(variations));
         // the registry the resolved styles answer: the declared styles (WordPress's), then the partials'
         ObjectNode registry = NODES.objectNode();
-        ResolvedStyles.of(site, sources.blockTheme(), folders)
+        ResolvedSiteStyles.of(site, sources.blockTheme(), folders)
                 .blockStyleRegistry()
                 .forEach((block, names) -> {
                     ArrayNode list = registry.putArray(block);
@@ -360,8 +360,8 @@ class GlobalStylesParityTest {
             ThemeSourceSet sources,
             SiteResolution site)
             throws IOException {
-        ResolvedStyles styles =
-                ResolvedStyles.of(site, sources.blockTheme(), sources.supports().has("disable-layout-styles"), folders);
+        ResolvedStyles styles = ResolvedSiteStyles.of(
+                site, sources.blockTheme(), sources.supports().has("disable-layout-styles"), folders);
         Map<String, String> out = new LinkedHashMap<>();
         String css = styles.stylesheet(SITE_URL);
         ObjectNode sheet = NODES.objectNode().put("sha256", sha256(css));
@@ -572,8 +572,8 @@ class GlobalStylesParityTest {
             ThemeSourceSet sources,
             SiteResolution site)
             throws IOException {
-        ResolvedStyles styles =
-                ResolvedStyles.of(site, sources.blockTheme(), sources.supports().has("disable-layout-styles"), folders);
+        ResolvedStyles styles = ResolvedSiteStyles.of(
+                site, sources.blockTheme(), sources.supports().has("disable-layout-styles"), folders);
         ThemeJsonVariationCss bean =
                 new ThemeJsonVariationCss(() -> styles, (resolved, block, variation, notices) -> {}, () -> "");
         JsonNode merged = styles.styles();
@@ -649,8 +649,8 @@ class GlobalStylesParityTest {
      */
     static Map<String, String> oursFonts(
             DirectoryThemeSourceFiles folders, ThemeSourceSet sources, SiteResolution site) {
-        ResolvedStyles styles =
-                ResolvedStyles.of(site, sources.blockTheme(), sources.supports().has("disable-layout-styles"), folders);
+        ResolvedStyles styles = ResolvedSiteStyles.of(
+                site, sources.blockTheme(), sources.supports().has("disable-layout-styles"), folders);
         Map<String, String> out = new LinkedHashMap<>();
         out.put(FONTS, styles.front(SITE_URL).fontFaces());
         ArrayNode notices = NODES.arrayNode();
