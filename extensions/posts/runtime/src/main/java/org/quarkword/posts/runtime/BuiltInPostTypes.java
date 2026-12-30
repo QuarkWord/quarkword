@@ -152,8 +152,9 @@ public final class BuiltInPostTypes {
 
     /*
      * The four types below store what the site editor writes: templates, template parts, global styles and navigation
-     * menus. Until QuarkWord has their REST routes they are left out of the REST API: registered with
-     * showInRest(false), and with their REST base for when they are not.
+     * menus. All four are shown in REST, as in WordPress: /wp/v2/types lists them for every caller, between wp_block
+     * and wp_navigation. Navigation menus are served by the posts routes; the routes of the other three belong to
+     * their own controllers, which the posts routes leave them to.
      */
 
     private static PostTypeDefinition template() {
@@ -197,7 +198,7 @@ public final class BuiltInPostTypes {
                         "create_posts"))
                 .mapMetaCap(true)
                 .supports(List.of("title", "slug", "excerpt", "editor", "revisions", "author"))
-                .showInRest(false)
+                .showInRest(true)
                 .restBase("templates")
                 .noQueryVar()
                 .rewrite(false)
@@ -246,7 +247,7 @@ public final class BuiltInPostTypes {
                         "create_posts"))
                 .mapMetaCap(true)
                 .supports(List.of("title", "slug", "excerpt", "editor", "revisions", "author"))
-                .showInRest(false)
+                .showInRest(true)
                 .restBase("template-parts")
                 .noQueryVar()
                 .rewrite(false)
@@ -274,7 +275,7 @@ public final class BuiltInPostTypes {
                 .mapMetaCap(true)
                 .supports(List.of("title", "editor", "revisions"))
                 .withoutSupport("autosave")
-                .showInRest(false)
+                .showInRest(true)
                 .restBase("global-styles")
                 .noQueryVar()
                 .rewrite(false)
