@@ -10,7 +10,7 @@ import org.quarkword.lib.wpstyleengine.StyleEngine;
 
 /**
  * The {@code :root} rule WordPress adds to the front end's global styles for the duotone presets the rendered blocks
- * used ({@code WP_Duotone::output_global_styles}).
+ * used ({@code WP_Duotone::output_global_styles}), and the block editor's duotone entries, which cover every preset.
  */
 public final class DuotoneRoot {
 
@@ -53,21 +53,77 @@ public final class DuotoneRoot {
             return "";
         }
         StringBuilder css = new StringBuilder(":root{");
-        for (Map.Entry<String, JsonNode> e : used.entrySet()) {
-            JsonNode preset = e.getValue();
-            JsonNode slug = PhpArrays.get(preset, "slug");
-            JsonNode colors = PhpArrays.get(preset, "colors");
-            css.append("--wp--preset--duotone--")
-                    .append(PhpArrays.toPhpString(slug))
-                    .append(':');
-            if (colors.isTextual()) {
-                css.append(colors.textValue());
-            } else {
-                css.append("url(#").append(e.getKey()).append(')');
-            }
-            css.append(';');
-        }
+        used.forEach((key, preset) -> appendDeclaration(css, key, preset));
         return GlobalStylesheet.inlineItem(css.append('}').toString(), new ArrayList<>());
+    }
+
+    /**
+     * The block editor's duotone variables: {@code :root{--wp--preset--duotone--<slug>:<value>;...}} for every preset
+     * of the merged settings' root {@code color.duotone} lists, in the order {@link #css} finds them (origin by origin,
+     * a later preset of the same key in the earlier one's place), used or not; each written as {@link #css} writes a
+     * used one. {@code ""} when there is no preset (WordPress's core data always has some). Not an inline item: the
+     * editor settings carry the text as it is.
+     */
+    public static String allPresetsCss(ThemeJson merged) {
+        Objects.requireNonNull(merged, "merged");
+        Map<String, JsonNode> presets = presets(merged.tree());
+        if (presets.isEmpty()) {
+            return "";
+        }
+        StringBuilder css = new StringBuilder(":root{");
+        presets.forEach((key, preset) -> appendDeclaration(css, key, preset));
+        return css.append('}').toString();
+    }
+
+    /**
+     * The SVG filter of every preset {@link #allPresetsCss} prints, in its order: the filter id
+     * ({@code wp-duotone-<kebab slug>}) and the preset's colours, each value of a {@code colors} list as PHP writes it
+     * as text (a value that is itself a list or an object left out); no colour when {@code colors} is not a list.
+     */
+    public static List<PresetFilter> allPresetFilters(ThemeJson merged) {
+        Objects.requireNonNull(merged, "merged");
+        List<PresetFilter> filters = new ArrayList<>();
+        presets(merged.tree()).forEach((key, preset) -> {
+            List<String> colors = new ArrayList<>();
+            JsonNode list = PhpArrays.get(preset, "colors");
+            if (PhpArrays.isArray(list)) {
+                for (JsonNode color : PhpArrays.values(list)) {
+                    if (!PhpArrays.isArray(color)) {
+                        colors.add(PhpArrays.toPhpString(color));
+                    }
+                }
+            }
+            filters.add(new PresetFilter(key, colors));
+        });
+        return filters;
+    }
+
+    /**
+     * One preset's SVG filter.
+     *
+     * @param id the filter id, {@code wp-duotone-} and the preset's slug in kebab case
+     * @param colors the colours as text, in order
+     */
+    public record PresetFilter(String id, List<String> colors) {
+
+        public PresetFilter {
+            Objects.requireNonNull(id, "id");
+            colors = List.copyOf(colors);
+        }
+    }
+
+    private static void appendDeclaration(StringBuilder css, String key, JsonNode preset) {
+        JsonNode slug = PhpArrays.get(preset, "slug");
+        JsonNode colors = PhpArrays.get(preset, "colors");
+        css.append("--wp--preset--duotone--")
+                .append(PhpArrays.toPhpString(slug))
+                .append(':');
+        if (colors.isTextual()) {
+            css.append(colors.textValue());
+        } else {
+            css.append("url(#").append(key).append(')');
+        }
+        css.append(';');
     }
 
     /** The duotone presets of every origin by their filter key, a later one replacing an earlier one in place. */

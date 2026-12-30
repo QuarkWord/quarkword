@@ -91,6 +91,77 @@ class DuotoneRootTest {
         assertThat(DuotoneRoot.css(merged, List.of("blk"))).isEmpty();
     }
 
+    /** An own theme's two presets, one slug not in kebab case. */
+    private static final String DUOTONE_THEME = "{\"version\":3,\"settings\":{\"color\":{\"duotone\":["
+            + "{\"slug\":\"qw-ink\",\"colors\":[\"#111111\",\"#eeeeee\"],\"name\":\"QW Ink\"},"
+            + "{\"slug\":\"qwSea\",\"colors\":[\"#003355\",\"rgba(0, 170, 255, 0.5)\"],\"name\":\"QW Sea\"}]}}}";
+
+    /**
+     * A user's presets over it: a slug not in kebab case, text and number colours, the theme's {@code qw-ink} replaced,
+     * a slug with a space, no slug, a colour that is a number.
+     */
+    private static final String DUOTONE_USER = "{\"version\":3,\"settings\":{\"color\":{\"duotone\":["
+            + "{\"slug\":\"inkTwo\",\"colors\":[\"#111\",\"#eee\"],\"name\":\"x\"},"
+            + "{\"slug\":\"str\",\"colors\":\"unset\",\"name\":\"s\"},"
+            + "{\"slug\":\"qw-ink\",\"colors\":[\"#ff0000\",\"#00ff00\"],\"name\":\"user ink\"},"
+            + "{\"slug\":\"num\",\"colors\":5,\"name\":\"n\"},"
+            + "{\"slug\":\"Has Space\",\"colors\":[\"#000\",\"red\",\"#fff\"],\"name\":\"h\"},"
+            + "{\"colors\":[\"#000\",\"#fff\"],\"name\":\"noslug\"},"
+            + "{\"slug\":\"num2\",\"colors\":[1,\"#abc\"],\"name\":\"n2\"}]}}}";
+
+    private static ThemeJson duotoneTheme() {
+        return ENVIRONMENT.create(SheetFixtures.json(DUOTONE_THEME), Origin.THEME);
+    }
+
+    private static ThemeJson duotoneWithUser() {
+        return duotoneTheme().merge(ENVIRONMENT.create(SheetFixtures.json(DUOTONE_USER), Origin.CUSTOM));
+    }
+
+    /**
+     * The editor's duotone variables print every preset of every origin in table order, used or not; WordPress's
+     * bytes for the same own presets, after core's.
+     */
+    @Test
+    void allPresetsCssPrintsEveryPreset() {
+        assertThat(DuotoneRoot.allPresetsCss(duotoneTheme()))
+                .isEqualTo(":root{--wp--preset--duotone--qw-ink:url(#wp-duotone-qw-ink);"
+                        + "--wp--preset--duotone--qwSea:url(#wp-duotone-qw-sea);}");
+        assertThat(DuotoneRoot.allPresetsCss(duotoneWithUser()))
+                .isEqualTo(":root{--wp--preset--duotone--qw-ink:url(#wp-duotone-qw-ink);"
+                        + "--wp--preset--duotone--qwSea:url(#wp-duotone-qw-sea);"
+                        + "--wp--preset--duotone--inkTwo:url(#wp-duotone-ink-two);"
+                        + "--wp--preset--duotone--str:unset;"
+                        + "--wp--preset--duotone--num:url(#wp-duotone-num);"
+                        + "--wp--preset--duotone--Has Space:url(#wp-duotone-has-space);"
+                        + "--wp--preset--duotone--:url(#wp-duotone-);"
+                        + "--wp--preset--duotone--num2:url(#wp-duotone-num-2);}");
+        assertThat(DuotoneRoot.allPresetsCss(ENVIRONMENT.create(SheetFixtures.json("{\"version\":3}"), Origin.THEME)))
+                .isEmpty();
+    }
+
+    /** The SVG filter of every preset: its id and its colours as PHP writes them, none for colours that are no list. */
+    @Test
+    void allPresetFiltersListEveryPresetsColours() {
+        assertThat(DuotoneRoot.allPresetFilters(duotoneWithUser()))
+                .containsExactly(
+                        new DuotoneRoot.PresetFilter("wp-duotone-qw-ink", List.of("#ff0000", "#00ff00")),
+                        new DuotoneRoot.PresetFilter("wp-duotone-qw-sea", List.of("#003355", "rgba(0, 170, 255, 0.5)")),
+                        new DuotoneRoot.PresetFilter("wp-duotone-ink-two", List.of("#111", "#eee")),
+                        new DuotoneRoot.PresetFilter("wp-duotone-str", List.of()),
+                        new DuotoneRoot.PresetFilter("wp-duotone-num", List.of()),
+                        new DuotoneRoot.PresetFilter("wp-duotone-has-space", List.of("#000", "red", "#fff")),
+                        new DuotoneRoot.PresetFilter("wp-duotone-", List.of("#000", "#fff")),
+                        new DuotoneRoot.PresetFilter("wp-duotone-num-2", List.of("1", "#abc")));
+        // a colour that is itself a list is left out, as the block supports leave it out (WordPress stops with a type
+        // error there)
+        ThemeJson nested = ENVIRONMENT.create(
+                SheetFixtures.json("{\"version\":3,\"settings\":{\"color\":{\"duotone\":[{\"slug\":\"nest\","
+                        + "\"colors\":[[\"#000\"],\"#fff\"],\"name\":\"n\"}]}}}"),
+                Origin.THEME);
+        assertThat(DuotoneRoot.allPresetFilters(nested))
+                .containsExactly(new DuotoneRoot.PresetFilter("wp-duotone-nest", List.of("#fff")));
+    }
+
     // parity
 
     /**
