@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.quarkword.blocks.BlockPattern;
+import org.quarkword.blocks.HeaderList;
 import org.quarkword.blocksrender.BlockRenders;
 import org.quarkword.theme.qute.SiteApi;
 import org.quarkword.theme.runtime.qute.BlocksNamespace;
@@ -47,7 +48,7 @@ class PatternFilesTest {
         return pattern("Title: T", "Slug: s/t", "Inserter: " + value).inserter();
     }
 
-    private static Optional<List<String>> categories(String value) {
+    private static Optional<HeaderList> categories(String value) {
         return pattern("Title: T", "Slug: s/t", "Categories: " + value).categories();
     }
 
@@ -70,28 +71,29 @@ class PatternFilesTest {
         assertThat(full.viewportWidth()).contains(1200L);
         assertThat(full.inserter()).contains(false);
         assertThat(full.categories())
-                .contains(List.of("text", "featured", "banner", "qwp-unknown", "query", "buttons", "qwp_page"));
-        assertThat(full.keywords()).contains(List.of("one", "two", "three"));
-        assertThat(full.blockTypes()).contains(List.of("core/group", "core/template-part/header"));
-        assertThat(full.postTypes()).contains(List.of("page", "post"));
-        assertThat(full.templateTypes()).contains(List.of("front-page", "404"));
+                .contains(HeaderList.of(
+                        List.of("text", "featured", "banner", "qwp-unknown", "query", "buttons", "qwp_page")));
+        assertThat(full.keywords()).contains(HeaderList.of(List.of("one", "two", "three")));
+        assertThat(full.blockTypes()).contains(HeaderList.of(List.of("core/group", "core/template-part/header")));
+        assertThat(full.postTypes()).contains(HeaderList.of(List.of("page", "post")));
+        assertThat(full.templateTypes()).contains(HeaderList.of(List.of("front-page", "404")));
 
         // lists: commas and white space, empty pieces dropped, duplicates kept
-        assertThat(categories("call to-action, text")).contains(List.of("call", "to-action", "text"));
+        assertThat(categories("call to-action, text")).contains(HeaderList.of(List.of("call", "to-action", "text")));
         assertThat(pattern("Title: T", "Slug: s/t", "Keywords: two words, x").keywords())
-                .contains(List.of("two", "words", "x"));
-        assertThat(categories("text,,text")).contains(List.of("text", "text"));
-        assertThat(categories("a\tb,c")).contains(List.of("a", "b", "c"));
-        assertThat(categories(", a")).contains(List.of("a"));
+                .contains(HeaderList.of(List.of("two", "words", "x")));
+        assertThat(categories("text,,text")).contains(HeaderList.of(List.of("text", "text")));
+        assertThat(categories("a\tb,c")).contains(HeaderList.of(List.of("a", "b", "c")));
+        assertThat(categories(", a")).contains(HeaderList.of(List.of("a")));
         assertThat(pattern("Title: T", "Slug: s/t", "Keywords: a, b,").keywords())
-                .contains(List.of("a", "b"));
+                .contains(HeaderList.of(List.of("a", "b")));
         // separators only: an empty list, not an absent one
-        assertThat(pattern("Title: T", "Slug: s/t", "Keywords: , ,").keywords()).contains(List.of());
-        // a piece 0 is dropped (WordPress keeps the other pieces' positions, a list with a gap)
-        assertThat(categories("a, 0, b")).contains(List.of("a", "b"));
+        assertThat(pattern("Title: T", "Slug: s/t", "Keywords: , ,").keywords()).contains(HeaderList.of(List.of()));
+        // a piece 0 is dropped, the other pieces keeping their positions: a list with a gap
+        assertThat(categories("a, 0, b")).contains(new HeaderList(List.of("a", "b"), List.of(0, 2)));
         assertThat(pattern("Title: T", "Slug: s/t", "Keywords: 0").keywords()).isEmpty();
         assertThat(pattern("Title: T", "Slug: s/t", "Categories: Text").categories())
-                .contains(List.of("Text"));
+                .contains(HeaderList.of(List.of("Text")));
 
         // Viewport Width: PHP's integer cast; 0 and empty leave it out, 00 is 0
         assertThat(width("abc")).contains(0L);
@@ -193,7 +195,7 @@ class PatternFilesTest {
                                 .getBytes(StandardCharsets.UTF_8))
                 .pattern()
                 .orElseThrow();
-        assertThat(listed.categories()).contains(List.of("a"));
+        assertThat(listed.categories()).contains(HeaderList.of(List.of("a")));
         assertThat(listed.body()).isEqualTo("<p>h</p>\n");
         PatternFiles.Pattern qute = PatternFiles.parse(
                         "patterns/hero.qute.html",

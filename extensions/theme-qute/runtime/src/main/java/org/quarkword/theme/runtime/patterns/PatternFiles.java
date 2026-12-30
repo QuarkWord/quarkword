@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
 import org.quarkword.blocks.BlockPattern;
+import org.quarkword.blocks.HeaderList;
 import org.quarkword.theme.FileHeaders;
 import org.quarkword.theme.runtime.ThemeFileOrder;
 
@@ -35,7 +36,8 @@ import org.quarkword.theme.runtime.ThemeFileOrder;
  *       {@code Inserter} is true only for {@code yes} or {@code true} in any case;
  *       {@code Categories}, {@code Keywords}, {@code Block Types}, {@code Post Types} and {@code Template Types} are
  *       split on commas and white space, the empty pieces and the pieces {@code 0} dropped and duplicates kept (a
- *       value of separators only is an empty list).
+ *       value of separators only is an empty list); each piece keeps the key WordPress's PHP array gives it, its
+ *       place among the non-empty pieces, so a dropped {@code 0} leaves a gap.
  * </ul>
  */
 public final class PatternFiles {
@@ -101,11 +103,11 @@ public final class PatternFiles {
             String description,
             Optional<Long> viewportWidth,
             Optional<Boolean> inserter,
-            Optional<List<String>> categories,
-            Optional<List<String>> keywords,
-            Optional<List<String>> blockTypes,
-            Optional<List<String>> postTypes,
-            Optional<List<String>> templateTypes,
+            Optional<HeaderList> categories,
+            Optional<HeaderList> keywords,
+            Optional<HeaderList> blockTypes,
+            Optional<HeaderList> postTypes,
+            Optional<HeaderList> templateTypes,
             boolean qute,
             String body) {
 
@@ -243,22 +245,30 @@ public final class PatternFiles {
     }
 
     /**
-     * The value split on runs of commas and white space (space, tab, line ends, vertical tab, form feed), the empty
-     * pieces and the pieces {@code 0} dropped, duplicates kept.
+     * The value split on runs of commas and white space (space, tab, line ends, vertical tab, form feed), duplicates
+     * kept, as WordPress keeps it in a PHP array: each piece keyed by its place among the non-empty pieces, and a piece
+     * {@code 0} dropped with its key, so {@code a, 0, b} keeps {@code a} at 0 and {@code b} at 2. A value whose pieces
+     * are all dropped is an empty list.
      */
-    static List<String> list(String value) {
+    static HeaderList list(String value) {
         List<String> pieces = new ArrayList<>();
+        List<Integer> keys = new ArrayList<>();
+        int key = 0;
         int start = 0;
         for (int i = 0; i <= value.length(); i++) {
             if (i == value.length() || separator(value.charAt(i))) {
                 String piece = value.substring(start, i);
-                if (!empty(piece)) {
-                    pieces.add(piece);
+                if (!piece.isEmpty()) {
+                    if (!piece.equals("0")) {
+                        pieces.add(piece);
+                        keys.add(key);
+                    }
+                    key++;
                 }
                 start = i + 1;
             }
         }
-        return List.copyOf(pieces);
+        return new HeaderList(pieces, keys);
     }
 
     private static boolean separator(char c) {
