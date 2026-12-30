@@ -13,7 +13,7 @@ import org.quarkword.restwp.RestUrls;
 /**
  * WordPress's description of a route, as the indexes and OPTIONS answer it: {@code namespace}, {@code methods} (every
  * method of every endpoint shown in the index, in order, repeats kept), {@code endpoints} (each with its
- * {@code methods}, {@code allow_batch} when it allows batching, and its {@code args}), {@code schema} in the help
+ * {@code methods}, {@code allow_batch} when it declares it, and its {@code args}), {@code schema} in the help
  * context, and a {@code self} link for a route without parameters.
  */
 public final class RouteData {
@@ -68,8 +68,8 @@ public final class RouteData {
             ObjectNode described = endpoints.addObject();
             ArrayNode own = described.putArray("methods");
             endpoint.methods().forEach(own::add);
-            if (endpoint.allowBatch()) {
-                described.putObject("allow_batch").put("v1", true);
+            if (endpoint.declaresBatch()) {
+                described.putObject("allow_batch").put("v1", endpoint.allowBatch());
             }
             if (endpoint.args().isEmpty()) {
                 // an empty PHP array prints as a list

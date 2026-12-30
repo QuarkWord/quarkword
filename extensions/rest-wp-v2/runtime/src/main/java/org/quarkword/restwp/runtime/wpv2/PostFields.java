@@ -463,6 +463,12 @@ class PostFields {
         return request.headerValues("Host").stream().findFirst();
     }
 
+    /** The post's title as the posts routes render it ({@code title.rendered}), for {@code request}. */
+    String renderedTitle(PostSnapshot post, RestRequest request) {
+        Rendering rendering = rendering(post, request, false);
+        return Filters.apply(titleFilters, post.title(), (filter, value) -> filter.apply(value, rendering));
+    }
+
     /**
      * The rendering of {@code post} for {@code request}: the post as the post rendered, the request's
      * {@code excerpt_length} (any source), and a password counted as given for the post itself when the request

@@ -247,4 +247,84 @@ class RoutePatternTest {
         String id = "1".repeat(n);
         assertThat(digits.match("/x/" + id + "\n")).contains(Map.of("a", id));
     }
+
+    @Test
+    void globalStylesIdsTakeAnyNumberOfSegments() {
+        RoutePattern item = RoutePattern.parse("wp/v2", "/global-styles/(?P<id>[\\/\\d+]+)");
+        assertThat(item.key()).isEqualTo("/wp/v2/global-styles/(?P<id>[\\/\\d+]+)");
+        assertThat(item.template()).isEqualTo("/wp/v2/global-styles/{id}");
+        // WordPress matches these and refuses them as no integer afterwards
+        for (String id : new String[] {"32", "032", "32/", "1+32", "7/32", "//32", "+", "/"}) {
+            assertThat(item.match("/wp/v2/global-styles/" + id)).as(id).contains(Map.of("id", id));
+        }
+        assertThat(item.match("/wp/v2/global-styles/32\n")).contains(Map.of("id", "32"));
+        for (String id : new String[] {"", "abc", "3a", "5/revisions", "themes/qwrest", "3 2", "3%2B2", "\u0663"}) {
+            assertThat(item.match("/wp/v2/global-styles/" + id)).as(id).isEmpty();
+        }
+        assertThat(item.match("/wp/v2/global-styles")).isEmpty();
+    }
+
+    @Test
+    void variationsStylesheetsTakeAnyNumberOfSegments() {
+        RoutePattern variations = RoutePattern.parse(
+                "wp/v2", "/global-styles/themes/(?P<stylesheet>[\\/\\s%\\w\\.\\(\\)\\[\\]\\@_\\-]+)/variations");
+        assertThat(variations.template()).isEqualTo("/wp/v2/global-styles/themes/{stylesheet}/variations");
+        for (String stylesheet : new String[] {
+            "qwrest", "a/b", "a/b/c", "a%20b(c)[d]@e.f", "a b\tc", "a_b-c", "/", "a//b", "%71wrest", "qwrest%zz"
+        }) {
+            assertThat(variations.match("/wp/v2/global-styles/themes/" + stylesheet + "/variations"))
+                    .as(stylesheet)
+                    .contains(Map.of("stylesheet", stylesheet));
+        }
+        assertThat(variations.match("/WP/V2/Global-Styles/Themes/qwrest/VARIATIONS"))
+                .contains(Map.of("stylesheet", "qwrest"));
+        assertThat(variations.match("/wp/v2/global-styles/themes/qwrest/variations\n"))
+                .contains(Map.of("stylesheet", "qwrest"));
+        for (String stylesheet :
+                new String[] {"", "a:b", "a*b", "a<b", "a?b", "a\"b", "a|b", "a+b", "caf\u00e9", "a~b"}) {
+            assertThat(variations.match("/wp/v2/global-styles/themes/" + stylesheet + "/variations"))
+                    .as(stylesheet)
+                    .isEmpty();
+        }
+        assertThat(variations.match("/wp/v2/global-styles/themes/qwrest")).isEmpty();
+        assertThat(variations.match("/wp/v2/global-styles/themes/qwrest/variations/x"))
+                .isEmpty();
+    }
+
+    @Test
+    void aPatternHoldsOneGroupOfVaryingWidth() {
+        for (String pattern : new String[] {
+            "/x/(?P<a>[\\/\\d+]+)/(?P<b>[\\/\\d+]+)",
+            "/x/(?P<a>[\\/\\d+]+)/(?P<s>[^\\/:<>\\*\\?\"\\|]+(?:\\/[^\\/:<>\\*\\?\"\\|]+)?)",
+            "/x/a(?P<a>[\\/\\d+]+)",
+            "/x/(?P<a>[\\/\\d+]+)b"
+        }) {
+            assertThatThrownBy(() -> RoutePattern.parse("wp/v2", pattern))
+                    .as(pattern)
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+        RoutePattern withPair = RoutePattern.parse("x", "/(?P<n>[a-z0-9-]+/[a-z0-9-]+)/(?P<id>[\\/\\d+]+)");
+        assertThat(withPair.match("/x/a/b/1/2")).contains(Map.of("n", "a/b", "id", "1/2"));
+        assertThat(withPair.match("/x/a/b")).isEmpty();
+    }
+
+    @Test
+    void groupsOfAnyWidthStayLinear() {
+        int n = 200_000;
+        RoutePattern item = RoutePattern.parse("wp/v2", "/global-styles/(?P<id>[\\/\\d+]+)");
+        RoutePattern variations = RoutePattern.parse(
+                "wp/v2", "/global-styles/themes/(?P<stylesheet>[\\/\\s%\\w\\.\\(\\)\\[\\]\\@_\\-]+)/variations");
+        String[] paths = {
+            "/wp/v2/global-styles/" + "1/".repeat(n),
+            "/wp/v2/global-styles/" + "/".repeat(n) + "a",
+            "/wp/v2/global-styles/themes/" + "a/".repeat(n) + "variations",
+            "/wp/v2/global-styles/themes/" + "a/".repeat(n) + "variation",
+            "/wp/v2/global-styles/themes/" + "/".repeat(n) + "variations"
+        };
+        for (String path : paths) {
+            long[] examined = new long[1];
+            (path.contains("themes") ? variations : item).match(path, examined);
+            assertThat(examined[0]).as(path.substring(0, 40)).isLessThanOrEqualTo(3L * path.length());
+        }
+    }
 }

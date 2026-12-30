@@ -66,7 +66,8 @@ import org.quarkword.taxonomy.Taxonomies;
  * {@code force} deletes it for good, for a caller with {@code delete_post}; both answers are in the edit context. A
  * type that keeps revisions gets WordPress's revisions routes right after its own, while the revisions module is
  * present. The types registered after attachments get their routes after the media routes ({@link AfterMedia}), where
- * WordPress lists them.
+ * WordPress lists them. A type WordPress serves with a controller of its own gets, at its turn, the routes a
+ * {@link TypeRoutes} bean naming it registers, and none without such a bean.
  */
 @ApplicationScoped
 public class PostsController implements RestRouteProvider {
@@ -142,6 +143,10 @@ public class PostsController implements RestRouteProvider {
     @Inject
     Instance<TypeRouteExtension.Autosaves> autosaveRoutes;
 
+    /** The routes of the types served by controllers of their own, each registered at its type's turn. */
+    @Inject
+    Instance<TypeRoutes> typeRoutes;
+
     @Override
     public int order() {
         return 50;
@@ -165,40 +170,85 @@ public class PostsController implements RestRouteProvider {
         }
         List<String> creatable = PostRoutes.creatable(statuses.all());
         Map<String, PostRoutes> built = new LinkedHashMap<>();
-        List<PostRoutes> now = new ArrayList<>();
-        List<PostRoutes> afterMedia = new ArrayList<>();
+        List<Turn> now = new ArrayList<>();
+        List<Turn> afterMedia = new ArrayList<>();
         boolean pastAttachments = false;
         for (PostTypeDefinition type : types.all()) {
             if (type.key().equals("attachment")) {
                 pastAttachments = true;
             }
-            if (!type.showInRest() || OWN_CONTROLLERS.contains(type.key())) {
+            if (!type.showInRest()) {
                 continue;
             }
-            PostRoutes post = PostRoutes.of(type, taxonomies.all(), meta, creatable);
-            built.put(type.key(), post);
-            (pastAttachments ? afterMedia : now).add(post);
+            Turn turn;
+            if (OWN_CONTROLLERS.contains(type.key())) {
+                Optional<TypeRoutes> own = ownRoutes(type.key());
+                if (own.isEmpty()) {
+                    continue;
+                }
+                turn = new Own(own.get(), type.key());
+            } else {
+                PostRoutes post = PostRoutes.of(type, taxonomies.all(), meta, creatable);
+                built.put(type.key(), post);
+                turn = new Generic(post);
+            }
+            (pastAttachments ? afterMedia : now).add(turn);
         }
         served = Collections.unmodifiableMap(built);
         later = new Later(List.copyOf(afterMedia), List.copyOf(allStatuses));
-        for (PostRoutes post : now) {
-            registerType(routes, post, allStatuses);
+        for (Turn turn : now) {
+            registerTurn(routes, turn, allStatuses);
         }
     }
 
+    /** One post type's turn in the pass: the generic posts routes, or those of the type's own controller. */
+    private sealed interface Turn permits Generic, Own {}
+
+    /** A type served by the generic posts routes. */
+    private record Generic(PostRoutes post) implements Turn {}
+
+    /** A type whose own controller registers its routes. */
+    private record Own(TypeRoutes routes, String postType) implements Turn {}
+
     /**
-     * The routes of the types registered after attachments, which WordPress lists after the media routes:
+     * The bean that registers the routes of {@code postType}, a type WordPress serves with a controller of its own;
+     * none when no bean names it.
+     *
+     * @throws IllegalStateException when two beans name it
+     */
+    private Optional<TypeRoutes> ownRoutes(String postType) {
+        Optional<TypeRoutes> found = Optional.empty();
+        for (TypeRoutes candidate : typeRoutes) {
+            if (candidate.postTypes().contains(postType)) {
+                if (found.isPresent()) {
+                    throw new IllegalStateException("two beans register the routes of post type " + postType);
+                }
+                found = Optional.of(candidate);
+            }
+        }
+        return found;
+    }
+
+    /**
+     * The turns of the types registered after attachments, which WordPress lists after the media routes:
      * {@link AfterMedia} registers them right after the media controller, from the same route table build.
      */
-    private record Later(List<PostRoutes> types, List<String> allStatuses) {}
+    private record Later(List<Turn> turns, List<String> allStatuses) {}
 
     private volatile Later later = new Later(List.of(), List.of());
 
     /** Registers the routes of the types {@link #register} left for after the media routes. */
     void registerAfterMedia(RouteRegistry routes) {
         Later pending = later;
-        for (PostRoutes post : pending.types()) {
-            registerType(routes, post, pending.allStatuses());
+        for (Turn turn : pending.turns()) {
+            registerTurn(routes, turn, pending.allStatuses());
+        }
+    }
+
+    private void registerTurn(RouteRegistry routes, Turn turn, List<String> allStatuses) {
+        switch (turn) {
+            case Generic generic -> registerType(routes, generic.post(), allStatuses);
+            case Own own -> own.routes().register(routes, own.postType());
         }
     }
 

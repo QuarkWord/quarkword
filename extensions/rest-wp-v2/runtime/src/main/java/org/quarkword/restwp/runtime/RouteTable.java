@@ -135,7 +135,8 @@ public final class RouteTable {
                         endpoint.permission(),
                         endpoint.handler(),
                         endpoint.showInIndex(),
-                        endpoint.allowBatch());
+                        endpoint.allowBatch(),
+                        endpoint.declaresBatch());
             }
         };
     }

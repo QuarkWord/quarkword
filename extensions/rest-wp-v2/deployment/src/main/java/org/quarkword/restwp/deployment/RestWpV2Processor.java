@@ -19,6 +19,7 @@ import io.quarkus.vertx.http.deployment.HttpRootPathBuildItem;
 import io.quarkus.vertx.http.deployment.NonApplicationRootPathBuildItem;
 import java.util.List;
 import java.util.Optional;
+import org.jboss.jandex.DotName;
 import org.quarkword.core.deployment.spi.QuarkWordConfigKeysBuildItem;
 import org.quarkword.core.deployment.spi.SiteFeatureBuildItem;
 import org.quarkword.restwp.RestRouteProvider;
@@ -126,6 +127,18 @@ class RestWpV2Processor {
     }
 
     /**
+     * The routes of the post types served by controllers of their own, and the global styles revisions routes, which
+     * the posts controller and the global styles controller reach only by type: kept, as the build would otherwise
+     * find no injection point naming them.
+     */
+    @BuildStep
+    UnremovableBeanBuildItem ownTypeRoutes() {
+        return UnremovableBeanBuildItem.beanTypes(
+                DotName.createSimple("org.quarkword.restwp.runtime.wpv2.TypeRoutes"),
+                DotName.createSimple("org.quarkword.restwp.runtime.wpv2.GlobalStylesRevisionRoutes"));
+    }
+
+    /**
      * The error mapping finds out whether the optional revisions module is present by looking its exception up by name,
      * which a native executable answers only for a class registered for reflection (the class alone: no constructor,
      * method or field is used reflectively).
@@ -143,15 +156,16 @@ class RestWpV2Processor {
     }
 
     /**
-     * The beans typed on the revisions module (its revisions and autosaves routes, their field preparation and the post
-     * links' revision history), named here as texts so that this processor loads without that module. The latest
-     * autosave the editor's settings read is the revisions module's own bean.
+     * The beans typed on the revisions module (its revisions and autosaves routes, their field preparation, the post
+     * links' revision history and the global styles revisions routes), named here as texts so that this processor
+     * loads without that module. The latest autosave the editor's settings read is the revisions module's own bean.
      */
     static final List<String> REVISION_BEANS = List.of(
             "org.quarkword.restwp.runtime.wpv2.RevisionRoutes",
             "org.quarkword.restwp.runtime.wpv2.RevisionFields",
             "org.quarkword.restwp.runtime.wpv2.RevisionHistoryReads",
-            "org.quarkword.restwp.runtime.wpv2.AutosaveRoutes");
+            "org.quarkword.restwp.runtime.wpv2.AutosaveRoutes",
+            "org.quarkword.restwp.runtime.wpv2.GlobalStylesRevisionsController");
 
     /**
      * Without the revisions module, the beans typed on it are left out of the application: the posts controller then

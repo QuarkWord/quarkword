@@ -15,13 +15,18 @@ import java.util.Set;
  * segments: {@code (?P<name>[a-z0-9-]+/[a-z0-9-]+)} (exactly two segments of ASCII letters, digits and {@code -},
  * captured with the {@code /} between them) and WordPress's stylesheet group
  * {@code (?P<name>[^\/:<>\*\?"\|]+(?:\/[^\/:<>\*\?"\|]+)?)} (one or two segments of any characters but
- * {@code / : < > * ? " |}, captured with the inner {@code /}; at most one such group per pattern). Matching walks the
- * path's segments once, without backtracking: within a segment the group runs from the end of the literal prefix to
- * the start of the literal suffix, which is the only place the greedy group of the expression can end, and the
- * segments a stylesheet group takes follow from how many the path has, so the work is linear in the path. Literals
- * and classes compare ignoring ASCII case, as WordPress's case-insensitive route expressions do; like their {@code $},
- * the end of the pattern also matches before one final line feed, which a stylesheet group ending the pattern takes
- * as one of its characters (as its greedy class does).
+ * {@code / : < > * ? " |}, captured with the inner {@code /}); and two classes that hold {@code /} themselves, so
+ * that their group takes any number of whole path segments, empty ones included, as long as it is not empty: the
+ * global styles id {@code (?P<name>[\/\d+]+)} (ASCII digits, {@code +} and {@code /}) and the variations stylesheet
+ * {@code (?P<name>[\/\s%\w\.\(\)\[\]\@_\-]+)} (ASCII letters, digits, {@code _}, white space as the route
+ * expressions know it, {@code % . ( ) [ ] @ -} and {@code /}). A pattern has at most one group whose width in segments
+ * varies (a stylesheet group or one of these two). Matching walks the path's segments once, without backtracking:
+ * within a segment the group runs from the end of the literal prefix to the start of the literal suffix, which is the
+ * only place the greedy group of the expression can end, and the segments a group of varying width takes follow from
+ * how many the path has, so the work is linear in the path. Literals and classes compare ignoring ASCII case, as
+ * WordPress's case-insensitive route expressions do; like their {@code $}, the end of the pattern also matches before
+ * one final line feed, which a group ending the pattern takes as one of its characters when its class holds one (as
+ * its greedy class does).
  */
 public final class RoutePattern {
 
@@ -30,22 +35,36 @@ public final class RoutePattern {
     /** The characters a stylesheet group refuses (besides {@code /}, which separates its segments). */
     private static final String NOT_IN_STYLESHEET = ":<>*?\"|";
 
+    /** The characters a variations stylesheet group takes besides letters, digits, {@code _} and white space. */
+    private static final String IN_STYLESHEETS = "%.()[]@-";
+
     /** A group's character class, by the text that follows its name in the pattern. */
     private enum Kind {
-        DIGITS("[\\d]+)", false),
-        WORD("[\\w-]+)", false),
-        NAMESPACE("[a-zA-Z0-9_-]+)", false),
-        PAIR("[a-z0-9-]+/[a-z0-9-]+)", true),
-        STYLESHEET("[^\\/:<>\\*\\?\"\\|]+(?:\\/[^\\/:<>\\*\\?\"\\|]+)?)", true);
+        DIGITS("[\\d]+)", false, false),
+        WORD("[\\w-]+)", false, false),
+        NAMESPACE("[a-zA-Z0-9_-]+)", false, false),
+        PAIR("[a-z0-9-]+/[a-z0-9-]+)", true, false),
+        STYLESHEET("[^\\/:<>\\*\\?\"\\|]+(?:\\/[^\\/:<>\\*\\?\"\\|]+)?)", true, false),
+        IDS("[\\/\\d+]+)", true, true),
+        STYLESHEETS("[\\/\\s%\\w\\.\\(\\)\\[\\]\\@_\\-]+)", true, true);
 
         final String text;
 
         /** Whether the group fills whole path segments, more than one possibly. */
         final boolean segments;
 
-        Kind(String text, boolean segments) {
+        /** Whether the group's class holds {@code /}: it takes any number of segments, empty ones among them. */
+        final boolean open;
+
+        Kind(String text, boolean segments, boolean open) {
             this.text = text;
             this.segments = segments;
+            this.open = open;
+        }
+
+        /** Whether the number of path segments the group takes depends on the path. */
+        boolean varies() {
+            return this == STYLESHEET || open;
         }
 
         /** Whether {@code c} belongs to one segment of the group. */
@@ -57,6 +76,14 @@ public final class RoutePattern {
                 case WORD, NAMESPACE -> digit || letter || c == '_' || c == '-';
                 case PAIR -> digit || letter || c == '-';
                 case STYLESHEET -> c != '/' && NOT_IN_STYLESHEET.indexOf(c) < 0;
+                case IDS -> digit || c == '+';
+                case STYLESHEETS ->
+                    digit
+                            || letter
+                            || c == '_'
+                            || IN_STYLESHEETS.indexOf(c) >= 0
+                            || c == ' '
+                            || (c >= '\t' && c <= '\r');
             };
         }
     }
@@ -74,8 +101,11 @@ public final class RoutePattern {
     private final String template;
     private final List<Segment> segments;
 
-    /** Whether a stylesheet group, of one or two path segments, is among the segments. */
-    private final boolean variable;
+    /**
+     * The group among the segments whose width in path segments varies: a stylesheet group (one or two) or a group of
+     * a class that holds {@code /} (one or more); null when there is none.
+     */
+    private final Kind variable;
 
     /** The path segments the pattern takes at least. */
     private final int width;
@@ -85,13 +115,15 @@ public final class RoutePattern {
         this.template = template;
         this.segments = segments(parts);
         int least = 0;
-        boolean stylesheet = false;
+        Kind varying = null;
         for (Segment segment : segments) {
             least += segment.kind() == Kind.PAIR ? 2 : 1;
-            stylesheet |= segment.kind() == Kind.STYLESHEET;
+            if (segment.kind() != null && segment.kind().varies()) {
+                varying = segment.kind();
+            }
         }
         this.width = least;
-        this.variable = stylesheet;
+        this.variable = varying;
     }
 
     /** The parts cut at each {@code /}; parsing allows at most one group per segment. */
@@ -130,7 +162,7 @@ public final class RoutePattern {
      * them ({@code /namespace/pattern}).
      *
      * @throws IllegalArgumentException when either holds anything but literal text and the supported groups, or a
-     *     group of whole segments shares a segment or follows another stylesheet group
+     *     group of whole segments shares a segment or follows another group of varying width
      */
     public static RoutePattern parse(String namespace, String pattern) {
         String ns = trimSlashes(namespace);
@@ -146,7 +178,7 @@ public final class RoutePattern {
         StringBuilder template = new StringBuilder();
         StringBuilder text = new StringBuilder();
         boolean groupInSegment = false;
-        boolean stylesheet = false;
+        boolean varying = false;
         int i = 0;
         while (i < full.length()) {
             char c = full.charAt(i);
@@ -173,11 +205,11 @@ public final class RoutePattern {
                 if (kind.segments
                         && (full.charAt(i - 1) != '/'
                                 || (next < full.length() && full.charAt(next) != '/')
-                                || (kind == Kind.STYLESHEET && stylesheet))) {
-                    // a group of whole segments fills them; two stylesheet groups would leave their widths open
+                                || (kind.varies() && varying))) {
+                    // a group of whole segments fills them; two groups of varying width would leave their widths open
                     throw unsupported(pattern);
                 }
-                stylesheet |= kind == Kind.STYLESHEET;
+                varying |= kind.varies();
                 i = next;
                 if (groupInSegment) {
                     throw new IllegalArgumentException("unsupported route pattern: " + pattern
@@ -260,19 +292,20 @@ public final class RoutePattern {
     /**
      * {@link #match(String)}, adding to {@code examined[0]} the path characters looked at. Each segment of the path
      * is found once and checked once, without backtracking: the group of a segment ends where the segment's literal
-     * suffix begins, and a stylesheet group takes a second segment exactly when the path has one segment more than
-     * the pattern's least, so the work is linear (at most a few looks per character).
+     * suffix begins, and a group of varying width takes as many segments as the path has beyond the pattern's least
+     * (a stylesheet group at most one more), so the work is linear (at most a few looks per character).
      */
     Optional<Map<String, String>> match(String path, long[] examined) {
         int length = path.length();
-        // like the route expressions' $, the end also matches before one final line feed, which only a final
-        // stylesheet group's class takes (no other part matches one)
-        boolean lineFeedInGroup = segments.get(segments.size() - 1).kind() == Kind.STYLESHEET;
+        // like the route expressions' $, the end also matches before one final line feed, which only a final group
+        // whose class holds one takes (no literal matches one)
+        Kind ending = segments.get(segments.size() - 1).kind();
+        boolean lineFeedInGroup = ending != null && ending.accepts('\n');
         if (length > 0 && path.charAt(length - 1) == '\n' && !lineFeedInGroup) {
             length--;
         }
         int extra = 0;
-        if (variable) {
+        if (variable != null) {
             int count = 1;
             for (int i = 0; i < length; i++) {
                 examined[0]++;
@@ -281,7 +314,7 @@ public final class RoutePattern {
                 }
             }
             extra = count - width;
-            if (extra != 0 && extra != 1) {
+            if (extra < 0 || (variable == Kind.STYLESHEET && extra > 1)) {
                 return Optional.empty();
             }
         }
@@ -289,7 +322,9 @@ public final class RoutePattern {
         int at = 0;
         for (int index = 0; index < segments.size(); index++) {
             Segment segment = segments.get(index);
-            int pieces = segment.kind() == Kind.PAIR ? 2 : segment.kind() == Kind.STYLESHEET ? 1 + extra : 1;
+            int pieces = segment.kind() == Kind.PAIR
+                    ? 2
+                    : segment.kind() != null && segment.kind().varies() ? 1 + extra : 1;
             int end = at;
             for (int piece = 0; piece < pieces; piece++) {
                 int start = end;
@@ -297,7 +332,8 @@ public final class RoutePattern {
                     examined[0]++;
                     end++;
                 }
-                if (segment.kind() != null && segment.kind().segments && end == start) {
+                // a segment of a group may be empty only when its class holds '/' (the whole group may not)
+                if (segment.kind() != null && segment.kind().segments && !segment.kind().open && end == start) {
                     return Optional.empty();
                 }
                 if (piece < pieces - 1) {

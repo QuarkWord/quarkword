@@ -11,6 +11,8 @@ import java.util.Objects;
  * @param methods the HTTP methods it answers, upper-case
  * @param showInIndex whether the route indexes list it
  * @param allowBatch whether batch requests may call it
+ * @param declaresBatch whether the route indexes print WordPress's {@code allow_batch} for it, which they always do
+ *     when batch requests may call it and, for an endpoint that declares it, also when they may not
  */
 public record Endpoint(
         List<String> methods,
@@ -18,7 +20,19 @@ public record Endpoint(
         Permission permission,
         Handler handler,
         boolean showInIndex,
-        boolean allowBatch) {
+        boolean allowBatch,
+        boolean declaresBatch) {
+
+    /** An endpoint that declares {@code allow_batch} exactly when batch requests may call it. */
+    public Endpoint(
+            List<String> methods,
+            List<Arg> args,
+            Permission permission,
+            Handler handler,
+            boolean showInIndex,
+            boolean allowBatch) {
+        this(methods, args, permission, handler, showInIndex, allowBatch, allowBatch);
+    }
 
     public Endpoint {
         Objects.requireNonNull(methods, "methods");
@@ -52,6 +66,7 @@ public record Endpoint(
         private Handler handler;
         private boolean showInIndex = true;
         private boolean allowBatch;
+        private boolean declaresBatch;
 
         private Builder(List<String> methods) {
             this.methods = methods;
@@ -84,11 +99,22 @@ public record Endpoint(
 
         public Builder allowBatch(boolean allowBatch) {
             this.allowBatch = allowBatch;
+            this.declaresBatch = allowBatch;
+            return this;
+        }
+
+        /**
+         * Whether batch requests may call the endpoint, printed in the route indexes as WordPress's
+         * {@code allow_batch} either way (an endpoint WordPress registers with {@code allow_batch} false).
+         */
+        public Builder declareBatch(boolean allowBatch) {
+            this.allowBatch = allowBatch;
+            this.declaresBatch = true;
             return this;
         }
 
         public Endpoint build() {
-            return new Endpoint(methods, args, permission, handler, showInIndex, allowBatch);
+            return new Endpoint(methods, args, permission, handler, showInIndex, allowBatch, declaresBatch);
         }
     }
 }

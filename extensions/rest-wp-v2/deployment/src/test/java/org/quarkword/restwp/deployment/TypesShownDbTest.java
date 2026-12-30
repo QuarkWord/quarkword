@@ -325,17 +325,24 @@ class TypesShownDbTest {
                 "/wp-json/wp/v2/templates",
                 "/wp-json/wp/v2/templates/1",
                 "/wp-json/wp/v2/template-parts",
-                "/wp-json/wp/v2/global-styles",
-                "/wp-json/wp/v2/global-styles/1")) {
+                "/wp-json/wp/v2/global-styles")) {
             for (long user : new long[] {0, subscriber, contributor, administrator}) {
                 as(user).get(path).then().statusCode(404).body(equalTo(noRoute));
             }
         }
+        // a global styles id is the global styles controller's: a post that is not a global styles config is none
+        for (long user : new long[] {0, subscriber, contributor, administrator}) {
+            as(user).get("/wp-json/wp/v2/global-styles/1")
+                    .then()
+                    .statusCode(404)
+                    .body(equalTo("{\"code\":\"rest_global_styles_not_found\",\"message\":\"No global styles"
+                            + " config exists with that ID.\",\"data\":{\"status\":404}}"));
+        }
         JsonNode routes = json(as(0).get("/wp-json/wp/v2").asString()).get("routes");
         assertThat(keys(routes))
-                .noneMatch(route -> route.startsWith("/wp/v2/templates")
-                        || route.startsWith("/wp/v2/template-parts")
-                        || route.startsWith("/wp/v2/global-styles"));
+                .noneMatch(route -> route.startsWith("/wp/v2/templates") || route.startsWith("/wp/v2/template-parts"));
+        assertThat(keys(routes).stream().filter(route -> route.startsWith("/wp/v2/global-styles")))
+                .hasSize(5);
     }
 
     @Test
