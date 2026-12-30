@@ -1,0 +1,6 @@
+{
+	"version": 3,
+	"title": "Band",
+	"blockTypes": [ "core/group" ],
+	"styles": { "color": { "background": "#111111", "text": "#ffffff" } }
+}

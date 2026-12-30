@@ -29,7 +29,7 @@ import org.junit.jupiter.api.Test;
 import org.quarkword.persistence.SiteScopedNativeSql;
 
 /**
- * A network whose fifteen themes are packaged in the application, over HTTP with real Keycloak tokens: JVM mode here,
+ * A network whose seventeen themes are packaged in the application, over HTTP with real Keycloak tokens: JVM mode here,
  * the packaged application in {@code ThemeAppIT}, a native executable in CI. The main site is {@code localhost} at
  * {@code /} and keeps the default theme {@code qwa-classic}; a test that switches a theme does it on a new site in a
  * subdirectory, as WordPress's theme switch does, by writing the site's {@code stylesheet} and {@code template}
@@ -72,7 +72,7 @@ class ThemeAppDbTest {
         // every installed theme, in the order WordPress lists them (by the bytes of <stylesheet>/style.css): the test
         // themes, then WordPress's default theme from the test jar
         Response all = as("alice").get("/wp-json/wp/v2/themes");
-        all.then().statusCode(200).header("X-WP-Total", "15").header("X-WP-TotalPages", "1");
+        all.then().statusCode(200).header("X-WP-Total", "17").header("X-WP-TotalPages", "1");
         assertThat(stylesheets(all))
                 .containsExactly(
                         "qwa-block:inactive",
@@ -88,6 +88,8 @@ class ThemeAppDbTest {
                         "qwhybrid:inactive",
                         "qwhybridkid:inactive",
                         "qwpatterns:inactive",
+                        "qwrest:inactive",
+                        "qwrestkid:inactive",
                         "qwshellq:inactive",
                         "twentytwentyfive:inactive");
         // the active theme's record, as WordPress answers it for the same theme

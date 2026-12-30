@@ -1,0 +1,11 @@
+# Known differences between QuarkWord's REST API on block themes and WordPress 7.1.3 (ThemeRestParityDbTest,
+# -Pwp-parity). One per line: <scenario-id> <aspect> <label> <reason>. Globs know * and ?. The label is a row of the
+# "Differences from WordPress" table in extensions/rest-wp-v2/README.md or extensions/theme-qute/README.md
+# (ThemeRestKnownDifferenceLabelsTest). Every entry is asserted: an entry whose comparisons all match WordPress now, or
+# that covers no comparison, fails the run. A scenario of "none" documents a difference no scenario can show. Aspects
+# as in integration-tests/rest-wp-v2's wp-rest-parity-known-differences.txt.
+
+# D8: only registered types: WordPress also lists the navigation menu items and the two font types.
+* req*:body:*/nav_menu_item D8 type not registered in QuarkWord
+* req*:body:*/wp_font_family D8 type not registered in QuarkWord
+* req*:body:*/wp_font_face D8 type not registered in QuarkWord
