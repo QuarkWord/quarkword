@@ -35,14 +35,14 @@ import org.quarkword.posts.SanitizeTitle;
  * ({@code quarkword.global-styles.cache.max-bytes}) and by their number
  * ({@code quarkword.global-styles.cache.max-sites}); an entry whose user origin reads as empty shares its theme's
  * resolution without a user post, so it holds little more than its post; the front styles a site's styles keep per
- * page address count toward its entry's size as they are built, and the notices of each build are logged once. The
- * theme's own styles without user data, served outside a site and to a site whose user post cannot be read, keep no
- * front styles: those are built on each read. The user post is read in a
- * transaction of its own, so what is kept is committed data, never a caller's uncommitted change (a caller therefore
- * reads its own change to the post once it has committed). A read racing a change never leaves the styles from before
- * the change in the cache: a read keeps what it resolved only in the entry it found before reading, and the change
- * removes that entry once it is committed. A site whose user post cannot be read is served its theme's styles alone,
- * logged once, and kept out of the cache, so the next read tries again.
+ * page address and the block editor entries they keep per editor address count toward its entry's size as they are
+ * built, and the notices of each build are logged once. The theme's own styles without user data, served outside a
+ * site and to a site whose user post cannot be read, keep neither: those are built on each read. The user post is read
+ * in a transaction of its own, so what is kept is committed data, never a caller's uncommitted change (a caller
+ * therefore reads its own change to the post once it has committed). A read racing a change never leaves the styles
+ * from before the change in the cache: a read keeps what it resolved only in the entry it found before reading, and the
+ * change removes that entry once it is committed. A site whose user post cannot be read is served its theme's styles
+ * alone, logged once, and kept out of the cache, so the next read tries again.
  */
 @ApplicationScoped
 public class GlobalStylesResolver implements GlobalStyles {
@@ -93,8 +93,8 @@ public class GlobalStylesResolver implements GlobalStyles {
     public static final int HEAP_BYTES_PER_CHARACTER = 14;
 
     /**
-     * The heap the kept front styles keep per character of their text: a Java string keeps one byte per character of
-     * Latin-1 text and two otherwise, so two is taken.
+     * The heap the kept front styles and block editor entries keep per character of their text: a Java string keeps
+     * one byte per character of Latin-1 text and two otherwise, so two is taken.
      */
     public static final int FRONT_HEAP_BYTES_PER_CHARACTER = 2;
 
@@ -174,8 +174,8 @@ public class GlobalStylesResolver implements GlobalStyles {
     }
 
     /**
-     * {@link #weight(SiteResolution, SiteResolution, int)} with the front styles the entry's styles keep: {@code
-     * frontCharacters} characters of text at {@link #FRONT_HEAP_BYTES_PER_CHARACTER}.
+     * {@link #weight(SiteResolution, SiteResolution, int)} with the front styles and block editor entries the entry's
+     * styles keep: {@code frontCharacters} characters of text at {@link #FRONT_HEAP_BYTES_PER_CHARACTER}.
      */
     static int weight(SiteResolution resolution, SiteResolution withoutUser, long frontCharacters, int least) {
         long characters = resolution
@@ -317,6 +317,10 @@ public class GlobalStylesResolver implements GlobalStyles {
                             (siteUrl, front, kept) -> {
                                 reweigh(key, slot, weight(resolution, bare, kept, leastWeight));
                                 frontBuilt(key, version, siteUrl, front);
+                            },
+                            (siteUrl, warnings, kept) -> {
+                                reweigh(key, slot, weight(resolution, bare, kept, leastWeight));
+                                log.editor(key.site(), key.stylesheet(), version, siteUrl, warnings);
                             }),
                     version);
             slot.weight = weight(resolution, bare, 0, leastWeight);
@@ -464,7 +468,8 @@ public class GlobalStylesResolver implements GlobalStyles {
                                 set.blockTheme(),
                                 disableLayoutStyles,
                                 sources,
-                                (siteUrl, front, kept) -> themeFrontBuilt(stylesheet, siteUrl, front)),
+                                (siteUrl, front, kept) -> themeFrontBuilt(stylesheet, siteUrl, front),
+                                (siteUrl, warnings, kept) -> log.themeEditor(stylesheet, siteUrl, warnings)),
                         0));
     }
 

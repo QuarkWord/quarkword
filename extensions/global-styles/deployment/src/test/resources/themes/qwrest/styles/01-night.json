@@ -1,0 +1,13 @@
+{
+	"version": 3,
+	"title": "Night",
+	"settings": {
+		"color": {
+			"palette": [
+				{ "slug": "base", "color": "#000000", "name": "Base" },
+				{ "slug": "contrast", "color": "#eeeeee", "name": "Contrast" }
+			]
+		}
+	},
+	"styles": { "color": { "background": "#000000", "text": "#eeeeee" } }
+}

@@ -1,0 +1,33 @@
+{
+	"version": 3,
+	"settings": {
+		"color": {
+			"duotone": [
+				{ "slug": "qw-ink", "colors": [ "#111111", "#eeeeee" ], "name": "QW Ink" },
+				{ "slug": "qwSea", "colors": [ "#003355", "rgba(0, 170, 255, 0.5)" ], "name": "QW Sea" }
+			]
+		},
+		"typography": {
+			"fontFamilies": [
+				{
+					"name": "QW Duo",
+					"slug": "qw-duo",
+					"fontFamily": "\"QW Duo\", serif",
+					"fontFace": [
+						{
+							"fontFamily": "QW Duo",
+							"fontStyle": "normal",
+							"fontWeight": "400",
+							"src": [ "file:./assets/fonts/qw-duo.woff2" ]
+						}
+					]
+				}
+			]
+		}
+	},
+	"styles": {
+		"blocks": {
+			"core/image": { "filter": { "duotone": "var:preset|duotone|qw-ink" } }
+		}
+	}
+}

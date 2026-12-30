@@ -1,0 +1,10 @@
+{
+	"version": 3,
+	"title": "Serif",
+	"slug": "serif",
+	"settings": {
+		"typography": {
+			"fontFamilies": [ { "name": "QW Serif", "slug": "qw-serif", "fontFamily": "Georgia, serif" } ]
+		}
+	}
+}

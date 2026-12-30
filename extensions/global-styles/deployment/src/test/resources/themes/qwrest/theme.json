@@ -1,0 +1,26 @@
+{
+	"version": 3,
+	"settings": {
+		"color": {
+			"palette": [
+				{ "slug": "base", "color": "#ffffff", "name": "Base" },
+				{ "slug": "contrast", "color": "#111111", "name": "Contrast" }
+			]
+		},
+		"layout": { "contentSize": "640px", "wideSize": "1100px" }
+	},
+	"styles": {
+		"blocks": {
+			"core/group": { "background": { "backgroundImage": { "url": "file:./assets/group.png" } } }
+		}
+	},
+	"customTemplates": [
+		{ "name": "page-wide", "title": "Page Wide", "postTypes": [ "page" ] },
+		{ "name": "post-plain", "title": "Post Plain" }
+	],
+	"templateParts": [
+		{ "name": "header", "title": "Header", "area": "header" },
+		{ "name": "footer", "title": "Footer", "area": "footer" },
+		{ "name": "sidebar", "title": "Sidebar" }
+	]
+}

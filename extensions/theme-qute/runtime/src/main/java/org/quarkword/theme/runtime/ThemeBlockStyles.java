@@ -21,7 +21,7 @@ import org.quarkword.theme.ThemeRegistry;
  * The block styles of the current site, WordPress's {@code WP_Block_Styles_Registry}: the {@code blockStyles} of the
  * active theme's {@code quarkword-theme.json} and of its parent's, as WordPress runs a child theme's
  * {@code functions.php} before its parent's, then the styles the theme's style partials register, as the site's global
- * styles resolved them ({@link ResolvedStyles#blockStyleRegistry()}); never a type's own {@code block.json} styles,
+ * styles resolved them ({@link ResolvedStyles#hasBlockStyle}); never a type's own {@code block.json} styles,
  * which WordPress does not register. The inline CSS ({@link #inlineStyles}) is the declarations': a style a later
  * declaration registers again for the same block replaces the earlier one in its place, as WordPress's registry
  * replaces it.
@@ -50,15 +50,14 @@ public class ThemeBlockStyles implements RegisteredBlockStyles {
         if (blockName == null || styleName == null) {
             return false;
         }
-        List<String> registered;
         try {
-            registered = globalStyles.current().blockStyleRegistry().get(blockName);
+            // asked once per block style a page renders: the registry is read in place, never copied
+            return globalStyles.current().hasBlockStyle(blockName, styleName);
         } catch (RuntimeException e) {
             // the page keeps the theme's declared styles rather than failing
             LOG.debugf(e, "The block style registry of the site could not be read; the declared styles answer");
             return declared(blockName).containsKey(styleName);
         }
-        return registered != null && registered.contains(styleName);
     }
 
     @Override

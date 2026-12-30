@@ -31,7 +31,8 @@ import org.quarkword.lib.wpthemejson.VariationFile;
  * the one the site's {@code stylesheet} option names when it is one of them, else {@link #DEFAULT}. A folder's
  * {@code style.css} may name its parent ({@code Template:}), its {@code quarkword-theme.json} the stylesheet it
  * declares compatible and the block styles it declares ({@code blockStyles}, read as the theme module reads them: the
- * theme's, then its parent's); a {@code templates/index.html} makes it a block theme. The files below a theme's
+ * theme's, then its parent's); a {@code templates/index.html} makes it a block theme. A child's theme file URL is its
+ * own file's when it has one, else its parent's. The files below a theme's
  * {@code styles/} are the ones {@link #STYLE_FILES} lists (a class path folder cannot be listed). No theme declares
  * supports.
  */
@@ -42,7 +43,15 @@ public class FolderThemeSourceFiles implements ThemeSourceFiles {
 
     /** The test themes, in discovery order. */
     static final List<String> THEMES = List.of(
-            "qwgs-db-a", "qwgs-db-b", "qwgs-db-classic", "qwgs-db-kid", "qwgs-db-partials", "qwgs-db-partials-kid");
+            "qwgs-db-a",
+            "qwgs-db-b",
+            "qwgs-db-classic",
+            "qwgs-db-kid",
+            "qwgs-db-partials",
+            "qwgs-db-partials-kid",
+            "qwrest",
+            "qwrestkid",
+            "qwgs-duotone");
 
     /** The files below each test theme's {@code styles/} folder, in no particular order; none for a theme not named. */
     static final Map<String, List<String>> STYLE_FILES = Map.of(
@@ -54,7 +63,19 @@ public class FolderThemeSourceFiles implements ThemeSourceFiles {
                     "blocks/old.json",
                     "blocks/spaced.json"),
             "qwgs-db-partials-kid",
-            List.of("blocks/card.json"));
+            List.of("blocks/card.json"),
+            "qwrest",
+            List.of(
+                    "01-night.json",
+                    "02-day.json",
+                    "blocks/card.json",
+                    "colors/warm.json",
+                    "sections/band.json",
+                    "typography/serif.json"),
+            "qwrestkid",
+            List.of("kid-dark.json"),
+            "qwgs-duotone",
+            List.of("01-alt.json"));
 
     /** The theme of a site without a {@code stylesheet} option naming a test theme. */
     static final String DEFAULT = "qwgs-db-a";
@@ -113,9 +134,21 @@ public class FolderThemeSourceFiles implements ThemeSourceFiles {
                 declared(child ? List.of(stylesheet, template) : List.of(stylesheet))));
     }
 
+    /** WordPress's {@code get_theme_file_uri}: the child's file when it has one, else the parent's folder. */
     @Override
     public String themeFileUri(String stylesheet, String siteUrl, String path) {
-        return ThemeUrls.file(ThemeUrls.directory(siteUrl, stylesheet), path);
+        String template = template(stylesheet).orElse(stylesheet);
+        int start = 0;
+        while (start < path.length() && path.charAt(start) == '/') {
+            start++;
+        }
+        String file = path.substring(start);
+        // get_theme_file_uri answers the theme's own folder for an empty name or "0", as for a file it has
+        boolean own = template.equals(stylesheet)
+                || file.isEmpty()
+                || file.equals("0")
+                || file(stylesheet, file).isPresent();
+        return ThemeUrls.file(ThemeUrls.directory(siteUrl, own ? stylesheet : template), path);
     }
 
     private static Optional<String> compatibleWith(String theme) {

@@ -15,7 +15,8 @@ import org.quarkword.core.SiteId;
  * Logs what building a theme's data, resolving a site and building front styles raised, at WARN: a theme's warnings
  * once per theme, a site's once per (site, theme, user post, post version), leaving out those its theme already
  * logged, the notices of front styles once per front styles built (per site, theme, version of the site's styles
- * and page address; for a theme's own styles without a site, per theme and page address), and the notices of writing
+ * and page address; for a theme's own styles without a site, per theme and page address), the notices of the block
+ * editor entries likewise per editor address, and the notices of writing
  * a block style variation instance's stylesheet once per site, theme, version of the site's styles, block type and
  * variation (for a theme's own styles, per theme, block type and variation). At most
  * {@value #WARNED_LIMIT} keys are remembered; past that nothing more is logged. Never logs a post's content.
@@ -106,6 +107,39 @@ public final class ResolutionLog {
         }
         for (String warning : warnings) {
             sink.accept("Theme " + stylesheet + ", pages of " + siteUrl + ": " + warning);
+        }
+    }
+
+    /**
+     * Logs the notices raised while building the block editor entries of a site's styles for {@code siteUrl}, the
+     * first time for this site, theme, version and address, as {@link #front} logs a page address's.
+     */
+    public void editor(SiteId site, String stylesheet, long version, String siteUrl, List<String> warnings) {
+        Objects.requireNonNull(site, "site");
+        Objects.requireNonNull(stylesheet, "stylesheet");
+        Objects.requireNonNull(siteUrl, "siteUrl");
+        Objects.requireNonNull(warnings, "warnings");
+        if (warnings.isEmpty() || !first("editor|" + site.value() + "|" + stylesheet + "|" + version + "|" + siteUrl)) {
+            return;
+        }
+        for (String warning : warnings) {
+            sink.accept("Site " + site.value() + ", theme " + stylesheet + ", editor of " + siteUrl + ": " + warning);
+        }
+    }
+
+    /**
+     * Logs the notices raised while building the block editor entries of a theme's own styles, without user data, for
+     * {@code siteUrl}, the first time for this theme and address: those entries are built on each read.
+     */
+    public void themeEditor(String stylesheet, String siteUrl, List<String> warnings) {
+        Objects.requireNonNull(stylesheet, "stylesheet");
+        Objects.requireNonNull(siteUrl, "siteUrl");
+        Objects.requireNonNull(warnings, "warnings");
+        if (warnings.isEmpty() || !first("theme-editor|" + stylesheet + "|" + siteUrl)) {
+            return;
+        }
+        for (String warning : warnings) {
+            sink.accept("Theme " + stylesheet + ", editor of " + siteUrl + ": " + warning);
         }
     }
 

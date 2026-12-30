@@ -157,6 +157,57 @@ class ResolutionLogTest {
     }
 
     @Test
+    void editorNoticesAreLoggedOncePerStylesVersionAndAddress() {
+        List<String> lines = new ArrayList<>();
+        ResolutionLog log = new ResolutionLog(lines::add);
+        List<String> notices = List.of("qwgs notice one", "qwgs notice two");
+        SiteId site = new SiteId(3);
+
+        log.editor(site, "qwgs-block", 1, "http://a.example", notices);
+        log.editor(site, "qwgs-block", 1, "http://a.example", notices);
+        assertThat(lines)
+                .containsExactly(
+                        "Site 3, theme qwgs-block, editor of http://a.example: qwgs notice one",
+                        "Site 3, theme qwgs-block, editor of http://a.example: qwgs notice two");
+
+        // another address, another version of the site's styles, another site: each logged once more
+        lines.clear();
+        log.editor(site, "qwgs-block", 1, "https://a.example", notices);
+        log.editor(site, "qwgs-block", 2, "http://a.example", notices);
+        log.editor(new SiteId(4), "qwgs-block", 1, "http://a.example", notices);
+        log.editor(new SiteId(4), "qwgs-block", 1, "http://a.example", notices);
+        assertThat(lines).hasSize(6);
+
+        // an editor key and a front key of the same site, theme, version and address never suppress each other
+        lines.clear();
+        log.front(site, "qwgs-block", 1, "http://a.example", notices);
+        assertThat(lines).hasSize(2).allMatch(line -> line.contains("pages of http://a.example"));
+        lines.clear();
+        log.front(site, "qwgs-block", 5, "http://c.example", notices);
+        log.editor(site, "qwgs-block", 5, "http://c.example", notices);
+        assertThat(lines).hasSize(4);
+
+        // the theme's own styles without a site, however often they are built
+        lines.clear();
+        log.themeEditor("qwgs-block", "http://a.example", List.of("qwgs notice one"));
+        log.themeEditor("qwgs-block", "http://a.example", List.of("qwgs notice one"));
+        log.themeFront("qwgs-block", "http://a.example", List.of("qwgs notice one"));
+        assertThat(lines)
+                .containsExactly(
+                        "Theme qwgs-block, editor of http://a.example: qwgs notice one",
+                        "Theme qwgs-block, pages of http://a.example: qwgs notice one");
+
+        // nothing to say takes no key
+        lines.clear();
+        log.editor(site, "qwgs-block", 7, "http://a.example", List.of());
+        log.themeEditor("qwgs-block", "http://b.example", List.of());
+        assertThat(lines).isEmpty();
+        log.editor(site, "qwgs-block", 7, "http://a.example", notices);
+        log.themeEditor("qwgs-block", "http://b.example", notices);
+        assertThat(lines).hasSize(4);
+    }
+
+    @Test
     void frontNoticesStayWithinTheBound() {
         List<String> lines = new ArrayList<>();
         ResolutionLog log = new ResolutionLog(lines::add);

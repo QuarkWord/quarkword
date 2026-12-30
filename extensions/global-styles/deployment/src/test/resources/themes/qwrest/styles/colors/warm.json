@@ -1,0 +1,12 @@
+{
+	"version": 3,
+	"title": "Warm",
+	"settings": {
+		"color": {
+			"palette": [
+				{ "slug": "base", "color": "#fff4e6", "name": "Base" },
+				{ "slug": "contrast", "color": "#4a2000", "name": "Contrast" }
+			]
+		}
+	}
+}
