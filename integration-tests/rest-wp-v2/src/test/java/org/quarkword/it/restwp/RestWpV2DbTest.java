@@ -13,6 +13,7 @@ import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
 import static org.hamcrest.Matchers.startsWith;
@@ -1472,7 +1473,7 @@ class RestWpV2DbTest {
     }
 
     @Test
-    void theActiveTheme() {
+    void theActiveTheme() throws InterruptedException {
         // main site of the network: bob (editor) sees the active theme only
         as("bob")
                 .get("/wp-json/wp/v2/themes?status=active")
@@ -1489,7 +1490,11 @@ class RestWpV2DbTest {
                 .body("[0].theme_supports.html5", hasItem("caption"))
                 .body("[0].stylesheet_uri", equalTo("http://localhost/wp-content/themes/quarkword"))
                 .body("[0].default_template_types", hasSize(26))
-                .body("[0]._links", not(hasKey("wp:user-global-styles")));
+                // the global styles module seeds every site's active theme's user post, which WordPress links too
+                .body(
+                        "[0]._links.'wp:user-global-styles'[0].href",
+                        matchesPattern("http://localhost/wp-json/wp/v2/global-styles/[0-9]+"))
+                .body("[0]._links.curies[0].name", equalTo("wp"));
         as("bob").get("/wp-json/wp/v2/themes").then().statusCode(403).body("code", equalTo("rest_cannot_view_themes"));
         as("alice")
                 .get("/wp-json/wp/v2/themes/quarkword")
@@ -1508,6 +1513,30 @@ class RestWpV2DbTest {
                 .then()
                 .statusCode(200)
                 .body("_links.'wp:active-theme'[0].href", equalTo("http://localhost/wp-json/wp/v2/themes/quarkword"));
+        // a site created now links its own seeded post too, a moment after its creation commits
+        String path = "/s-" + token() + "/";
+        as("alice")
+                .contentType(ContentType.JSON)
+                .body(Map.of("path", path, "title", "Site " + token()))
+                .post("/it/sites")
+                .then()
+                .statusCode(200);
+        String link = "";
+        long end = System.nanoTime() + 20_000_000_000L;
+        while (link.isEmpty() && System.nanoTime() < end) {
+            link = as("alice")
+                    .get(path + "wp-json/wp/v2/themes/quarkword")
+                    .then()
+                    .statusCode(200)
+                    .extract()
+                    .jsonPath()
+                    .getString("_links.'wp:user-global-styles'[0].href");
+            link = link == null ? "" : link;
+            if (link.isEmpty()) {
+                Thread.sleep(50);
+            }
+        }
+        assertThat(link).matches("http://localhost" + path + "wp-json/wp/v2/global-styles/[0-9]+");
     }
 
     @Test

@@ -18,6 +18,8 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -26,6 +28,7 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
@@ -36,6 +39,7 @@ import org.quarkword.core.SiteContext;
 import org.quarkword.core.SiteId;
 import org.quarkword.core.SiteInfo;
 import org.quarkword.core.UserId;
+import org.quarkword.globalstyles.ThemeSourceFiles;
 import org.quarkword.media.Media;
 import org.quarkword.media.MediaSnapshot;
 import org.quarkword.media.Upload;
@@ -48,6 +52,7 @@ import org.quarkword.posts.InternalPostMeta;
 import org.quarkword.posts.PostChanges;
 import org.quarkword.posts.PostMeta;
 import org.quarkword.posts.Posts;
+import org.quarkword.posts.SeededPosts;
 import org.quarkword.posts.runtime.PostRepository;
 import org.quarkword.revisions.AutosaveChanges;
 import org.quarkword.revisions.AutosaveResult;
@@ -61,11 +66,12 @@ import org.quarkword.security.SystemIdentity;
 import org.quarkword.taxonomy.PostFormats;
 import org.quarkword.taxonomy.TermRef;
 import org.quarkword.taxonomy.Terms;
+import org.quarkword.taxonomy.ThemeTermPosts;
 
 /**
  * Test scaffolding, not part of any API: sets up what the REST API (wp/v2) does not serve yet (memberships, sites,
- * posts with their terms and meta, revisions, autosaves, edit locks, options and uploaded attachments) through the
- * modules' Java services,
+ * posts with their terms and meta, revisions, autosaves, edit locks, options, uploaded attachments, stored templates
+ * and global styles posts) through the modules' Java services,
  * so that the tests can then exercise the REST API on that state. Every call acts on the site the request is bound to
  * (by its Host header and path) and as the caller: {@code /it/...} on the main site, {@code /<site>/it/...}
  * ({@link ItSiteSetupResource}) on a subdirectory site. A post's sticky flag, terms and meta ({@code _thumbnail_id},
@@ -112,6 +118,9 @@ public class ItSetupResource {
 
     /** A user (by id) who leaves the bound site and becomes administrator of a new site at {@code path}. */
     public record OwnSiteRequest(long user, String path, String title) {}
+
+    /** How long {@link #userGlobalStyles} waits for the seeding that follows a theme switch. */
+    static final long SEED_WAIT_MILLIS = 30_000;
 
     @Inject
     SecurityIdentity identity;
@@ -160,6 +169,15 @@ public class ItSetupResource {
 
     @Inject
     InternalPostMeta internalMeta;
+
+    @Inject
+    SeededPosts seededPosts;
+
+    @Inject
+    ThemeTermPosts themePosts;
+
+    @Inject
+    ThemeSourceFiles themeSources;
 
     /** The caller's user id; no {@code user} for an anonymous caller. */
     @GET
@@ -467,6 +485,127 @@ public class ItSetupResource {
     public Map<String, List<JsonNode>> internalMeta(@PathParam("id") long id, @PathParam("prefix") String prefix) {
         requireManageOptions();
         return internalMeta.withPrefix(PostId.of(id), prefix);
+    }
+
+    /**
+     * Stores a template or template part on the bound site, for a caller with {@code manage_options}, as the parity
+     * harness's template step names it: {@code type} ({@code wp_template} or {@code wp_template_part}), {@code status},
+     * {@code slug}, {@code title}, {@code author} (a user id), {@code themes} (its {@code wp_theme} terms, created in
+     * that order when missing), and optionally {@code content}, {@code excerpt}, {@code date_gmt}
+     * ({@code yyyy-MM-ddTHH:mm:ss}), {@code area} (its {@code wp_template_part_area} term), {@code origin} and
+     * {@code is_wp_suggestion} (meta, the latter stored as {@code "1"} when true). The row is written as the system
+     * without save filters, its bytes as given; answers its id.
+     */
+    @POST
+    @Path("/templates")
+    @Consumes(MediaType.APPLICATION_JSON)
+    public Map<String, Object> template(JsonNode request) {
+        requireManageOptions();
+        String type = request.path("type").asText();
+        if (!type.equals("wp_template") && !type.equals("wp_template_part")) {
+            throw new WebApplicationException(Response.status(400)
+                    .entity(Map.of("error", "not a template type: " + type))
+                    .build());
+        }
+        PostChanges changes = stored(request, type)
+                .slug(request.path("slug").asText())
+                .title(request.path("title").asText())
+                .content(request.path("content").asText(""))
+                .excerpt(request.path("excerpt").asText(""))
+                .build();
+        List<TermRef> themes = new ArrayList<>();
+        request.path("themes").forEach(name -> themes.add(TermRef.name(name.asText())));
+        long id = asSystem(site.siteId(), () -> {
+            PostId created =
+                    seededPosts.insertUnless(() -> false, changes).orElseThrow().id();
+            if (!themes.isEmpty()) {
+                terms.setPostTerms(created, "wp_theme", themes, false);
+            }
+            if (request.hasNonNull("area")) {
+                terms.setPostTerms(
+                        created,
+                        "wp_template_part_area",
+                        List.of(TermRef.name(request.get("area").asText())),
+                        false);
+            }
+            if (request.hasNonNull("origin")) {
+                postMeta.update(
+                        created,
+                        "origin",
+                        TextNode.valueOf(request.get("origin").asText()));
+            }
+            if (request.path("is_wp_suggestion").asBoolean(false)) {
+                postMeta.update(created, "is_wp_suggestion", TextNode.valueOf("1"));
+            }
+            return created.value();
+        });
+        return Map.of("id", id);
+    }
+
+    /**
+     * Stores a global styles post of {@code theme} on the bound site, for a caller with {@code manage_options}, named
+     * as WordPress names one ("Custom Styles", {@code wp-global-styles-<theme>}) in the {@code wp_theme} term
+     * {@code theme}: {@code status}, {@code content} (its bytes as given, written as the system without save filters),
+     * {@code author} (a user id) and optionally {@code date_gmt}; answers its id.
+     */
+    @POST
+    @Path("/global-styles")
+    @Consumes(MediaType.APPLICATION_JSON)
+    public Map<String, Object> globalStyles(JsonNode request) {
+        requireManageOptions();
+        String theme = request.path("theme").asText();
+        PostChanges changes = stored(request, "wp_global_styles")
+                .title("Custom Styles")
+                .slug("wp-global-styles-" + URLEncoder.encode(theme, StandardCharsets.UTF_8))
+                .content(request.path("content").asText())
+                .build();
+        long id = asSystem(site.siteId(), () -> {
+            PostId created =
+                    seededPosts.insertUnless(() -> false, changes).orElseThrow().id();
+            terms.setPostTerms(created, "wp_theme", List.of(TermRef.name(theme)), false);
+            return created.value();
+        });
+        return Map.of("id", id);
+    }
+
+    /**
+     * The id of the bound site's user global styles post for its active theme, for a caller with
+     * {@code manage_options}: the post the global styles module seeds when the theme becomes active, waited for (the
+     * seeding follows a switch once it is committed) up to {@link #SEED_WAIT_MILLIS}; 404 when none appears.
+     */
+    @GET
+    @Path("/global-styles/user")
+    public Map<String, Object> userGlobalStyles() throws InterruptedException {
+        requireManageOptions();
+        String stylesheet = themeSources.activeStylesheet();
+        long end = System.nanoTime() + SEED_WAIT_MILLIS * 1_000_000L;
+        while (true) {
+            Optional<PostId> post = themePosts.newestPublished("wp_global_styles", stylesheet);
+            if (post.isPresent()) {
+                return Map.of("id", post.get().value());
+            }
+            if (System.nanoTime() > end) {
+                throw new WebApplicationException(Response.status(404)
+                        .entity(Map.of("error", "no user global styles post of " + stylesheet))
+                        .build());
+            }
+            Thread.sleep(50);
+        }
+    }
+
+    /** A stored row's common fields: its type, status, author and date as given, comments and pings closed. */
+    private static PostChanges.Builder stored(JsonNode request, String type) {
+        PostChanges.Builder changes = PostChanges.builder()
+                .type(type)
+                .status(request.path("status").asText())
+                .author(request.path("author").asLong())
+                .commentStatus("closed")
+                .pingStatus("closed");
+        if (request.hasNonNull("date_gmt")) {
+            changes.dateGmt(
+                    LocalDateTime.parse(request.get("date_gmt").asText()).toInstant(ZoneOffset.UTC));
+        }
+        return changes;
     }
 
     /** The calls that write as the system or across sites are for a caller with {@code manage_options} only. */

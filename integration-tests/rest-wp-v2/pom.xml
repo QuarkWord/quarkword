@@ -11,7 +11,7 @@
   <artifactId>quarkword-it-rest-wp-v2</artifactId>
 
   <name>QuarkWord :: Integration tests :: REST wp/v2</name>
-  <description>A network application serving WordPress's REST API (wp/v2) with posts, categories and tags, revisions, scheduling, media (filesystem storage, ImageIO images), roles and capabilities, tested over HTTP with Keycloak tokens in JVM mode and as a native executable.</description>
+  <description>A network application serving WordPress's REST API (wp/v2) with posts, categories and tags, revisions, scheduling, media (filesystem storage, ImageIO images), global styles, roles and capabilities, tested over HTTP with Keycloak tokens in JVM mode and as a native executable.</description>
 
   <properties>
     <automatic.module.name>org.quarkword.it.restwp</automatic.module.name>
@@ -76,6 +76,22 @@
     <dependency>
       <groupId>org.quarkword</groupId>
       <artifactId>quarkword-blocks-render</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <!-- Global styles: the active theme's user global styles post is seeded at start-up, and the global styles data
+         serves the REST routes the parity run compares. -->
+    <dependency>
+      <groupId>org.quarkword</groupId>
+      <artifactId>quarkword-global-styles</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <!-- WordPress's core data (GPL), extracted from the pinned release by the test module: the global styles' default
+         origin is WordPress's theme.json, as on WordPress's side of the parity run, and the layout styles of rendered
+         blocks follow it. At compile scope so the packaged and native applications hold it too, and answer as the
+         tests in JVM mode do; this application is never published or deployed. -->
+    <dependency>
+      <groupId>org.quarkword.testing</groupId>
+      <artifactId>quarkword-test-wp-core-blocks</artifactId>
       <version>${project.version}</version>
     </dependency>
     <dependency>
@@ -252,6 +268,19 @@
     <dependency>
       <groupId>org.quarkword</groupId>
       <artifactId>quarkword-media-deployment</artifactId>
+      <version>${project.version}</version>
+      <type>pom</type>
+      <scope>test</scope>
+      <exclusions>
+        <exclusion>
+          <groupId>*</groupId>
+          <artifactId>*</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>org.quarkword</groupId>
+      <artifactId>quarkword-global-styles-deployment</artifactId>
       <version>${project.version}</version>
       <type>pom</type>
       <scope>test</scope>

@@ -376,20 +376,19 @@ f06 req15:header:x-wp-total D54 alice's inactive themes: WordPress has three; Qu
 f06 req15:body* D54 alice's inactive themes: WordPress lists three; QuarkWord without a theme module none
 f06 req21:status D54 twentytwentyfour: installed on WordPress (200); unknown to QuarkWord without a theme module (404 rest_theme_not_found)
 f06 req21:body* D54 twentytwentyfour: WordPress's inactive theme; QuarkWord without a theme module answers rest_theme_not_found
-# D60 (f06): the user global styles link WordPress adds to the active theme, creating its post on the read.
-f06 req*:body:*/_links/wp:user-global-styles D60 WordPress links (and creates on this read) the active theme's user global styles post; QuarkWord links it only when the post exists and never writes on a read
-f06 req*:body:*/_links/curies D60 WordPress's curie comes with its wp:user-global-styles link; QuarkWord's classic theme record has no wp: link without that post, and so no curie
+# D60: the user global styles post is seeded at the theme's activation instead of on the first read, so the link
+# compares as WordPress's; only the moment between a site's creation or a theme switch and the seeding's commit
+# differs, which no scenario times.
+none * D60 the active theme's link is missing only between a site's creation or a theme switch and the commit of its seeding, a moment no scenario can catch
 
 # D55: the oEmbed proxy asks allow-listed providers only, filters every provider's html, refuses the site's own URLs
 # and sends 600/750 for a zero size; offline scenarios cannot show it (a site URL cannot be written into a target, and
 # a provider answer needs the network).
 none * D55 the proxy's allow-list, untrusted filter, own-site refusal and default sizes need a provider on the network or a site URL inside a target, which the scenarios cannot express
 
-# D53, D60 (f09): inside the preload map, the entries show the differences their routes show elsewhere: the pattern
-# category descriptions and the active theme's user global styles link with its curie.
+# D53 (f09): inside the preload map, the entries show the differences their routes show elsewhere: the pattern
+# category descriptions.
 f09 req*:body:/~1wp~1v2~1block-patterns~1categories/body/*/description D53 the preloaded core pattern categories without the core data: WordPress's descriptions; QuarkWord's own
-f09 req*:body:/~1wp~1v2~1themes*/body/0/_links/wp:user-global-styles D60 the preloaded active theme: WordPress links (and creates on this read) its user global styles post; QuarkWord links it only when the post exists and never writes on a read
-f09 req*:body:/~1wp~1v2~1themes*/body/0/_links/curies D60 the preloaded active theme: WordPress's curie comes with its wp:user-global-styles link; QuarkWord's classic theme record has no wp: link without that post, and so no curie
 
 # D58 (f09): the preload map holds only the routes QuarkWord serves. WordPress's side builds its map from the same
 # served list (the seven omitted routes are not sent), so the omission itself shows in no comparison.
