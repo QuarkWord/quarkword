@@ -1,0 +1,41 @@
+{
+  "id": "t03c",
+  "rule": "the global styles theme item and variations of WordPress's default theme, compared live: its merged theme data, settings and raw styles, and its style variations in WordPress's order, for a contributor and an administrator",
+  "setup": [
+    {
+      "theme": "twentytwentyfive"
+    }
+  ],
+  "requests": [
+    {
+      "as": "dave",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/twentytwentyfive"
+    },
+    {
+      "as": "dave",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/twentytwentyfive/variations"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/twentytwentyfive"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/twentytwentyfive/variations"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/twentytwentyfive?context=embed"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/twentytwentyfive/variations?_fields=title,slug"
+    }
+  ]
+}

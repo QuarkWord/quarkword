@@ -85,7 +85,6 @@ d15 req5:body* D5 _jsonp=a-b: WordPress rest_callback_invalid, QuarkWord rest_ca
 * req*:body:wp-only:*/routes/~1wp~1v2~1menu-items* D6 routes QuarkWord does not serve yet
 * req*:body:wp-only:*/routes/~1wp~1v2~1templates* D6 routes QuarkWord does not serve yet
 * req*:body:wp-only:*/routes/~1wp~1v2~1template-parts* D6 routes QuarkWord does not serve yet
-* req*:body:wp-only:*/routes/~1wp~1v2~1global-styles* D6 routes QuarkWord does not serve yet
 * req*:body:wp-only:*/routes/~1wp~1v2~1font-families* D6 routes QuarkWord does not serve yet
 * req*:body:wp-only:*/routes/~1wp~1v2~1font-collections* D6 routes QuarkWord does not serve yet
 * req*:body:wp-only:*/routes/~1wp~1v2~1menus* D6 routes QuarkWord does not serve yet
@@ -393,3 +392,23 @@ f09 req*:body:/~1wp~1v2~1block-patterns~1categories/body/*/description D53 the p
 # D58 (f09): the preload map holds only the routes QuarkWord serves. WordPress's side builds its map from the same
 # served list (the seven omitted routes are not sent), so the omission itself shows in no comparison.
 none * D58 WordPress's side of the preload comparison sends only the routes QuarkWord serves, so the templates OPTIONS, the global-styles reads and the template lookups WordPress preloads never appear on either side
+
+# D50 (f11): without the core block types, the global styles data has no block-level entries for them: the theme
+# data WordPress merges for its core blocks, and a user post's styles for core blocks, which the theme.json reading
+# drops as styles of unregistered blocks (with the theme files they name).
+f11 req*:body:/settings/blocks D50 the theme data's settings of WordPress's core block types, which QuarkWord does not register here
+f11 req*:body:/styles/blocks D50 the styles of WordPress's core block types (theme data and user posts), dropped as styles of unregistered blocks
+f11 req*:body:/_links/wp:theme-file/* D50 the theme files a user post's core block styles name, dropped with those styles
+
+# D64 (f11): the administrator's writes to a global styles post answer 501 once WordPress's checks have passed, where
+# WordPress refuses the custom CSS (400) or writes the post (200).
+f11 req130:status D64 custom CSS closing a style element: WordPress refuses it (400 rest_custom_css_illegal_markup); QuarkWord refuses every write (501)
+f11 req130:body* D64 custom CSS closing a style element: WordPress's rest_custom_css_illegal_markup; QuarkWord's rest_not_implemented
+f11 req131:status D64 custom CSS that is no text: WordPress refuses it (400 rest_custom_css_invalid_type); QuarkWord refuses every write (501)
+f11 req131:body* D64 custom CSS that is no text: WordPress's rest_custom_css_invalid_type; QuarkWord's rest_not_implemented
+f11 req132:status D64 PATCH of the settings: WordPress writes the post (200); QuarkWord refuses the write (501)
+f11 req132:body* D64 PATCH of the settings: WordPress's updated post; QuarkWord's rest_not_implemented
+f11 req133:status D64 POST of the title: WordPress writes the post (200); QuarkWord refuses the write (501)
+f11 req133:body* D64 POST of the title: WordPress's updated post; QuarkWord's rest_not_implemented
+f11 req134:status D64 PUT of the styles: WordPress writes the post (200); QuarkWord refuses the write (501)
+f11 req134:body* D64 PUT of the styles: WordPress's updated post; QuarkWord's rest_not_implemented

@@ -52,10 +52,10 @@ import org.quarkword.testing.wpscenario.WordPressTree;
 class ThemeRestParityDbTest {
 
     /**
-     * The comparisons of the run that added the first theme scenarios (318 over t01 and t02, the known differences not
-     * counted), less one: the run skips nothing, so any comparison lost fails it.
+     * The comparisons of the run that added the global styles scenarios (3156 over t01 to t03c, the known differences
+     * not counted), less one: the run skips nothing, so any comparison lost fails it.
      */
-    static final int MIN_COMPARISONS = 317;
+    static final int MIN_COMPARISONS = 3155;
 
     static final Path KNOWN = Path.of("src", "test", "resources", "theme-rest-parity-known-differences.txt");
 

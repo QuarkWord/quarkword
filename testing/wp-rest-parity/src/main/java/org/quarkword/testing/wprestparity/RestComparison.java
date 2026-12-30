@@ -330,7 +330,6 @@ public final class RestComparison {
             "/wp/v2/menu-items",
             "/wp/v2/templates",
             "/wp/v2/template-parts",
-            "/wp/v2/global-styles",
             "/wp/v2/font-families",
             "/wp/v2/font-collections",
             "/wp/v2/menus",

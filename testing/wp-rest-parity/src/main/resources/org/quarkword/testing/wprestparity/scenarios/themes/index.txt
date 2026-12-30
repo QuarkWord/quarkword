@@ -2,3 +2,6 @@
 # step: QuarkWord's own block theme qwrest, its child qwrestkid, or WordPress's default theme.
 t01-themes.json
 t02-types.json
+t03-global-styles.json
+t03b-global-styles-child.json
+t03c-global-styles-default-theme.json

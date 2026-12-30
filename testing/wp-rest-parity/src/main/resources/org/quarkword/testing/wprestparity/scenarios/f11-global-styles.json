@@ -1,0 +1,788 @@
+{
+  "id": "f11",
+  "rule": "the global styles routes on the harness's classic theme quarkword: the theme item and its variations per role, contexts, fields, HEAD and OPTIONS; other, unknown, upper-case, two- and three-segment and encoded stylesheets; the user post (WordPress's created on the first editor read, QuarkWord's seeded) and stored posts of another theme (own data, file backgrounds typed per caller, a draft, unflagged content) per role and context, OPTIONS, odd ids and the routes that do not exist; their revisions lists, errors and OPTIONS; writes checked for their arguments, the post and the capability before the administrator's are refused (D64)",
+  "setup": [
+    {
+      "option": "qw_parity_quarkword_theme",
+      "value": "1"
+    },
+    {
+      "user_global_styles": "g:user"
+    },
+    {
+      "global_styles": "g:own",
+      "as": "alice",
+      "theme": "qwother",
+      "status": "publish",
+      "content": "{\"version\":3,\"isGlobalStylesUserThemeJSON\":true,\"title\":\"ignored\",\"settings\":{\"color\":{\"palette\":{\"custom\":[{\"slug\":\"mine\",\"color\":\"#00ff00\",\"name\":\"Mine\"}]}}},\"styles\":{\"color\":{\"text\":\"#111111\"},\"css\":\"p{margin:0}\",\"blocks\":{\"core/paragraph\":{\"color\":{\"text\":\"#222222\"}}}}}",
+      "date_gmt": "2026-02-01T09:00:00"
+    },
+    {
+      "global_styles": "g:files",
+      "as": "alice",
+      "theme": "qwother",
+      "status": "publish",
+      "content": "{\"version\":3,\"isGlobalStylesUserThemeJSON\":true,\"styles\":{\"background\":{\"backgroundImage\":{\"url\":\"file:./assets/bg.png\"}},\"blocks\":{\"core/group\":{\"background\":{\"backgroundImage\":{\"url\":\"file:./assets/a.qwx\"}}},\"core/quote\":{\"background\":{\"backgroundImage\":{\"url\":\"file:./assets/c.html\"}}}}}}",
+      "date_gmt": "2026-02-01T09:00:00"
+    },
+    {
+      "global_styles": "g:unflagged",
+      "as": "alice",
+      "theme": "qwother",
+      "status": "publish",
+      "content": "{\"version\":3,\"styles\":{\"color\":{\"text\":\"#123123\"}}}",
+      "date_gmt": "2026-02-01T09:00:00"
+    },
+    {
+      "global_styles": "g:draft",
+      "as": "alice",
+      "theme": "qwother",
+      "status": "draft",
+      "content": "{\"version\":3,\"isGlobalStylesUserThemeJSON\":true,\"title\":\"ignored\",\"settings\":{\"color\":{\"palette\":{\"custom\":[{\"slug\":\"mine\",\"color\":\"#00ff00\",\"name\":\"Mine\"}]}}},\"styles\":{\"color\":{\"text\":\"#111111\"},\"css\":\"p{margin:0}\",\"blocks\":{\"core/paragraph\":{\"color\":{\"text\":\"#222222\"}}}}}",
+      "date_gmt": "2026-02-01T09:00:00"
+    },
+    {
+      "post": "p:post",
+      "as": "alice",
+      "type": "post",
+      "status": "publish",
+      "title": "A post beside the styles"
+    }
+  ],
+  "requests": [
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/quarkword"
+    },
+    {
+      "as": "erin",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/quarkword"
+    },
+    {
+      "as": "dave",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/quarkword"
+    },
+    {
+      "as": "carol",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/quarkword"
+    },
+    {
+      "as": "bob",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/quarkword"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/quarkword"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/quarkword?context=edit"
+    },
+    {
+      "as": "dave",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/quarkword?context=embed"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/quarkword?context=bogus"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/quarkword?_fields=settings"
+    },
+    {
+      "as": "bob",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/quarkword?_fields=styles,_links"
+    },
+    {
+      "as": "dave",
+      "method": "HEAD",
+      "target": "/wp-json/wp/v2/global-styles/themes/quarkword"
+    },
+    {
+      "as": "anonymous",
+      "method": "OPTIONS",
+      "target": "/wp-json/wp/v2/global-styles/themes/quarkword"
+    },
+    {
+      "as": "alice",
+      "method": "OPTIONS",
+      "target": "/wp-json/wp/v2/global-styles/themes/quarkword"
+    },
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/quarkword/variations"
+    },
+    {
+      "as": "erin",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/quarkword/variations"
+    },
+    {
+      "as": "dave",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/quarkword/variations"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/quarkword/variations"
+    },
+    {
+      "as": "bob",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/quarkword/variations?context=edit"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/quarkword/variations?_fields=title"
+    },
+    {
+      "as": "dave",
+      "method": "OPTIONS",
+      "target": "/wp-json/wp/v2/global-styles/themes/quarkword/variations"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/twentytwentyfive"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/nosuch"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/QUARKWORD"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/a/b"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/a/b/c"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/%71uarkword"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/%2571uarkword"
+    },
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/nosuch"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/twentytwentyfive/variations"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/nosuch/variations"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/a/b/c/variations"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/%71uarkword/variations"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/%2571uarkword/variations"
+    },
+    {
+      "as": "alice",
+      "method": "POST",
+      "target": "/wp-json/wp/v2/global-styles/themes/quarkword"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes"
+    },
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/{g:user}"
+    },
+    {
+      "as": "erin",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/{g:user}"
+    },
+    {
+      "as": "dave",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/{g:user}"
+    },
+    {
+      "as": "carol",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/{g:user}"
+    },
+    {
+      "as": "bob",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/{g:user}"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/{g:user}"
+    },
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/{g:user}?context=edit"
+    },
+    {
+      "as": "dave",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/{g:user}?context=edit"
+    },
+    {
+      "as": "bob",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/{g:user}?context=edit"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/{g:user}?context=edit"
+    },
+    {
+      "as": "dave",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/{g:user}?context=embed"
+    },
+    {
+      "as": "anonymous",
+      "method": "OPTIONS",
+      "target": "/wp-json/wp/v2/global-styles/{g:user}"
+    },
+    {
+      "as": "dave",
+      "method": "OPTIONS",
+      "target": "/wp-json/wp/v2/global-styles/{g:user}"
+    },
+    {
+      "as": "alice",
+      "method": "OPTIONS",
+      "target": "/wp-json/wp/v2/global-styles/{g:user}"
+    },
+    {
+      "as": "dave",
+      "method": "HEAD",
+      "target": "/wp-json/wp/v2/global-styles/{g:user}"
+    },
+    {
+      "as": "dave",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/{g:own}"
+    },
+    {
+      "as": "carol",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/{g:own}"
+    },
+    {
+      "as": "bob",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/{g:own}"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/{g:own}"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/{g:own}?_fields=id,styles"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/{g:own}?_embed=1"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/{g:own}?context=bogus"
+    },
+    {
+      "as": "dave",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/{g:files}"
+    },
+    {
+      "as": "bob",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/{g:files}"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/{g:files}"
+    },
+    {
+      "as": "dave",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/{g:draft}"
+    },
+    {
+      "as": "carol",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/{g:draft}"
+    },
+    {
+      "as": "bob",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/{g:draft}"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/{g:draft}"
+    },
+    {
+      "as": "dave",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/{g:unflagged}"
+    },
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/0"
+    },
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/99999999"
+    },
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/{p:post}"
+    },
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/abc"
+    },
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/0+{g:own}"
+    },
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/0/{g:own}"
+    },
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/0{g:own}"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/0"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/99999999"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/{p:post}"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/abc"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/0+{g:own}"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/0/{g:own}"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/0{g:own}"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles"
+    },
+    {
+      "as": "alice",
+      "method": "DELETE",
+      "target": "/wp-json/wp/v2/global-styles/{g:own}"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/{g:own}/autosaves"
+    },
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/{g:own}/revisions"
+    },
+    {
+      "as": "erin",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/{g:own}/revisions"
+    },
+    {
+      "as": "bob",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/{g:own}/revisions"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/{g:own}/revisions"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/{g:user}/revisions"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/{g:own}/revisions?page=2"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/{g:own}/revisions?per_page=1&page=2"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/{g:own}/revisions?per_page=0"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/{g:own}/revisions?context=bogus"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/{g:own}/revisions?context=embed"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/{g:own}/revisions/99999999"
+    },
+    {
+      "as": "bob",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/{g:own}/revisions/99999999"
+    },
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/{p:post}/revisions"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/{p:post}/revisions"
+    },
+    {
+      "as": "bob",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/{g:unflagged}/revisions"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/{g:unflagged}/revisions"
+    },
+    {
+      "as": "alice",
+      "method": "OPTIONS",
+      "target": "/wp-json/wp/v2/global-styles/{g:own}/revisions"
+    },
+    {
+      "as": "anonymous",
+      "method": "OPTIONS",
+      "target": "/wp-json/wp/v2/global-styles/{g:own}/revisions/99999999"
+    },
+    {
+      "as": "alice",
+      "method": "DELETE",
+      "target": "/wp-json/wp/v2/global-styles/{g:own}/revisions/99999999"
+    },
+    {
+      "as": "anonymous",
+      "method": "PUT",
+      "target": "/wp-json/wp/v2/global-styles/{g:own}",
+      "contentType": "application/json",
+      "body": "{\"styles\":\"x\"}"
+    },
+    {
+      "as": "anonymous",
+      "method": "POST",
+      "target": "/wp-json/wp/v2/global-styles/{g:own}",
+      "contentType": "application/json",
+      "body": "{\"settings\":5}"
+    },
+    {
+      "as": "anonymous",
+      "method": "PATCH",
+      "target": "/wp-json/wp/v2/global-styles/{g:own}",
+      "contentType": "application/json",
+      "body": "{\"title\":{\"raw\":5}}"
+    },
+    {
+      "as": "bob",
+      "method": "PUT",
+      "target": "/wp-json/wp/v2/global-styles/{g:own}",
+      "contentType": "application/json",
+      "body": "{\"styles\":\"x\"}"
+    },
+    {
+      "as": "bob",
+      "method": "POST",
+      "target": "/wp-json/wp/v2/global-styles/{g:own}",
+      "contentType": "application/json",
+      "body": "{\"settings\":5}"
+    },
+    {
+      "as": "bob",
+      "method": "PATCH",
+      "target": "/wp-json/wp/v2/global-styles/{g:own}",
+      "contentType": "application/json",
+      "body": "{\"title\":{\"raw\":5}}"
+    },
+    {
+      "as": "alice",
+      "method": "PUT",
+      "target": "/wp-json/wp/v2/global-styles/{g:own}",
+      "contentType": "application/json",
+      "body": "{\"styles\":\"x\"}"
+    },
+    {
+      "as": "alice",
+      "method": "POST",
+      "target": "/wp-json/wp/v2/global-styles/{g:own}",
+      "contentType": "application/json",
+      "body": "{\"settings\":5}"
+    },
+    {
+      "as": "alice",
+      "method": "PATCH",
+      "target": "/wp-json/wp/v2/global-styles/{g:own}",
+      "contentType": "application/json",
+      "body": "{\"title\":{\"raw\":5}}"
+    },
+    {
+      "as": "anonymous",
+      "method": "PUT",
+      "target": "/wp-json/wp/v2/global-styles/99999999",
+      "contentType": "application/json",
+      "body": "{\"styles\":{}}"
+    },
+    {
+      "as": "anonymous",
+      "method": "PUT",
+      "target": "/wp-json/wp/v2/global-styles/{p:post}",
+      "contentType": "application/json",
+      "body": "{\"styles\":{}}"
+    },
+    {
+      "as": "anonymous",
+      "method": "POST",
+      "target": "/wp-json/wp/v2/global-styles/0",
+      "contentType": "application/json",
+      "body": "{}"
+    },
+    {
+      "as": "alice",
+      "method": "PUT",
+      "target": "/wp-json/wp/v2/global-styles/99999999",
+      "contentType": "application/json",
+      "body": "{\"styles\":{}}"
+    },
+    {
+      "as": "alice",
+      "method": "PUT",
+      "target": "/wp-json/wp/v2/global-styles/{p:post}",
+      "contentType": "application/json",
+      "body": "{\"styles\":{}}"
+    },
+    {
+      "as": "alice",
+      "method": "POST",
+      "target": "/wp-json/wp/v2/global-styles/0",
+      "contentType": "application/json",
+      "body": "{}"
+    },
+    {
+      "as": "anonymous",
+      "method": "PUT",
+      "target": "/wp-json/wp/v2/global-styles/{g:own}",
+      "contentType": "application/json",
+      "body": "{\"styles\":{\"color\":{\"text\":\"#333333\"}}}"
+    },
+    {
+      "as": "anonymous",
+      "method": "POST",
+      "target": "/wp-json/wp/v2/global-styles/{g:own}",
+      "contentType": "application/json",
+      "body": "{\"styles\":{\"color\":{\"text\":\"#333333\"}}}"
+    },
+    {
+      "as": "anonymous",
+      "method": "PATCH",
+      "target": "/wp-json/wp/v2/global-styles/{g:own}",
+      "contentType": "application/json",
+      "body": "{\"styles\":{\"color\":{\"text\":\"#333333\"}}}"
+    },
+    {
+      "as": "erin",
+      "method": "PUT",
+      "target": "/wp-json/wp/v2/global-styles/{g:own}",
+      "contentType": "application/json",
+      "body": "{\"styles\":{\"color\":{\"text\":\"#333333\"}}}"
+    },
+    {
+      "as": "erin",
+      "method": "POST",
+      "target": "/wp-json/wp/v2/global-styles/{g:own}",
+      "contentType": "application/json",
+      "body": "{\"styles\":{\"color\":{\"text\":\"#333333\"}}}"
+    },
+    {
+      "as": "erin",
+      "method": "PATCH",
+      "target": "/wp-json/wp/v2/global-styles/{g:own}",
+      "contentType": "application/json",
+      "body": "{\"styles\":{\"color\":{\"text\":\"#333333\"}}}"
+    },
+    {
+      "as": "dave",
+      "method": "PUT",
+      "target": "/wp-json/wp/v2/global-styles/{g:own}",
+      "contentType": "application/json",
+      "body": "{\"styles\":{\"color\":{\"text\":\"#333333\"}}}"
+    },
+    {
+      "as": "dave",
+      "method": "POST",
+      "target": "/wp-json/wp/v2/global-styles/{g:own}",
+      "contentType": "application/json",
+      "body": "{\"styles\":{\"color\":{\"text\":\"#333333\"}}}"
+    },
+    {
+      "as": "dave",
+      "method": "PATCH",
+      "target": "/wp-json/wp/v2/global-styles/{g:own}",
+      "contentType": "application/json",
+      "body": "{\"styles\":{\"color\":{\"text\":\"#333333\"}}}"
+    },
+    {
+      "as": "bob",
+      "method": "PUT",
+      "target": "/wp-json/wp/v2/global-styles/{g:own}",
+      "contentType": "application/json",
+      "body": "{\"styles\":{\"color\":{\"text\":\"#333333\"}}}"
+    },
+    {
+      "as": "bob",
+      "method": "POST",
+      "target": "/wp-json/wp/v2/global-styles/{g:own}",
+      "contentType": "application/json",
+      "body": "{\"styles\":{\"color\":{\"text\":\"#333333\"}}}"
+    },
+    {
+      "as": "bob",
+      "method": "PATCH",
+      "target": "/wp-json/wp/v2/global-styles/{g:own}",
+      "contentType": "application/json",
+      "body": "{\"styles\":{\"color\":{\"text\":\"#333333\"}}}"
+    },
+    {
+      "as": "alice",
+      "method": "PUT",
+      "target": "/wp-json/wp/v2/global-styles/{g:own}",
+      "contentType": "application/json",
+      "body": "{\"styles\":{\"css\":\"a{}</style><script>\"}}"
+    },
+    {
+      "as": "alice",
+      "method": "PUT",
+      "target": "/wp-json/wp/v2/global-styles/{g:own}",
+      "contentType": "application/json",
+      "body": "{\"styles\":{\"css\":5}}"
+    },
+    {
+      "as": "alice",
+      "method": "PATCH",
+      "target": "/wp-json/wp/v2/global-styles/{g:own}",
+      "contentType": "application/json",
+      "body": "{\"settings\":{}}"
+    },
+    {
+      "as": "alice",
+      "method": "POST",
+      "target": "/wp-json/wp/v2/global-styles/{g:own}",
+      "contentType": "application/json",
+      "body": "{\"title\":\"T2\"}"
+    },
+    {
+      "as": "alice",
+      "method": "PUT",
+      "target": "/wp-json/wp/v2/global-styles/{g:own}",
+      "contentType": "application/json",
+      "body": "{\"styles\":{\"color\":{\"text\":\"#333333\"}}}"
+    }
+  ]
+}

@@ -65,10 +65,10 @@ import org.quarkword.testing.wpscenario.WordPressTree;
 class RestParityDbTest {
 
     /**
-     * 98% of the comparisons of the run that added the rendering scenario p20 (30689 over 207 scenarios, without GD's
-     * editor scenarios), rounded down to a multiple of 50.
+     * The comparisons of the run that added the global styles routes (33501 over 211 scenarios, without GD's editor
+     * scenarios), less one.
      */
-    static final int MIN_COMPARISONS = 30050;
+    static final int MIN_COMPARISONS = 33500;
 
     static final String EDITOR_SKIP =
             "SKIPPED (needs an image editor): php8.4-gd is not installed on this host; the CI parity cell installs it";

@@ -1,0 +1,209 @@
+{
+  "id": "t03b",
+  "rule": "the global styles routes on the child qwrestkid of qwrest: the theme item links the child's own background and the parent's block background, the variations list the parent's then the child's, the parent's stylesheet is not the active one; a stored post's file backgrounds resolve against the active child, a file the child lacks to the parent's folder",
+  "setup": [
+    {
+      "theme": "qwrestkid"
+    },
+    {
+      "global_styles": "g:files",
+      "as": "alice",
+      "theme": "qwother",
+      "status": "publish",
+      "content": "{\"version\":3,\"isGlobalStylesUserThemeJSON\":true,\"styles\":{\"background\":{\"backgroundImage\":{\"url\":\"file:./assets/bg.png\"}},\"blocks\":{\"core/group\":{\"background\":{\"backgroundImage\":{\"url\":\"file:./assets/a.qwx\"}}},\"core/quote\":{\"background\":{\"backgroundImage\":{\"url\":\"file:./assets/c.html\"}}}}}}",
+      "date_gmt": "2026-02-01T09:00:00"
+    }
+  ],
+  "requests": [
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/qwrestkid"
+    },
+    {
+      "as": "erin",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/qwrestkid"
+    },
+    {
+      "as": "dave",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/qwrestkid"
+    },
+    {
+      "as": "carol",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/qwrestkid"
+    },
+    {
+      "as": "bob",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/qwrestkid"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/qwrestkid"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/qwrestkid?context=edit"
+    },
+    {
+      "as": "dave",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/qwrestkid?context=embed"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/qwrestkid?context=bogus"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/qwrestkid?_fields=settings"
+    },
+    {
+      "as": "bob",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/qwrestkid?_fields=styles,_links"
+    },
+    {
+      "as": "dave",
+      "method": "HEAD",
+      "target": "/wp-json/wp/v2/global-styles/themes/qwrestkid"
+    },
+    {
+      "as": "anonymous",
+      "method": "OPTIONS",
+      "target": "/wp-json/wp/v2/global-styles/themes/qwrestkid"
+    },
+    {
+      "as": "alice",
+      "method": "OPTIONS",
+      "target": "/wp-json/wp/v2/global-styles/themes/qwrestkid"
+    },
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/qwrestkid/variations"
+    },
+    {
+      "as": "erin",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/qwrestkid/variations"
+    },
+    {
+      "as": "dave",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/qwrestkid/variations"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/qwrestkid/variations"
+    },
+    {
+      "as": "bob",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/qwrestkid/variations?context=edit"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/qwrestkid/variations?_fields=title"
+    },
+    {
+      "as": "dave",
+      "method": "OPTIONS",
+      "target": "/wp-json/wp/v2/global-styles/themes/qwrestkid/variations"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/qwrest"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/nosuch"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/QWRESTKID"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/a/b"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/a/b/c"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/%71wrestkid"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/%2571wrestkid"
+    },
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/nosuch"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/qwrest/variations"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/nosuch/variations"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/a/b/c/variations"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/%71wrestkid/variations"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes/%2571wrestkid/variations"
+    },
+    {
+      "as": "alice",
+      "method": "POST",
+      "target": "/wp-json/wp/v2/global-styles/themes/qwrestkid"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/themes"
+    },
+    {
+      "as": "dave",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/{g:files}"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/global-styles/{g:files}"
+    }
+  ]
+}
