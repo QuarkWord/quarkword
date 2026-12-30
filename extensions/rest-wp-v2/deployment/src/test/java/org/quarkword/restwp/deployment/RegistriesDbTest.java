@@ -80,7 +80,16 @@ class RegistriesDbTest {
     void typesCollectionAndItem() {
         JsonNode types = json(Http.as(null).get("/wp-json/wp/v2/types").asString());
         assertThat(fieldNames(types))
-                .containsExactly("post", "page", "attachment", "wp_block", "wp_navigation", "qw_book");
+                .containsExactly(
+                        "post",
+                        "page",
+                        "attachment",
+                        "wp_block",
+                        "wp_template",
+                        "wp_template_part",
+                        "wp_global_styles",
+                        "wp_navigation",
+                        "qw_book");
         assertThat(fieldNames(types.get("post")))
                 .containsExactly(
                         "description",

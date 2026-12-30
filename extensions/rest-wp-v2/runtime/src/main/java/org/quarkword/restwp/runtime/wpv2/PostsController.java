@@ -71,8 +71,12 @@ import org.quarkword.taxonomy.Taxonomies;
 @ApplicationScoped
 public class PostsController implements RestRouteProvider {
 
-    /** The types whose routes other controllers serve. */
-    private static final List<String> OWN_CONTROLLERS = List.of("attachment");
+    /**
+     * The types whose routes other controllers serve: attachments (the media routes), and templates, template parts
+     * and global styles, whose routes WordPress serves with their own controllers.
+     */
+    private static final List<String> OWN_CONTROLLERS =
+            List.of("attachment", "wp_template", "wp_template_part", "wp_global_styles");
 
     private volatile Map<String, PostRoutes> served = Map.of();
 

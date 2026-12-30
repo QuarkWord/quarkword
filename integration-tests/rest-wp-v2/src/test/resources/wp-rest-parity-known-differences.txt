@@ -108,9 +108,6 @@ d15 req5:body* D5 _jsonp=a-b: WordPress rest_callback_invalid, QuarkWord rest_ca
 
 # D8: only registered types and taxonomies.
 * req*:body:*/nav_menu_item D8 type not registered in QuarkWord (lists and the has_published_posts enum)
-* req*:body:*/wp_template D8 type not registered in QuarkWord
-* req*:body:*/wp_template_part D8 type not registered in QuarkWord
-* req*:body:*/wp_global_styles D8 type not registered in QuarkWord
 * req*:body:*/wp_font_family D8 type not registered in QuarkWord
 * req*:body:*/wp_font_face D8 type not registered in QuarkWord
 * req*:body:*/nav_menu D8 taxonomy not registered in QuarkWord
