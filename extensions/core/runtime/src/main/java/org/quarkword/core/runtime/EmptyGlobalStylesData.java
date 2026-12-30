@@ -49,6 +49,40 @@ public class EmptyGlobalStylesData implements GlobalStylesData {
         return JsonNodeFactory.instance.objectNode();
     }
 
+    /** False: nothing resolves the data. */
+    @Override
+    public boolean resolved() {
+        return false;
+    }
+
+    /** No link. */
+    @Override
+    public List<ThemeFileLink> themeFileLinks(JsonNode data, String siteUrl) {
+        Objects.requireNonNull(data, "data");
+        Objects.requireNonNull(siteUrl, "siteUrl");
+        return List.of();
+    }
+
+    /** No entry. */
+    @Override
+    public List<EditorStyleEntry> editorGlobalStyles(String siteUrl) {
+        Objects.requireNonNull(siteUrl, "siteUrl");
+        return List.of();
+    }
+
+    /** Two empty texts. */
+    @Override
+    public EditorDuotone editorDuotone() {
+        return new EditorDuotone("", "");
+    }
+
+    /** Two empty elements. */
+    @Override
+    public FontElements iframeFontElements(String siteUrl) {
+        Objects.requireNonNull(siteUrl, "siteUrl");
+        return new FontElements("", "");
+    }
+
     private static ThemeStyles empty() {
         return new ThemeStyles(JsonNodeFactory.instance.objectNode(), JsonNodeFactory.instance.objectNode());
     }

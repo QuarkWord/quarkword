@@ -3,6 +3,8 @@ package org.quarkword.core.deployment.theme;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.quarkus.arc.Arc;
 import io.quarkus.arc.InstanceHandle;
 import io.quarkus.test.QuarkusExtensionTest;
@@ -42,6 +44,20 @@ class EmptyThemeReadsTest {
                         .toString())
                 .isEqualTo("{}");
         assertThat(data.globalSettings().toString()).isEqualTo("{}");
+        assertThat(data.resolved()).isFalse();
+        ObjectNode file = JsonNodeFactory.instance.objectNode();
+        file.putObject("styles")
+                .putObject("background")
+                .putObject("backgroundImage")
+                .put("url", "file:./a.png");
+        assertThat(data.themeFileLinks(file, "http://example.org")).isEmpty();
+        assertThat(data.editorGlobalStyles("http://example.org")).isEmpty();
+        assertThat(data.editorDuotone()).isEqualTo(new GlobalStylesData.EditorDuotone("", ""));
+        assertThat(data.iframeFontElements("http://example.org")).isEqualTo(new GlobalStylesData.FontElements("", ""));
+        assertThatNullPointerException().isThrownBy(() -> data.themeFileLinks(null, "http://example.org"));
+        assertThatNullPointerException().isThrownBy(() -> data.themeFileLinks(file, null));
+        assertThatNullPointerException().isThrownBy(() -> data.editorGlobalStyles(null));
+        assertThatNullPointerException().isThrownBy(() -> data.iframeFontElements(null));
     }
 
     @Test
