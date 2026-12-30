@@ -42,6 +42,7 @@ import org.quarkword.blocks.BlockPatternCategoryProvider;
 import org.quarkword.blocks.BlockPatternCategoryRegistry;
 import org.quarkword.blocks.BlockPatternProvider;
 import org.quarkword.blocks.BlockPatternRegistry;
+import org.quarkword.blocks.HeaderList;
 import org.quarkword.blocksrender.BlockRenders;
 import org.quarkword.core.SiteId;
 import org.quarkword.multisite.NewSite;
@@ -644,11 +645,11 @@ class ThemePatternsDbTest {
                 "desc=" + pattern.description().orElse("-"),
                 "vw=" + pattern.viewportWidth().map(String::valueOf).orElse("-"),
                 "ins=" + pattern.inserter().map(String::valueOf).orElse("-"),
-                "cat=" + list(pattern.categories()),
-                "kw=" + list(pattern.keywords()),
-                "bt=" + list(pattern.blockTypes()),
-                "pt=" + list(pattern.postTypes()),
-                "tt=" + list(pattern.templateTypes()),
+                "cat=" + list(pattern.categories().map(HeaderList::values)),
+                "kw=" + list(pattern.keywords().map(HeaderList::values)),
+                "bt=" + list(pattern.blockTypes().map(HeaderList::values)),
+                "pt=" + list(pattern.postTypes().map(HeaderList::values)),
+                "tt=" + list(pattern.templateTypes().map(HeaderList::values)),
                 pattern.content());
     }
 

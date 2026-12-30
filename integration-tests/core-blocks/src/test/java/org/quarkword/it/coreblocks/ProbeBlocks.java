@@ -20,6 +20,7 @@ import org.quarkword.blocks.BlockRenderContext;
 import org.quarkword.blocks.BlockRenderer;
 import org.quarkword.blocks.BlockType;
 import org.quarkword.blocks.BlockTypeProvider;
+import org.quarkword.blocks.HeaderList;
 import org.quarkword.blocksrender.BlockRenders;
 import org.quarkword.blocksrender.MainQuery;
 import org.quarkword.blocksrender.MainQueryView;
@@ -277,11 +278,11 @@ public final class ProbeBlocks {
                         field(Optional.of(pattern.name())),
                         field(Optional.of(pattern.title())),
                         field(pattern.description()),
-                        list(pattern.categories()),
-                        list(pattern.keywords()),
-                        list(pattern.blockTypes()),
-                        list(pattern.postTypes()),
-                        list(pattern.templateTypes()),
+                        list(pattern.categories().map(HeaderList::values)),
+                        list(pattern.keywords().map(HeaderList::values)),
+                        list(pattern.blockTypes().map(HeaderList::values)),
+                        list(pattern.postTypes().map(HeaderList::values)),
+                        list(pattern.templateTypes().map(HeaderList::values)),
                         field(pattern.inserter().map(on -> on ? "1" : "0")),
                         field(pattern.viewportWidth().map(String::valueOf)),
                         field(pattern.source())));

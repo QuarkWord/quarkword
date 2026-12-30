@@ -82,6 +82,77 @@ class PatternResolverTest {
     }
 
     @Test
+    void insertedPatternKeepsTheKeysOfItsCategories() {
+        // theme patterns whose headers ("Categories: a, 0, b", "Categories: buttons, 0, query, columns") left gaps:
+        // WordPress's metadata holds the categories as registered (not renamed), keys kept, as an object
+        register(BlockPattern.builder(
+                        "qwlistpat/gaps",
+                        "Gaps",
+                        "<!-- wp:group {\"layout\":{\"type\":\"constrained\"}} --><div class=\"wp-block-group\">"
+                                + "<!-- wp:paragraph --><p>gaps</p><!-- /wp:paragraph --></div><!-- /wp:group -->")
+                .categories(new HeaderList(List.of("a", "b"), List.of(0, 2)))
+                .build());
+        register(BlockPattern.builder(
+                        "qwlistpat/renamed",
+                        "Renamed",
+                        "<!-- wp:group {\"layout\":{\"type\":\"constrained\"}} --><div class=\"wp-block-group\">"
+                                + "<!-- wp:paragraph --><p>renamed</p><!-- /wp:paragraph --></div><!-- /wp:group -->")
+                .categories(new HeaderList(List.of("buttons", "query", "columns"), List.of(0, 2, 3)))
+                .build());
+        BlockPattern outer = register("qwlistpat/outer", "Outer", ref("qwlistpat/gaps") + ref("qwlistpat/renamed"));
+        assertThat(resolver(10000).content(outer))
+                .isEqualTo("<!-- wp:group {\"layout\":{\"type\":\"constrained\"},\"metadata\":{\"patternName\":"
+                        + "\"qwlistpat/gaps\",\"name\":\"Gaps\",\"categories\":{\"0\":\"a\",\"2\":\"b\"}}} -->"
+                        + "<div class=\"wp-block-group\"><!-- wp:paragraph --><p>gaps</p><!-- /wp:paragraph --></div>"
+                        + "<!-- /wp:group --><!-- wp:group {\"layout\":{\"type\":\"constrained\"},\"metadata\":"
+                        + "{\"patternName\":\"qwlistpat/renamed\",\"name\":\"Renamed\",\"categories\":{\"0\":"
+                        + "\"buttons\",\"2\":\"query\",\"3\":\"columns\"}}} --><div class=\"wp-block-group\">"
+                        + "<!-- wp:paragraph --><p>renamed</p><!-- /wp:paragraph --></div><!-- /wp:group -->");
+    }
+
+    @Test
+    void blocksOwnCategoriesKeepTheirKeysWhenSanitized() {
+        // a pattern without categories whose single block holds its own: WordPress sanitizes each value as a text
+        // field and keeps the keys, an object staying an object and a list a list
+        register(
+                "qwlistpat/own",
+                "own",
+                "<!-- wp:paragraph {\"metadata\":{\"categories\":{\"1\":\"<b>x</b>  y\","
+                        + "\"3\":\"z\"}}} --><p>o</p><!-- /wp:paragraph -->");
+        register(
+                "qwlistpat/ownlist",
+                "ownlist",
+                "<!-- wp:paragraph {\"metadata\":{\"categories\":[\"<b>x</b>  y\","
+                        + "\"z\"]}} --><p>o</p><!-- /wp:paragraph -->");
+        BlockPattern outer =
+                register("qwlistpat/ownouter", "ownouter", ref("qwlistpat/own") + ref("qwlistpat/ownlist") + "\n");
+        assertThat(resolver(10000).content(outer))
+                .isEqualTo("<!-- wp:paragraph {\"metadata\":{\"categories\":{\"1\":\"x y\",\"3\":\"z\"},"
+                        + "\"patternName\":\"qwlistpat/own\",\"name\":\"own\"}} --><p>o</p><!-- /wp:paragraph -->"
+                        + "<!-- wp:paragraph {\"metadata\":{\"categories\":[\"x y\",\"z\"],\"patternName\":"
+                        + "\"qwlistpat/ownlist\",\"name\":\"ownlist\"}} --><p>o</p><!-- /wp:paragraph -->\n");
+    }
+
+    @Test
+    void blocksOwnScalarCategoriesAreSanitizedWhenTrue() {
+        // a number or boolean PHP calls true becomes text; 0 and false stay as they are
+        for (String[] pair : new String[][] {{"5", "\"5\""}, {"true", "\"1\""}, {"0", "0"}, {"false", "false"}}) {
+            String name = "qwlistpat/scalar-" + pair[0];
+            register(
+                    name,
+                    "scalar",
+                    "<!-- wp:paragraph {\"metadata\":{\"categories\":" + pair[0]
+                            + "}} --><p>o</p><!-- /wp:paragraph -->");
+            BlockPattern outer = register("qwlistpat/outer-" + pair[0], "outer", ref(name));
+            assertThat(resolver(10000).content(outer))
+                    .as(pair[0])
+                    .isEqualTo("<!-- wp:paragraph {\"metadata\":{\"categories\":" + pair[1]
+                            + ",\"patternName\":\"" + name + "\",\"name\":\"scalar\"}} --><p>o</p>"
+                            + "<!-- /wp:paragraph -->");
+        }
+    }
+
+    @Test
     void nestedContentIsTrimmedAndTheTopLevelIsNot() {
         register("p/two", "Two", "\n<!-- wp:a /-->\n<!-- wp:b /-->\n");
         BlockPattern top = register("p/top", "Top", " \n" + ref("p/two") + "\n" + ref("p/two") + "\t\n");

@@ -26,6 +26,7 @@ import org.quarkword.blocks.BlockRenderer;
 import org.quarkword.blocks.BlockRendering;
 import org.quarkword.blocks.BlockType;
 import org.quarkword.blocks.BlockTypeProvider;
+import org.quarkword.blocks.HeaderList;
 import org.quarkword.blocksrender.ThemeSupports;
 import org.quarkword.core.theme.Themes;
 import org.quarkword.testing.wpcoreblocks.CoreAssets;
@@ -202,10 +203,12 @@ class CorePatternsDbTest {
             assertThat(pattern.title())
                     .as(pattern.name())
                     .isEqualTo(data.get(i).path("title").asText());
-            assertThat(pattern.categories()).as(pattern.name()).contains(List.of(i < 6 ? "query" : "navigation"));
+            assertThat(pattern.categories())
+                    .as(pattern.name())
+                    .contains(HeaderList.of(List.of(i < 6 ? "query" : "navigation")));
             assertThat(pattern.blockTypes())
                     .as(pattern.name())
-                    .contains(List.of(i < 6 ? "core/query" : "core/template-part/navigation-overlay"));
+                    .contains(HeaderList.of(List.of(i < 6 ? "core/query" : "core/template-part/navigation-overlay")));
             assertThat(pattern.description()).isEmpty();
             assertThat(patterns.find(pattern.name())).containsSame(pattern);
         }

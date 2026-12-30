@@ -7,8 +7,9 @@ import java.util.function.Supplier;
 
 /**
  * A block pattern: a name, a title and block markup, and the optional properties WordPress's pattern registry knows.
- * An absent optional is a property the pattern does not set. The markup is given as text, or as a supplier asked each
- * time the markup is read (as WordPress produces a theme pattern's markup when its content is read).
+ * An absent optional is a property the pattern does not set. The list properties keep the keys of WordPress's PHP
+ * arrays ({@link HeaderList}). The markup is given as text, or as a supplier asked each time the markup is read (as
+ * WordPress produces a theme pattern's markup when its content is read).
  */
 public final class BlockPattern {
 
@@ -18,11 +19,11 @@ public final class BlockPattern {
     private final Optional<String> description;
     private final Optional<Long> viewportWidth;
     private final Optional<Boolean> inserter;
-    private final Optional<List<String>> categories;
-    private final Optional<List<String>> keywords;
-    private final Optional<List<String>> blockTypes;
-    private final Optional<List<String>> postTypes;
-    private final Optional<List<String>> templateTypes;
+    private final Optional<HeaderList> categories;
+    private final Optional<HeaderList> keywords;
+    private final Optional<HeaderList> blockTypes;
+    private final Optional<HeaderList> postTypes;
+    private final Optional<HeaderList> templateTypes;
     private final Optional<String> source;
 
     private BlockPattern(Builder builder) {
@@ -81,23 +82,23 @@ public final class BlockPattern {
         return inserter;
     }
 
-    public Optional<List<String>> categories() {
+    public Optional<HeaderList> categories() {
         return categories;
     }
 
-    public Optional<List<String>> keywords() {
+    public Optional<HeaderList> keywords() {
         return keywords;
     }
 
-    public Optional<List<String>> blockTypes() {
+    public Optional<HeaderList> blockTypes() {
         return blockTypes;
     }
 
-    public Optional<List<String>> postTypes() {
+    public Optional<HeaderList> postTypes() {
         return postTypes;
     }
 
-    public Optional<List<String>> templateTypes() {
+    public Optional<HeaderList> templateTypes() {
         return templateTypes;
     }
 
@@ -119,11 +120,11 @@ public final class BlockPattern {
         private Optional<String> description = Optional.empty();
         private Optional<Long> viewportWidth = Optional.empty();
         private Optional<Boolean> inserter = Optional.empty();
-        private Optional<List<String>> categories = Optional.empty();
-        private Optional<List<String>> keywords = Optional.empty();
-        private Optional<List<String>> blockTypes = Optional.empty();
-        private Optional<List<String>> postTypes = Optional.empty();
-        private Optional<List<String>> templateTypes = Optional.empty();
+        private Optional<HeaderList> categories = Optional.empty();
+        private Optional<HeaderList> keywords = Optional.empty();
+        private Optional<HeaderList> blockTypes = Optional.empty();
+        private Optional<HeaderList> postTypes = Optional.empty();
+        private Optional<HeaderList> templateTypes = Optional.empty();
         private Optional<String> source = Optional.empty();
 
         private Builder(String name, String title, Supplier<String> content) {
@@ -147,28 +148,58 @@ public final class BlockPattern {
             return this;
         }
 
+        /** The values keyed 0 to n-1. */
         public Builder categories(List<String> categories) {
-            this.categories = Optional.of(List.copyOf(categories));
+            return categories(HeaderList.of(categories));
+        }
+
+        /** The values with their PHP keys, as a pattern file's header gives them. */
+        public Builder categories(HeaderList categories) {
+            this.categories = Optional.of(Objects.requireNonNull(categories, "categories"));
             return this;
         }
 
+        /** The values keyed 0 to n-1. */
         public Builder keywords(List<String> keywords) {
-            this.keywords = Optional.of(List.copyOf(keywords));
+            return keywords(HeaderList.of(keywords));
+        }
+
+        /** The values with their PHP keys, as a pattern file's header gives them. */
+        public Builder keywords(HeaderList keywords) {
+            this.keywords = Optional.of(Objects.requireNonNull(keywords, "keywords"));
             return this;
         }
 
+        /** The values keyed 0 to n-1. */
         public Builder blockTypes(List<String> blockTypes) {
-            this.blockTypes = Optional.of(List.copyOf(blockTypes));
+            return blockTypes(HeaderList.of(blockTypes));
+        }
+
+        /** The values with their PHP keys, as a pattern file's header gives them. */
+        public Builder blockTypes(HeaderList blockTypes) {
+            this.blockTypes = Optional.of(Objects.requireNonNull(blockTypes, "blockTypes"));
             return this;
         }
 
+        /** The values keyed 0 to n-1. */
         public Builder postTypes(List<String> postTypes) {
-            this.postTypes = Optional.of(List.copyOf(postTypes));
+            return postTypes(HeaderList.of(postTypes));
+        }
+
+        /** The values with their PHP keys, as a pattern file's header gives them. */
+        public Builder postTypes(HeaderList postTypes) {
+            this.postTypes = Optional.of(Objects.requireNonNull(postTypes, "postTypes"));
             return this;
         }
 
+        /** The values keyed 0 to n-1. */
         public Builder templateTypes(List<String> templateTypes) {
-            this.templateTypes = Optional.of(List.copyOf(templateTypes));
+            return templateTypes(HeaderList.of(templateTypes));
+        }
+
+        /** The values with their PHP keys, as a pattern file's header gives them. */
+        public Builder templateTypes(HeaderList templateTypes) {
+            this.templateTypes = Optional.of(Objects.requireNonNull(templateTypes, "templateTypes"));
             return this;
         }
 

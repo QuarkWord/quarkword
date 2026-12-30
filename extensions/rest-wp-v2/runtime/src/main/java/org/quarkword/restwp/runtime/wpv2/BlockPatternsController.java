@@ -5,12 +5,12 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
-import java.util.List;
 import java.util.Optional;
 import org.quarkword.blocks.BlockPattern;
 import org.quarkword.blocks.BlockPatternCategory;
 import org.quarkword.blocks.BlockPatternCategoryRegistry;
 import org.quarkword.blocks.BlockPatternRegistry;
+import org.quarkword.blocks.HeaderList;
 import org.quarkword.blocks.PatternResolver;
 import org.quarkword.posts.PostPermissions;
 import org.quarkword.posts.PostTypes;
@@ -36,8 +36,9 @@ import org.quarkword.restwp.runtime.RestJson;
  * {@code title}, {@code content} (its nested patterns resolved, see {@link PatternResolver}), {@code description},
  * {@code viewport_width}, {@code inserter}, {@code categories} (the old names {@code buttons}, {@code columns} and
  * {@code query} answered as {@code call-to-action}, {@code text} and {@code posts}), {@code keywords},
- * {@code block_types}, {@code post_types}, {@code template_types} and {@code source}. A category's are {@code name},
- * {@code label} and {@code description}, the last two when set.
+ * {@code block_types}, {@code post_types}, {@code template_types} and {@code source}. The list fields keep the keys
+ * of WordPress's arrays: one whose keys are not 0 to n-1 (a pattern file's header with a dropped piece) prints as an
+ * object keyed by them. A category's are {@code name}, {@code label} and {@code description}, the last two when set.
  */
 @ApplicationScoped
 public class BlockPatternsController implements RestRouteProvider {
@@ -168,10 +169,10 @@ public class BlockPatternsController implements RestRouteProvider {
             put(record, selection, "viewport_width", pattern.viewportWidth().map(RestJson.NODES::numberNode));
             put(record, selection, "inserter", pattern.inserter().map(RestJson.NODES::booleanNode));
             put(record, selection, "categories", pattern.categories().map(BlockPatternsController::migrated));
-            put(record, selection, "keywords", pattern.keywords().map(BlockPatternsController::list));
-            put(record, selection, "block_types", pattern.blockTypes().map(BlockPatternsController::list));
-            put(record, selection, "post_types", pattern.postTypes().map(BlockPatternsController::list));
-            put(record, selection, "template_types", pattern.templateTypes().map(BlockPatternsController::list));
+            put(record, selection, "keywords", pattern.keywords().map(HeaderList::toJson));
+            put(record, selection, "block_types", pattern.blockTypes().map(HeaderList::toJson));
+            put(record, selection, "post_types", pattern.postTypes().map(HeaderList::toJson));
+            put(record, selection, "template_types", pattern.templateTypes().map(HeaderList::toJson));
             put(record, selection, "source", pattern.source().map(RestJson.NODES::textNode));
             data.add(asPhpArray(record));
         }
@@ -211,24 +212,18 @@ public class BlockPatternsController implements RestRouteProvider {
         return record.isEmpty() ? RestJson.NODES.arrayNode() : record;
     }
 
-    private static JsonNode list(List<String> values) {
-        ArrayNode list = RestJson.NODES.arrayNode(values.size());
-        values.forEach(list::add);
-        return list;
-    }
-
-    /** The categories with the three names WordPress renamed answered by their new names, in place. */
-    private static JsonNode migrated(List<String> categories) {
-        ArrayNode list = RestJson.NODES.arrayNode(categories.size());
-        for (String category : categories) {
-            list.add(
-                    switch (category) {
-                        case "buttons" -> "call-to-action";
-                        case "columns" -> "text";
-                        case "query" -> "posts";
-                        default -> category;
-                    });
-        }
-        return list;
+    /**
+     * The categories with the three names WordPress renamed answered by their new names, in place, keys kept: a list
+     * with gaps prints as an object.
+     */
+    private static JsonNode migrated(HeaderList categories) {
+        return categories
+                .map(category -> switch (category) {
+                    case "buttons" -> "call-to-action";
+                    case "columns" -> "text";
+                    case "query" -> "posts";
+                    default -> category;
+                })
+                .toJson();
     }
 }

@@ -3,6 +3,7 @@ package org.quarkword.blocks;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.fasterxml.jackson.databind.node.TextNode;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import java.util.ArrayList;
@@ -36,8 +37,9 @@ import org.quarkword.lib.wpkses.TextFields;
  * is removed. The pattern whose content is resolved is not itself on that chain, so a pattern that refers to itself has
  * that reference expanded once, and only the reference inside the inserted copy is removed. When the inserted pattern
  * has exactly one top-level block, that block's {@code metadata} gains {@code patternName} (the slug), {@code name}
- * (the title) and, when the pattern has them, {@code description} and {@code categories} (as registered), each
- * sanitized as a text field; the block's own metadata keeps its place and what the pattern does not set.
+ * (the title) and, when the pattern has them, {@code description} and {@code categories} (as registered, their keys
+ * kept: a list with gaps is written as an object), each sanitized as a text field; the block's own metadata keeps
+ * its place and what the pattern does not set, its own categories sanitized the same way, keys kept.
  *
  * <p>Unlike WordPress, the work is bounded: once {@code quarkword.blocks.max-resolved-blocks} blocks were inserted,
  * and wherever the patterns and blocks would nest deeper than the block parser reads ({@value #MAX_DEPTH} levels), the
@@ -252,20 +254,60 @@ public final class PatternResolver {
         // skipped, and a value that is not a list of text is read as PHP reads it
         text(metadata, "name", pattern.title());
         text(metadata, "description", pattern.description().orElse(null));
-        List<String> categories = pattern.categories().orElse(null);
+        // the pattern's categories keep their keys: a list with gaps is written as PHP writes such an array
+        HeaderList categories = pattern.categories().orElse(null);
         if (categories == null && metadata.get("categories") instanceof ArrayNode existing) {
-            categories = new ArrayList<>(existing.size());
+            List<String> values = new ArrayList<>(existing.size());
             for (JsonNode category : existing) {
-                categories.add(phpString(category));
+                values.add(phpString(category));
             }
+            categories = HeaderList.of(values);
         }
         if (categories != null && !categories.isEmpty()) {
-            ArrayNode sanitized = metadata.arrayNode(categories.size());
-            categories.forEach(category -> sanitized.add(TextFields.textField(category)));
-            metadata.set("categories", sanitized);
+            metadata.set("categories", categories.map(TextFields::textField).toJson());
+        } else if (categories == null
+                && metadata.get("categories") instanceof ObjectNode existing
+                && !existing.isEmpty()) {
+            // the block's own categories as an object: PHP's array keeps its keys, each value sanitized
+            metadata.set("categories", sanitizedKeepingKeys(existing));
+        } else if (categories == null && metadata.get("categories") instanceof TextNode existing) {
+            metadata.put("categories", TextFields.textField(existing.textValue()));
+        } else if (categories == null
+                && metadata.get("categories") instanceof JsonNode existing
+                && truthyScalar(existing)) {
+            // a number or boolean PHP calls true is sanitized as text: 5 is "5", true is "1"
+            metadata.put("categories", TextFields.textField(phpString(existing)));
         }
         attributes.set("metadata", metadata);
         return List.of(block.withAttributes(attributes));
+    }
+
+    /** A number other than zero, or {@code true}: a scalar PHP calls true that is not text. */
+    private static boolean truthyScalar(JsonNode value) {
+        if (value.isBoolean()) {
+            return value.booleanValue();
+        }
+        return value.isNumber() && value.doubleValue() != 0;
+    }
+
+    /**
+     * Each value of {@code object} sanitized as a text field (read as PHP casts it to text), under its key: written
+     * back as PHP's JSON encoding writes the array, a list when the keys are 0 to n-1 in order, else an object.
+     */
+    private static JsonNode sanitizedKeepingKeys(ObjectNode object) {
+        ObjectNode sanitized = object.objectNode();
+        boolean list = true;
+        int index = 0;
+        for (Map.Entry<String, JsonNode> field : object.properties()) {
+            list &= field.getKey().equals(Integer.toString(index++));
+            sanitized.put(field.getKey(), TextFields.textField(phpString(field.getValue())));
+        }
+        if (!list) {
+            return sanitized;
+        }
+        ArrayNode values = object.arrayNode(sanitized.size());
+        sanitized.forEach(values::add);
+        return values;
     }
 
     /** Sets the sanitized text of the pattern's value, else of the block's own, unless PHP calls it false. */
