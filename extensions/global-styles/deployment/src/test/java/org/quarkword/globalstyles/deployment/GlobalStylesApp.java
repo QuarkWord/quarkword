@@ -31,6 +31,7 @@ public final class GlobalStylesApp {
             "qwgs-db-partials/styles/blocks/fancy-only.json",
             "qwgs-db-partials/styles/blocks/old.json",
             "qwgs-db-partials/styles/blocks/spaced.json",
+            "qwgs-db-partials/styles/null-types.json",
             "qwgs-db-partials-kid/style.css",
             "qwgs-db-partials-kid/styles/blocks/card.json",
             "qwgs-duotone/style.css",

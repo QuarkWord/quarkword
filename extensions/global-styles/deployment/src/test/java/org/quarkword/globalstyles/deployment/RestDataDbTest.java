@@ -165,6 +165,31 @@ class RestDataDbTest {
     }
 
     @Test
+    void hc12VariationsAreTheThemeScopeOnly() throws Exception {
+        // the block style partials (blockTypes set in the file) are not listed, a versionless one included; a file
+        // whose blockTypes is null is a variation, and so is a file that does not decode (titled by its name); the
+        // child's own file comes last (php runs)
+        Map<String, List<String>> expected = Map.of(
+                REST,
+                List.of("Night", "Day", "Warm", "Serif"),
+                KID,
+                List.of("Night", "Day", "Warm", "Serif", "Kid Dark"),
+                "qwgs-db-partials",
+                List.of("broken", "Null Types"),
+                "qwgs-db-partials-kid",
+                List.of("broken", "Null Types"));
+        for (String theme : List.of(REST, KID, "qwgs-db-partials", "qwgs-db-partials-kid")) {
+            SiteId site = site(theme, null);
+            List<String> titles = onSite(
+                    site,
+                    () -> data().styleVariations().stream()
+                            .map(variation -> variation.path("title").asText())
+                            .toList());
+            assertThat(titles).as(theme).isEqualTo(expected.get(theme));
+        }
+    }
+
+    @Test
     void hc18UserLinksResolveAgainstTheActiveTheme() throws Exception {
         SiteId site = site(KID, null);
         List<ThemeFileLink> links = onSite(

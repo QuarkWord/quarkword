@@ -49,9 +49,15 @@ public class ResolvedGlobalStylesData implements GlobalStylesData {
         return new ThemeStyles(theme.settings(), object(theme.rawData().get("styles")));
     }
 
+    /**
+     * The theme scope of the active theme's style variations: the files whose {@code blockTypes} WordPress does not
+     * see as set, decided on each file as read, before the theme.json reading; the block scope (block style
+     * partials) is left out.
+     */
     @Override
     public List<JsonNode> styleVariations() {
         return resolver.activeBundle().styleVariations().stream()
+                .filter(variation -> !variation.blockScope())
                 .map(StyleVariation::data)
                 .toList();
     }
