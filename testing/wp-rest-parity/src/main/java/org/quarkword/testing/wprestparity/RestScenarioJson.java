@@ -30,7 +30,14 @@ import org.quarkword.testing.wprestparity.RestScenario.SetupStep;
  *            {"lock": "p:draft", "user": "dave", "age": 10}, {"own_site": "dave"},
  *            {"option": "permalink_structure", "value": ""}, {"leave": "bob"},
  *            {"media": "m:photo", "as": "carol", "fixture": {"fixture": "jpeg", "args": [64, 48]},
- *             "name": "photo.jpg", "type": "image/jpeg", "fields": {"post": "p:draft", "alt_text": "..."}}],
+ *             "name": "photo.jpg", "type": "image/jpeg", "fields": {"post": "p:draft", "alt_text": "..."}},
+ *            {"theme": "qwrest"}, {"user_global_styles": "g:user"},
+ *            {"template": "w:single", "as": "alice", "type": "wp_template", "status": "publish", "slug": "single",
+ *             "title": "...", "themes": ["qwrest"], "content": "...", "excerpt": "...",
+ *             "date_gmt": "2026-01-05T09:00:00", "area": "header", "origin": "theme", "is_wp_suggestion": true},
+ *            {"revision": "r:t1", "as": "alice", "post": "w:single", "title": "...", "content": "..."},
+ *            {"global_styles": "g:kid", "as": "alice", "theme": "qwrestkid", "status": "publish",
+ *             "content": "...", "date_gmt": "2026-02-01T09:00:00"}],
  *  "requests": [{"as": "alice", "method": "GET", "target": "/wp-json/wp/v2/users/{u:alice}",
  *                "headers": {"Accept": "application/json"}, "contentType": "application/json", "body": "{}"},
  *               {"as": "carol", "method": "POST", "target": "/wp-json/wp/v2/media",
@@ -68,6 +75,24 @@ public final class RestScenarioJson {
     private static final Set<String> LEAVE_KEYS = Set.of("leave");
     private static final Set<String> MEDIA_KEYS = Set.of("media", "as", "fixture", "name", "type", "fields");
     private static final Set<String> FIXTURE_KEYS = Set.of("fixture", "args");
+    private static final Set<String> THEME_KEYS = Set.of("theme");
+    private static final Set<String> TEMPLATE_KEYS = Set.of(
+            "template",
+            "as",
+            "type",
+            "status",
+            "slug",
+            "title",
+            "themes",
+            "content",
+            "excerpt",
+            "date_gmt",
+            "area",
+            "origin",
+            "is_wp_suggestion");
+    private static final Set<String> GLOBAL_STYLES_KEYS =
+            Set.of("global_styles", "as", "theme", "status", "content", "date_gmt");
+    private static final Set<String> USER_GLOBAL_STYLES_KEYS = Set.of("user_global_styles");
     private static final Set<String> REQUEST_KEYS = Set.of(
             "as",
             "method",
@@ -192,6 +217,34 @@ public final class RestScenarioJson {
                         node.set("fields", update.fields());
                     }
                 }
+                case SetupStep.Theme theme -> node.put("theme", theme.stylesheet());
+                case SetupStep.Template template -> {
+                    node.put("template", template.ref())
+                            .put("as", template.as())
+                            .put("type", template.type())
+                            .put("status", template.status())
+                            .put("slug", template.slug())
+                            .put("title", template.title());
+                    ArrayNode themes = node.putArray("themes");
+                    template.themes().forEach(themes::add);
+                    template.content().ifPresent(value -> node.put("content", value));
+                    template.excerpt().ifPresent(value -> node.put("excerpt", value));
+                    template.dateGmt().ifPresent(value -> node.put("date_gmt", value));
+                    template.area().ifPresent(value -> node.put("area", value));
+                    template.origin().ifPresent(value -> node.put("origin", value));
+                    if (template.isWpSuggestion()) {
+                        node.put("is_wp_suggestion", true);
+                    }
+                }
+                case SetupStep.GlobalStyles styles -> {
+                    node.put("global_styles", styles.ref())
+                            .put("as", styles.as())
+                            .put("theme", styles.theme())
+                            .put("status", styles.status())
+                            .put("content", styles.content());
+                    styles.dateGmt().ifPresent(value -> node.put("date_gmt", value));
+                }
+                case SetupStep.UserGlobalStyles user -> node.put("user_global_styles", user.ref());
                 case SetupStep.Media media -> {
                     node.put("media", media.ref()).put("as", media.as());
                     node.set("fixture", fixture(media.fixture()));
@@ -354,9 +407,65 @@ public final class RestScenarioJson {
                     text(step, "type"),
                     fields);
         }
+        if (step.has("theme") && !step.has("global_styles")) {
+            keys(step, THEME_KEYS, id + " theme step");
+            return new SetupStep.Theme(text(step, "theme"));
+        }
+        if (step.has("template")) {
+            keys(step, TEMPLATE_KEYS, id + " template step");
+            List<String> themes = new ArrayList<>();
+            JsonNode names = step.get("themes");
+            if (names != null) {
+                if (!names.isArray()) {
+                    throw new IllegalArgumentException(id + ": a template step's themes is a list of names");
+                }
+                for (JsonNode name : names) {
+                    if (!name.isTextual()) {
+                        throw new IllegalArgumentException(id + ": a template step's themes is a list of names");
+                    }
+                    themes.add(name.textValue());
+                }
+            }
+            boolean suggestion = false;
+            if (step.has("is_wp_suggestion")) {
+                if (!step.get("is_wp_suggestion").isBoolean()) {
+                    throw new IllegalArgumentException(id + ": a template step's is_wp_suggestion is true or false");
+                }
+                suggestion = step.get("is_wp_suggestion").booleanValue();
+            }
+            return new SetupStep.Template(
+                    text(step, "template"),
+                    text(step, "as"),
+                    text(step, "type"),
+                    text(step, "status"),
+                    text(step, "slug"),
+                    text(step, "title"),
+                    themes,
+                    optionalText(step, "content"),
+                    optionalText(step, "excerpt"),
+                    optionalText(step, "date_gmt"),
+                    optionalText(step, "area"),
+                    optionalText(step, "origin"),
+                    suggestion);
+        }
+        if (step.has("global_styles")) {
+            keys(step, GLOBAL_STYLES_KEYS, id + " global_styles step");
+            return new SetupStep.GlobalStyles(
+                    text(step, "global_styles"),
+                    text(step, "as"),
+                    text(step, "theme"),
+                    text(step, "status"),
+                    text(step, "content"),
+                    optionalText(step, "date_gmt"));
+        }
+        if (step.has("user_global_styles")) {
+            keys(step, USER_GLOBAL_STYLES_KEYS, id + " user_global_styles step");
+            return new SetupStep.UserGlobalStyles(text(step, "user_global_styles"));
+        }
         throw new IllegalArgumentException(
                 id + ": a setup step is a post, a term, a revision, an autosave, a draft, a lock, an own_site, an"
-                        + " option, a leave, a media or an update: " + step);
+                        + " option, a leave, a media, an update, a theme, a template, a global_styles or a"
+                        + " user_global_styles: " + step);
     }
 
     /** A fixture as JSON: {@code {"fixture": <name>, "args": ...}}, without {@code args} when it has none. */
@@ -525,6 +634,11 @@ public final class RestScenarioJson {
             throw new IllegalArgumentException("'" + key + "' must be a string in " + node);
         }
         return value.textValue();
+    }
+
+    /** The string at {@code key}, when the node has one; a value that is not a string fails as {@link #text} does. */
+    private static Optional<String> optionalText(JsonNode node, String key) {
+        return node.has(key) ? Optional.of(text(node, key)) : Optional.empty();
     }
 
     private static List<JsonNode> array(JsonNode node, String key, boolean optional) {

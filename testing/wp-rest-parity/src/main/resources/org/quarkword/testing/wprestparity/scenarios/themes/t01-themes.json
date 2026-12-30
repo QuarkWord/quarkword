@@ -1,0 +1,92 @@
+{
+  "id": "t01",
+  "rule": "the themes routes on a block theme site (QuarkWord's own qwrest active, its child qwrestkid and the default theme installed): the active theme's list and item for a contributor and an administrator, with and without context=edit, linking the active theme's user global styles post (the post WordPress creates on its first editor read, QuarkWord's seeded one); the child's item linking its own stored global styles post (an inactive theme with a post is linked as well) and the default theme's item for the administrator, both refused to the contributor (403); the site also holds a stored template row with a revision, which these routes do not show",
+  "setup": [
+    {
+      "theme": "qwrest"
+    },
+    {
+      "user_global_styles": "g:user"
+    },
+    {
+      "global_styles": "g:kid",
+      "as": "alice",
+      "theme": "qwrestkid",
+      "status": "publish",
+      "content": "{\"version\":3,\"isGlobalStylesUserThemeJSON\":true,\"styles\":{\"color\":{\"text\":\"#00aa00\"}}}",
+      "date_gmt": "2026-02-01T09:00:00"
+    },
+    {
+      "template": "w:single",
+      "as": "alice",
+      "type": "wp_template",
+      "status": "publish",
+      "slug": "single",
+      "title": "Single row",
+      "themes": [
+        "qwrest"
+      ],
+      "content": "<!-- wp:paragraph --><p>Single row</p><!-- /wp:paragraph -->",
+      "date_gmt": "2026-01-05T09:00:00"
+    },
+    {
+      "revision": "r:single-v2",
+      "as": "alice",
+      "post": "w:single",
+      "title": "Single row",
+      "content": "<!-- wp:paragraph --><p>Single row v2</p><!-- /wp:paragraph -->"
+    }
+  ],
+  "requests": [
+    {
+      "as": "dave",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/themes?status=active"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/themes?status=active"
+    },
+    {
+      "as": "dave",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/themes?context=edit&status=active"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/themes?context=edit&status=active"
+    },
+    {
+      "as": "dave",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/themes/qwrest"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/themes/qwrest?context=edit"
+    },
+    {
+      "as": "dave",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/themes/qwrestkid"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/themes/qwrestkid"
+    },
+    {
+      "as": "dave",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/themes/twentytwentyfive"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/themes/twentytwentyfive"
+    }
+  ]
+}

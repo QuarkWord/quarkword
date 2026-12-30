@@ -149,7 +149,7 @@ public interface Side extends AutoCloseable {
 
     /**
      * {@code target} with each resolved preview placeholder ({@code {preview:<base>:<id>}}) replaced by the query part
-     * of the post's preview link that {@code links} answers (WordPress: {@code p=…&preview_id=…&preview_nonce=…
+     * of the post's preview link that {@code links} answers (WordPress: {@code p=...&preview_id=...&preview_nonce=...
      * &preview=true}, its nonce bound to the session; QuarkWord: the same with its preview token).
      */
     static String resolvePreview(String target, PreviewLinks links) throws Exception {
@@ -292,6 +292,12 @@ public interface Side extends AutoCloseable {
         term.parentRef().ifPresent(parent -> body.put("parent", Objects.requireNonNull(refs.get(parent), parent)));
         return body.toString();
     }
+
+    /**
+     * The site option of WordPress's must-use plugin that names a scenario site's active theme (a theme step): the
+     * plugin answers it as the site's {@code stylesheet} and that theme's parent (or itself) as its {@code template}.
+     */
+    String THEME_SWITCH = "qw_parity_theme";
 
     /** The WordPress side: {@link WordPressRestSite}'s REST API and its rest-setup.php operations. */
     static Side wordpress(WordPressRestSite site) {
@@ -445,6 +451,40 @@ public interface Side extends AutoCloseable {
                         args.put("site", sitePath).put("user", leave.user());
                         site.operation("leave", args);
                     }
+                    case SetupStep.Theme theme -> {
+                        // harness rule: the must-use plugin answers the site's stylesheet and template options
+                        ObjectNode args = OracleJson.MAPPER.createObjectNode();
+                        args.put("site", sitePath).put("name", THEME_SWITCH).put("value", theme.stylesheet());
+                        site.operation("option", args);
+                    }
+                    case SetupStep.Template template ->
+                        created.put(
+                                template.ref(),
+                                site.operation("template", templateArgs(sitePath, template))
+                                        .path("id")
+                                        .longValue());
+                    case SetupStep.GlobalStyles styles -> {
+                        ObjectNode args = OracleJson.MAPPER.createObjectNode();
+                        args.put("site", sitePath)
+                                .put("as", styles.as())
+                                .put("theme", styles.theme())
+                                .put("status", styles.status())
+                                .put("content", styles.content());
+                        styles.dateGmt().ifPresent(date -> args.put("date", date.replace('T', ' ')));
+                        created.put(
+                                styles.ref(),
+                                site.operation("global_styles", args).path("id").longValue());
+                    }
+                    case SetupStep.UserGlobalStyles user -> {
+                        ObjectNode args = OracleJson.MAPPER.createObjectNode().put("site", sitePath);
+                        long id = site.operation("user_global_styles", args)
+                                .path("id")
+                                .longValue();
+                        if (id <= 0) {
+                            throw new IllegalStateException("WordPress setup " + user + ": no user post");
+                        }
+                        created.put(user.ref(), id);
+                    }
                     case SetupStep.Media media -> {
                         Exchange answer = send(
                                 sitePath,
@@ -471,6 +511,26 @@ public interface Side extends AutoCloseable {
                 site.operation("backdate", args);
             }
             return created;
+        }
+
+        /** The arguments of the {@code template} operation for a template step on the site at {@code sitePath}. */
+        static ObjectNode templateArgs(String sitePath, SetupStep.Template template) {
+            ObjectNode args = OracleJson.MAPPER.createObjectNode();
+            args.put("site", sitePath)
+                    .put("as", template.as())
+                    .put("type", template.type())
+                    .put("status", template.status())
+                    .put("slug", template.slug())
+                    .put("title", template.title());
+            ArrayNode themes = args.putArray("themes");
+            template.themes().forEach(themes::add);
+            template.content().ifPresent(value -> args.put("content", value));
+            template.excerpt().ifPresent(value -> args.put("excerpt", value));
+            template.dateGmt().ifPresent(value -> args.put("date", value.replace('T', ' ')));
+            template.area().ifPresent(value -> args.put("area", value));
+            template.origin().ifPresent(value -> args.put("origin", value));
+            args.put("is_wp_suggestion", template.isWpSuggestion());
+            return args;
         }
 
         /**

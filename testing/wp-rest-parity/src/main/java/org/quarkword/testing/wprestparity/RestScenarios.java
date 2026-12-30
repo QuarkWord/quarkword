@@ -54,6 +54,26 @@ public final class RestScenarios {
         return List.copyOf(out);
     }
 
+    /** The folder of the block themes' scenarios, under {@link #RESOURCES}. */
+    static final String THEMES = "themes/";
+
+    /**
+     * The block themes' scenarios ({@code scenarios/themes/index.txt}, in its order), played by the theme application's
+     * parity run on sites whose first setup step picks a block theme; never part of {@link #all()}.
+     */
+    public static List<RestScenario> themes() {
+        List<RestScenario> out = new ArrayList<>();
+        for (String file : index(THEMES)) {
+            String json = resource(THEMES + file);
+            try {
+                out.add(RestScenarioJson.read(json));
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException(RESOURCES + THEMES + file + ": " + e.getMessage(), e);
+            }
+        }
+        return List.copyOf(out);
+    }
+
     /** {@code count} generated scenarios, the same for the same seed on every run; ids {@code <seed>-<nnn>}. */
     public static List<RestScenario> generated(String seed, int count) {
         List<Draft> drafts = GeneratedCases.sample(DRAFTS, seed, count);
@@ -87,8 +107,13 @@ public final class RestScenarios {
 
     /** The scenario file names listed in {@code index.txt}. */
     static List<String> index() {
+        return index("");
+    }
+
+    /** The scenario file names listed in {@code <folder>index.txt}. */
+    static List<String> index(String folder) {
         List<String> files = new ArrayList<>();
-        for (String line : resource("index.txt").lines().toList()) {
+        for (String line : resource(folder + "index.txt").lines().toList()) {
             String name = line.strip();
             if (!name.isEmpty() && !name.startsWith("#")) {
                 files.add(name);

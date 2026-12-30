@@ -494,6 +494,44 @@ class NormalizerTest {
     }
 
     @Test
+    void globalStylesAndTemplateRowIdsAreLookedUpByTheirKind() {
+        Normalizer.Refs refs = Normalizer.Refs.of(Map.of("g:user", 9L, "p:a", 9L, "w:single", 12L, "u:carol", 12L));
+        // a theme record's user global styles link names the post by its own kind, whatever other ref has its id
+        assertThat(normalizer
+                        .body(
+                                json("{\"stylesheet\":\"qwrest\",\"_links\":{\"wp:user-global-styles\":[{\"href\":"
+                                        + "\"http://localhost/s/wp-json/wp/v2/global-styles/9\"}]}}"),
+                                refs,
+                                "/s/",
+                                Normalizer.Kind.ofTarget("/wp-json/wp/v2/themes?status=active"))
+                        .toString())
+                .isEqualTo("{\"stylesheet\":\"qwrest\",\"_links\":{\"wp:user-global-styles\":[{\"href\":"
+                        + "\"http://{host}{site}/wp-json/wp/v2/global-styles/g:user\"}]}}");
+        // the global styles item's own id, and a template's row id
+        assertThat(normalizer
+                        .body(
+                                json("{\"id\":9,\"_links\":{\"self\":[{\"href\":"
+                                        + "\"http://localhost/s/wp-json/wp/v2/global-styles/9\"}]}}"),
+                                refs,
+                                "/s/",
+                                Normalizer.Kind.ofTarget("/wp-json/wp/v2/global-styles/9"))
+                        .toString())
+                .isEqualTo("{\"id\":\"g:user\",\"_links\":{\"self\":[{\"href\":"
+                        + "\"http://{host}{site}/wp-json/wp/v2/global-styles/g:user\"}]}}");
+        assertThat(normalizer
+                        .body(
+                                json("{\"id\":\"qwrest//single\",\"wp_id\":12,\"author\":12}"),
+                                refs,
+                                "/s/",
+                                Normalizer.Kind.ofTarget("/wp-json/wp/v2/templates/qwrest//single"))
+                        .toString())
+                .isEqualTo("{\"id\":\"qwrest//single\",\"wp_id\":\"w:single\",\"author\":\"u:carol\"}");
+        // the themes' variations route keeps its words
+        assertThat(normalizer.route("/wp/v2/global-styles/themes/qwrest/variations", refs))
+                .isEqualTo("/wp/v2/global-styles/themes/qwrest/variations");
+    }
+
+    @Test
     void navigationMenuIdsArePosts() {
         Normalizer.Refs refs = Normalizer.Refs.of(Map.of("p:menu", 4L, "u:carol", 4L, "r:v1", 4L));
         // the fallback's answer names a menu: its id and its self link are posts

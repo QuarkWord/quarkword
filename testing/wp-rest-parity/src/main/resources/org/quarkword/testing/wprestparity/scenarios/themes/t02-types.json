@@ -1,0 +1,65 @@
+{
+  "id": "t02",
+  "rule": "the post types on a block theme site (qwrest active; the custom type book left out, as the theme application has none): the list in the view and edit contexts for anonymous, a contributor and an administrator, and the template, template part and global styles types' items in view and edit for a contributor and an administrator",
+  "setup": [
+    {
+      "theme": "qwrest"
+    },
+    {
+      "option": "qw_parity_book_type",
+      "value": "0"
+    }
+  ],
+  "requests": [
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/types"
+    },
+    {
+      "as": "dave",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/types?context=edit"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/types?context=edit"
+    },
+    {
+      "as": "dave",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/types/wp_template"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/types/wp_template?context=edit"
+    },
+    {
+      "as": "dave",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/types/wp_template_part?context=edit"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/types/wp_template_part?context=edit"
+    },
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/types/wp_global_styles"
+    },
+    {
+      "as": "dave",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/types/wp_global_styles?context=edit"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/types/wp_global_styles?context=edit"
+    }
+  ]
+}

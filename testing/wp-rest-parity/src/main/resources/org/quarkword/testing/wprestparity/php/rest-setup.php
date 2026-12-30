@@ -113,6 +113,15 @@
  *                                  processed_authors (old id to new id each), output (the importer's printed text, one
  *                                  line per <br> or paragraph), included (the importer's files PHP loaded, relative to
  *                                  the plugin directory)}
+ * Theme operations (the block themes' REST parity run; each a harness rule):
+ *   template {site, as, type, status, slug, title, themes, content?, excerpt?, date?, area?, origin?,
+ *            is_wp_suggestion?}  a wp_template or wp_template_part post written by "as" (its fields as given), in
+ *                                  the wp_theme terms "themes" (in that order), its wp_template_part_area term "area",
+ *                                  the meta origin and is_wp_suggestion; answers {id}
+ *   global_styles {site, as, theme, status, content, date?}  a wp_global_styles post of the theme, its content stored
+ *                                  as given; answers {id}
+ *   user_global_styles {site}      the active theme's user global styles post, created by alice when missing (as the
+ *                                  editor's first read creates it); answers {id}
  * The script calls WordPress functions; every rule it applies itself is marked "Harness rule" where it happens.
  */
 
@@ -486,6 +495,119 @@ function qw_revision(array $input): array
         throw new RuntimeException("the update of post $post made no revision");
     }
     return ['id' => (int) max($new), 'made' => count($new)];
+}
+
+/**
+ * Harness rule: a stored template or template part as the scenario names it, written by "as" with wp_insert_post, its
+ * fields stored as given (the save filters removed, as a stored row), then its wp_theme terms in the given order (each
+ * created when the site has none of that name), its area term, and the meta origin and is_wp_suggestion (stored only
+ * when true).
+ */
+function qw_template(array $input): array
+{
+    switch_to_blog(qw_site_id((string) $input['site']));
+    $author = qw_user_id($input, 'as');
+    wp_set_current_user($author);
+    kses_remove_filters();
+    $type = (string) $input['type'];
+    if (!in_array($type, ['wp_template', 'wp_template_part'], true)) {
+        throw new InvalidArgumentException("not a template type: $type");
+    }
+    $args = [
+        'post_type' => $type,
+        'post_status' => (string) $input['status'],
+        'post_name' => (string) $input['slug'],
+        'post_title' => (string) $input['title'],
+        'post_content' => (string) ($input['content'] ?? ''),
+        'post_excerpt' => (string) ($input['excerpt'] ?? ''),
+        'post_author' => $author,
+    ];
+    if (isset($input['date'])) {
+        $args['post_date'] = (string) $input['date'];
+        $args['post_date_gmt'] = (string) $input['date'];
+    }
+    // wp_insert_post unslashes what it is given, as a form's or a REST request's fields arrive slashed
+    $id = wp_insert_post(wp_slash($args), true);
+    if (is_wp_error($id)) {
+        wp_set_current_user(0);
+        restore_current_blog();
+        throw new RuntimeException('wp_insert_post: ' . $id->get_error_code());
+    }
+    $themes = array_map('strval', (array) ($input['themes'] ?? []));
+    if ([] !== $themes) {
+        $set = wp_set_object_terms((int) $id, $themes, 'wp_theme');
+        if (is_wp_error($set)) {
+            throw new RuntimeException('wp_set_object_terms(wp_theme): ' . $set->get_error_code());
+        }
+    }
+    if (isset($input['area'])) {
+        $set = wp_set_object_terms((int) $id, (string) $input['area'], 'wp_template_part_area');
+        if (is_wp_error($set)) {
+            throw new RuntimeException('wp_set_object_terms(wp_template_part_area): ' . $set->get_error_code());
+        }
+    }
+    if (isset($input['origin'])) {
+        update_post_meta((int) $id, 'origin', (string) $input['origin']);
+    }
+    if (!empty($input['is_wp_suggestion'])) {
+        update_post_meta((int) $id, 'is_wp_suggestion', true);
+    }
+    wp_set_current_user(0);
+    restore_current_blog();
+    return ['id' => (int) $id];
+}
+
+/**
+ * Harness rule: a stored global styles post of "theme", named as WordPress names one ("Custom Styles",
+ * wp-global-styles-<theme>), written by "as" with its content as given (the save filters removed, as a stored row),
+ * in the wp_theme term of that name.
+ */
+function qw_global_styles(array $input): array
+{
+    switch_to_blog(qw_site_id((string) $input['site']));
+    $author = qw_user_id($input, 'as');
+    wp_set_current_user($author);
+    kses_remove_filters();
+    $theme = (string) $input['theme'];
+    $args = [
+        'post_type' => 'wp_global_styles',
+        'post_status' => (string) $input['status'],
+        'post_title' => 'Custom Styles',
+        'post_name' => 'wp-global-styles-' . urlencode($theme),
+        'post_content' => (string) $input['content'],
+        'post_author' => $author,
+    ];
+    if (isset($input['date'])) {
+        $args['post_date'] = (string) $input['date'];
+        $args['post_date_gmt'] = (string) $input['date'];
+    }
+    $id = wp_insert_post(wp_slash($args), true);
+    if (is_wp_error($id)) {
+        wp_set_current_user(0);
+        restore_current_blog();
+        throw new RuntimeException('wp_insert_post: ' . $id->get_error_code());
+    }
+    $set = wp_set_object_terms((int) $id, $theme, 'wp_theme');
+    if (is_wp_error($set)) {
+        throw new RuntimeException('wp_set_object_terms(wp_theme): ' . $set->get_error_code());
+    }
+    wp_set_current_user(0);
+    restore_current_blog();
+    return ['id' => (int) $id];
+}
+
+/**
+ * The user global styles post of the site's active theme as WordPress's first editor read makes it: the resolver's
+ * public lookup that creates a missing post, as alice (harness rule: the setup's user); answers its id.
+ */
+function qw_user_global_styles(array $input): array
+{
+    switch_to_blog(qw_site_id((string) $input['site']));
+    wp_set_current_user(qw_user_id(['user' => 'alice']));
+    $id = WP_Theme_JSON_Resolver::get_user_global_styles_post_id();
+    wp_set_current_user(0);
+    restore_current_blog();
+    return ['id' => (int) $id];
 }
 
 /** Harness rule: the edit lock as the editor writes it, aged by "age" seconds. */
@@ -1610,6 +1732,9 @@ try {
         'imagick_info' => qw_imagick_info(),
         'image_files' => qw_image_files($qw_input),
         'import_wxr' => qw_import_wxr($qw_input),
+        'template' => qw_template($qw_input),
+        'global_styles' => qw_global_styles($qw_input),
+        'user_global_styles' => qw_user_global_styles($qw_input),
         default => throw new InvalidArgumentException("unknown operation $qw_mode"),
     };
     qw_write($qw_output_file, ['out' => $qw_out]);

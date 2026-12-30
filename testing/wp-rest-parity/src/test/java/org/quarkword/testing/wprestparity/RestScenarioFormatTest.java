@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
+import org.quarkword.testing.wporacle.OracleJson;
 
 class RestScenarioFormatTest {
 
@@ -151,6 +152,127 @@ class RestScenarioFormatTest {
         assertThatThrownBy(() -> RestScenarioJson.read(
                         scenario("{\"draft\":\"p:new\",\"as\":\"carol\",\"type\":\"post\",\"title\":\"x\"}", get)))
                 .hasMessageContaining("unknown key title");
+    }
+
+    static final String THEME_ROW = "{\"template\":\"w:single\",\"as\":\"alice\",\"type\":\"wp_template\","
+            + "\"status\":\"publish\",\"slug\":\"single\",\"title\":\"Single\",\"themes\":[\"qwrest\",\"aaa\"],"
+            + "\"content\":\"<!-- wp:paragraph --><p>Row</p><!-- /wp:paragraph -->\",\"excerpt\":\"e\","
+            + "\"date_gmt\":\"2026-01-05T09:00:00\",\"origin\":\"theme\",\"is_wp_suggestion\":true}";
+
+    @Test
+    void themeTemplateAndGlobalStylesStepsReadAndRoundTrip() {
+        String setup = "{\"theme\":\"qwrest\"},{\"user_global_styles\":\"g:user\"}," + THEME_ROW
+                + ",{\"template\":\"w:header\",\"as\":\"bob\",\"type\":\"wp_template_part\",\"status\":\"draft\","
+                + "\"slug\":\"header\",\"title\":\"Header\",\"themes\":[\"qwrest\"],\"area\":\"header\"},"
+                + "{\"revision\":\"r:v1\",\"as\":\"alice\",\"post\":\"w:single\",\"title\":\"Single\","
+                + "\"content\":\"v1\"},"
+                + "{\"global_styles\":\"g:kid\",\"as\":\"alice\",\"theme\":\"qwrestkid\",\"status\":\"publish\","
+                + "\"content\":\"{\\\"version\\\":3,\\\"isGlobalStylesUserThemeJSON\\\":true}\","
+                + "\"date_gmt\":\"2026-02-01T09:00:00\"}";
+        String get = "{\"as\":\"alice\",\"method\":\"GET\",\"target\":"
+                + "\"/wp-json/wp/v2/global-styles/{g:user}?x={g:kid}&y={w:single}&z={w:header}&r={r:v1}\"}";
+        RestScenario read = RestScenarioJson.read(scenario(setup, get));
+        assertThat(read.setup().get(0)).isEqualTo(new RestScenario.SetupStep.Theme("qwrest"));
+        assertThat(read.setup().get(1)).isEqualTo(new RestScenario.SetupStep.UserGlobalStyles("g:user"));
+        RestScenario.SetupStep.Template row =
+                (RestScenario.SetupStep.Template) read.setup().get(2);
+        assertThat(row.ref()).isEqualTo("w:single");
+        assertThat(row.type()).isEqualTo("wp_template");
+        assertThat(row.themes()).containsExactly("qwrest", "aaa");
+        assertThat(row.content()).contains("<!-- wp:paragraph --><p>Row</p><!-- /wp:paragraph -->");
+        assertThat(row.excerpt()).contains("e");
+        assertThat(row.dateGmt()).contains("2026-01-05T09:00:00");
+        assertThat(row.area()).isEmpty();
+        assertThat(row.origin()).contains("theme");
+        assertThat(row.isWpSuggestion()).isTrue();
+        RestScenario.SetupStep.Template part =
+                (RestScenario.SetupStep.Template) read.setup().get(3);
+        assertThat(part.area()).contains("header");
+        assertThat(part.content()).isEmpty();
+        assertThat(part.isWpSuggestion()).isFalse();
+        RestScenario.SetupStep.GlobalStyles kid =
+                (RestScenario.SetupStep.GlobalStyles) read.setup().get(5);
+        assertThat(kid.theme()).isEqualTo("qwrestkid");
+        assertThat(kid.content()).isEqualTo("{\"version\":3,\"isGlobalStylesUserThemeJSON\":true}");
+        assertThat(kid.dateGmt()).contains("2026-02-01T09:00:00");
+        // the steps survive being written and read back, and their refs resolve in requests
+        assertThat(RestScenarioJson.read(RestScenarioJson.write(read)))
+                .usingRecursiveComparison()
+                .isEqualTo(read);
+        assertThat(RestScenario.resolve(
+                                read.requests().get(0),
+                                Map.of("g:user", 4L, "g:kid", 5L, "w:single", 6L, "w:header", 7L, "r:v1", 8L))
+                        .target())
+                .isEqualTo("/wp-json/wp/v2/global-styles/4?x=5&y=6&z=7&r=8");
+        assertThat(read.postTypes())
+                .containsEntry("w:single", "wp_template")
+                .containsEntry("w:header", "wp_template_part");
+    }
+
+    @Test
+    void themeTemplateAndGlobalStylesStepsAreValidated() {
+        assertThatThrownBy(() -> RestScenarioJson.read(scenario("{\"theme\":\"\"}", GET_ROOT)))
+                .hasMessageContaining("a theme step names a stylesheet");
+        // the stylesheet becomes a folder name on WordPress's side: one plain folder name only
+        for (String bad : List.of("../x", "a/b", "a\\b", "..", "a\u0000b", "QWRest", "qw rest", "x".repeat(65))) {
+            assertThatThrownBy(() -> RestScenarioJson.read(
+                            scenario("{\"theme\":" + OracleJson.MAPPER.writeValueAsString(bad) + "}", GET_ROOT)))
+                    .as("theme %s", bad)
+                    .hasMessageContaining("a theme step names a stylesheet, one plain folder name");
+        }
+        assertThat(RestScenarioJson.read(scenario("{\"theme\":\"qwrest_kid-2\"}", GET_ROOT))
+                        .setup())
+                .containsExactly(new RestScenario.SetupStep.Theme("qwrest_kid-2"));
+        assertThatThrownBy(() -> RestScenarioJson.read(scenario("{\"theme\":\"qwrest\",\"as\":\"alice\"}", GET_ROOT)))
+                .hasMessageContaining("unknown key as");
+        assertThatThrownBy(() -> RestScenarioJson.read(scenario("{\"user_global_styles\":\"p:user\"}", GET_ROOT)))
+                .hasMessageContaining("not a g: ref: p:user");
+        assertThatThrownBy(() -> RestScenarioJson.read(scenario(THEME_ROW.replace("w:single", "p:single"), GET_ROOT)))
+                .hasMessageContaining("not a w: ref: p:single");
+        assertThatThrownBy(() ->
+                        RestScenarioJson.read(scenario(THEME_ROW.replace("\"wp_template\"", "\"post\""), GET_ROOT)))
+                .hasMessageContaining("a template step's type is wp_template or wp_template_part");
+        assertThatThrownBy(() -> RestScenarioJson.read(
+                        scenario(THEME_ROW.replace("[\"qwrest\",\"aaa\"]", "[\"qwrest\",3]"), GET_ROOT)))
+                .hasMessageContaining("themes is a list of names");
+        assertThatThrownBy(() -> RestScenarioJson.read(
+                        scenario(THEME_ROW.replace("\"as\":\"alice\"", "\"as\":\"anonymous\""), GET_ROOT)))
+                .hasMessageContaining("unknown caller 'anonymous'");
+        assertThatThrownBy(() ->
+                        RestScenarioJson.read(scenario(THEME_ROW.replace("\"origin\"", "\"menu_order\""), GET_ROOT)))
+                .hasMessageContaining("unknown key menu_order");
+        assertThatThrownBy(() -> RestScenarioJson.read(scenario(THEME_ROW.replace("true}", "\"yes\"}"), GET_ROOT)))
+                .hasMessageContaining("is_wp_suggestion is true or false");
+        assertThatThrownBy(() -> RestScenarioJson.read(scenario(
+                        "{\"global_styles\":\"g:x\",\"as\":\"alice\",\"theme\":\"qwrest\",\"status\":\"publish\"}",
+                        GET_ROOT)))
+                .hasMessageContaining("'content' must be a string");
+        assertThatThrownBy(() -> RestScenarioJson.read(
+                        scenario("{\"user_global_styles\":\"g:x\"},{\"user_global_styles\":\"g:x\"}", GET_ROOT)))
+                .hasMessageContaining("ref g:x is defined twice");
+        // a template row's revisions are revision steps naming its w: ref
+        assertThatThrownBy(() -> RestScenarioJson.read(scenario(
+                        "{\"revision\":\"r:v1\",\"as\":\"alice\",\"post\":\"g:x\",\"title\":\"t\",\"content\":\"c\"}",
+                        GET_ROOT)))
+                .hasMessageContaining("g:x is used before it is defined");
+    }
+
+    @Test
+    void theThemeScenariosReadAndAreApartFromTheClassicOnes() {
+        List<RestScenario> themes = RestScenarios.themes();
+        assertThat(themes).isNotEmpty();
+        Set<String> ids = new HashSet<>();
+        for (RestScenario scenario : themes) {
+            assertThat(ids.add(scenario.id())).as("unique id %s", scenario.id()).isTrue();
+            assertThat(scenario.id()).startsWith("t");
+            assertThat(RestScenarioJson.read(RestScenarioJson.write(scenario)))
+                    .usingRecursiveComparison()
+                    .isEqualTo(scenario);
+            // every theme scenario chooses its site's theme first: the theme application's sites start with another
+            assertThat(scenario.setup()).first().isInstanceOf(RestScenario.SetupStep.Theme.class);
+        }
+        assertThat(ids).contains("t01", "t02");
+        assertThat(RestScenarios.handWritten()).extracting(RestScenario::id).doesNotContainAnyElementsOf(ids);
     }
 
     static final String POST_A =

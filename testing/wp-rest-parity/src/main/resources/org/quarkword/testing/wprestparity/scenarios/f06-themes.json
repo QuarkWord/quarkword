@@ -5,6 +5,9 @@
     {
       "option": "qw_parity_quarkword_theme",
       "value": "1"
+    },
+    {
+      "user_global_styles": "g:user"
     }
   ],
   "requests": [

@@ -39,7 +39,10 @@
  *     rest_attachment_trashable answer true (the stand-in for MEDIA_TRASH); qw_parity_hidden_type registers the public
  *     custom type qw_hidden with show_in_rest false.
  *   - editor-extras switches (site options "1"): qw_parity_quarkword_theme answers "quarkword" (the harness's classic
- *     theme, php/qw-theme/) for the options stylesheet and template; qw_parity_no_core_patterns removes the theme
+ *     theme, php/qw-theme/) for the options stylesheet and template; without it, a site option qw_parity_theme holding
+ *     a stylesheet (a theme folder WordPressRestSite.withThemes copied, or one of the tree's own) answers that
+ *     stylesheet for the option stylesheet and its parent (the "Template" header of its style.css, or itself) for the
+ *     option template, so a scenario site runs a block theme; qw_parity_no_core_patterns removes the theme
  *     support core-block-patterns at after_setup_theme (priority 100, after the theme's own setup);
  *     qw_parity_patterns registers the patterns qp/inner, qp/outer and qp/plain at init; qw_parity_block_types
  *     registers the block types acme/notice, acme/supports and the qw-probe/* types (one support or two each, titled
@@ -330,11 +333,35 @@ add_action('init', 'qw_parity_register_hidden', 10);
 // ---- editor-extras switches (EditorExtrasFactsDbTest) ---------------------------------------------------------------
 
 foreach (['pre_option_stylesheet', 'pre_option_template'] as $qw_theme_option) {
-    add_filter($qw_theme_option, static function ($value) {
-        return '1' === get_option('qw_parity_quarkword_theme') ? 'quarkword' : $value;
+    add_filter($qw_theme_option, static function ($value) use ($qw_theme_option) {
+        if ('1' === get_option('qw_parity_quarkword_theme')) {
+            return 'quarkword';
+        }
+        $theme = get_option('qw_parity_theme');
+        if (is_string($theme) && '' !== $theme) {
+            return 'pre_option_template' === $qw_theme_option ? qw_parity_theme_template($theme) : $theme;
+        }
+        return $value;
     });
 }
 unset($qw_theme_option);
+
+/**
+ * Harness rule: the template of the theme a site's qw_parity_theme names, read from its style.css header as WordPress
+ * reads a theme's header (get_file_data, the "Template" field): its parent, or the theme itself when it names none.
+ * Read from the file, not through wp_get_theme(), which asks the template option again.
+ */
+function qw_parity_theme_template(string $stylesheet): string
+{
+    static $templates = [];
+    if (!isset($templates[$stylesheet])) {
+        $file = WP_CONTENT_DIR . '/themes/' . $stylesheet . '/style.css';
+        $header = is_file($file) ? get_file_data($file, ['Template' => 'Template'], 'theme') : [];
+        $parent = trim((string) ($header['Template'] ?? ''));
+        $templates[$stylesheet] = '' === $parent ? $stylesheet : $parent;
+    }
+    return $templates[$stylesheet];
+}
 
 add_action('after_setup_theme', static function (): void {
     if ('1' === get_option('qw_parity_no_core_patterns')) {

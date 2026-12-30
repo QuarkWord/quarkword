@@ -14,6 +14,7 @@ import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
@@ -21,6 +22,7 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.Duration;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -31,6 +33,7 @@ import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Stream;
 import org.quarkword.testing.wporacle.OracleJson;
 import org.quarkword.testing.wporacle.PinnedRepository;
 import org.quarkword.testing.wporacle.WordPressSources;
@@ -53,9 +56,11 @@ import org.quarkword.testing.wpscenario.WordPressScenarioOracle;
  * two or more, a request WordPress makes to its own host reaches the server (the plugin's loopback rule) instead of
  * blocking the only worker. {@link #installImporter()} copies the pinned WordPress Importer 0.9.6 into the tree's
  * {@code wp-content/plugins/wordpress-importer/} for rest-setup.php's {@code import_wxr} operation; it is removed with
- * the plugin. Because the plugin, the theme, the importer and the uploads folders live in the shared tree, one process
- * at a time serves a tree: a site waits for the tree's lock file ({@code wp-content/qw-rest-site.lock}) while another
- * process's sites are open, as in a parallel Maven build where two modules' parity tests run at once.
+ * the plugin. {@link #withThemes} copies theme folders (QuarkWord's own test themes) into {@code wp-content/themes/}
+ * beside the harness theme; they are removed with it. Because the plugin, the themes, the importer and the uploads
+ * folders live in the shared tree, one process at a time serves a tree: a site waits for the tree's lock file
+ * ({@code wp-content/qw-rest-site.lock}) while another process's sites are open, as in a parallel Maven build where
+ * two modules' parity tests run at once.
  */
 public final class WordPressRestSite implements AutoCloseable {
 
@@ -117,6 +122,9 @@ public final class WordPressRestSite implements AutoCloseable {
         int users;
         /** The importer plugin a site of this JVM installed in the tree; removed with the lease. */
         Path importer;
+
+        /** The theme folders sites of this JVM copied into the tree ({@link #withThemes}); removed with the lease. */
+        final Set<Path> themes = new TreeSet<>();
 
         TreeLease(FileChannel channel, FileLock lock) {
             this.channel = channel;
@@ -314,6 +322,128 @@ public final class WordPressRestSite implements AutoCloseable {
         return files;
     }
 
+    /** The record of the theme folders the harness copied, in the tree's {@code wp-content/}. */
+    static final String THEMES_RECORD = "qw-rest-themes.txt";
+
+    /**
+     * Harness rule: copies each theme folder of {@code themes} (by its directory name under {@code wp-content/themes/})
+     * byte for byte into the shared tree, where WordPress finds it beside its own themes and the harness theme; a site
+     * then uses one through a theme step (the must-use plugin's {@code qw_parity_theme}). A name is one plain folder
+     * name (lower-case letters, digits, {@code -} and {@code _}), never the harness theme's; a folder of that name
+     * already in the tree is replaced only when the harness copied it (a leftover of an earlier run, named in
+     * {@value #THEMES_RECORD}), else the call fails. The folders are removed when the last site of this JVM on the tree
+     * closes. Answers this site.
+     */
+    public WordPressRestSite withThemes(Map<String, Path> themes) throws IOException {
+        Objects.requireNonNull(themes, "themes");
+        for (Map.Entry<String, Path> theme : themes.entrySet()) {
+            String name = theme.getKey();
+            if (!plainName(name) || name.equals(THEME)) {
+                throw new IllegalArgumentException("not a theme folder name the harness may write: " + name);
+            }
+            if (!Files.isRegularFile(theme.getValue().resolve("style.css"))) {
+                throw new IllegalArgumentException("not a theme folder (no style.css): " + theme.getValue());
+            }
+        }
+        Path root = wordpress.resolve("wp-content").resolve("themes");
+        Path record = wordpress.resolve("wp-content").resolve(THEMES_RECORD);
+        synchronized (LEASES) {
+            TreeLease lease = LEASES.get(wordpress);
+            if (lease == null || !leased) {
+                throw new IllegalStateException("the site is closed");
+            }
+            Set<String> recorded = new TreeSet<>();
+            if (Files.isRegularFile(record)) {
+                recorded.addAll(Files.readAllLines(record, StandardCharsets.UTF_8));
+            }
+            for (Map.Entry<String, Path> theme : themes.entrySet()) {
+                Path target = root.resolve(theme.getKey());
+                if (Files.exists(target, LinkOption.NOFOLLOW_LINKS)
+                        && !recorded.contains(theme.getKey())
+                        && !lease.themes.contains(target)) {
+                    throw new IllegalArgumentException(
+                            "the tree already has a theme " + theme.getKey() + " the harness did not copy: " + target);
+                }
+            }
+            for (Map.Entry<String, Path> theme : themes.entrySet()) {
+                Path target = root.resolve(theme.getKey());
+                recorded.add(theme.getKey());
+                Files.write(record, recorded, StandardCharsets.UTF_8);
+                lease.themes.add(target);
+                removeFolder(target);
+                copyFolder(theme.getValue(), target);
+            }
+        }
+        return this;
+    }
+
+    /** A plain theme folder name: 1 to 64 lower-case letters, digits, {@code -} and {@code _}. */
+    static boolean plainName(String name) {
+        if (name.isEmpty() || name.length() > 64) {
+            return false;
+        }
+        for (int i = 0; i < name.length(); i++) {
+            char c = name.charAt(i);
+            if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '_')) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Copies the regular files and folders under {@code source} to {@code target} (symbolic links are refused). */
+    private static void copyFolder(Path source, Path target) throws IOException {
+        try (Stream<Path> walk = Files.walk(source)) {
+            for (Path from : walk.sorted().toList()) {
+                Path to = target.resolve(source.relativize(from).toString());
+                if (Files.isSymbolicLink(from)) {
+                    throw new IllegalArgumentException("a theme folder holds no symbolic link: " + from);
+                } else if (Files.isDirectory(from)) {
+                    Files.createDirectories(to);
+                } else {
+                    Files.copy(from, to, StandardCopyOption.REPLACE_EXISTING);
+                }
+            }
+        }
+    }
+
+    /** Removes a folder with everything in it, not following links; nothing when it does not exist. */
+    private static void removeFolder(Path folder) throws IOException {
+        if (!Files.exists(folder, LinkOption.NOFOLLOW_LINKS)) {
+            return;
+        }
+        try (Stream<Path> walk = Files.walk(folder)) {
+            for (Path file : walk.sorted(Comparator.reverseOrder()).toList()) {
+                Files.delete(file);
+            }
+        }
+    }
+
+    /** Removes the copied theme folders and their record entries. */
+    private static void removeThemes(Path tree, Set<Path> themes) {
+        if (themes.isEmpty()) {
+            return;
+        }
+        Path record = tree.resolve("wp-content").resolve(THEMES_RECORD);
+        try {
+            Set<String> recorded = new TreeSet<>();
+            if (Files.isRegularFile(record)) {
+                recorded.addAll(Files.readAllLines(record, StandardCharsets.UTF_8));
+            }
+            for (Path theme : themes) {
+                removeFolder(theme);
+                recorded.remove(theme.getFileName().toString());
+            }
+            if (recorded.isEmpty()) {
+                Files.deleteIfExists(record);
+            } else {
+                Files.write(record, recorded, StandardCharsets.UTF_8);
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException("cannot remove the copied themes " + themes, e);
+        }
+    }
+
     /** Stops php -S, drops the site's database and removes the must-use plugin and the importer from the tree. */
     @Override
     public void close() {
@@ -387,8 +517,12 @@ public final class WordPressRestSite implements AutoCloseable {
                 try {
                     lastOut.run();
                 } finally {
-                    if (lease.importer != null) {
-                        ImporterPlugin.remove(lease.importer);
+                    try {
+                        if (lease.importer != null) {
+                            ImporterPlugin.remove(lease.importer);
+                        }
+                    } finally {
+                        removeThemes(tree, lease.themes);
                     }
                 }
             } finally {

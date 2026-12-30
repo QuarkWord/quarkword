@@ -28,10 +28,12 @@ import org.quarkword.testing.wprestparity.WordPressRestSite;
  * Keycloak tokens, every request naming {@code localhost} as its host (the network's domain). A scenario's site is
  * created by alice through the setup resource, with {@code /%postname%/} permalinks as on WordPress's side and the
  * five users given their WordPress roles there; posts (with their fields), revisions, autosaves, locks, own sites,
- * options and a user's leaving the site go through the setup resource on that site, terms through the REST API, attachments through the setup resource's upload (the media
- * module's own upload, as the caller). The application registers the custom types {@code book} and {@code qw_hidden}
- * itself. A call marked for HTTPS ({@link Side#HTTPS_MARKER}) is sent with {@code X-Forwarded-Proto: https} instead,
- * which the application honours from the loopback proxy. A preload comparison (the editor route's target,
+ * options, a user's leaving the site, stored templates and global styles posts go through the setup resource on that
+ * site (the user global styles post is the one seeded for the synthetic theme), terms through the REST API,
+ * attachments through the setup resource's upload (the media module's own upload, as the caller). The application
+ * registers the custom types {@code book} and {@code qw_hidden} itself. A call marked for HTTPS
+ * ({@link Side#HTTPS_MARKER}) is sent with {@code X-Forwarded-Proto: https} instead, which the application honours from
+ * the loopback proxy. A preload comparison (the editor route's target,
  * {@link EditorPreloadPaths}) is answered with the route's {@code preload} map alone, so it compares with the map
  * WordPress's side builds from its live answers. A post's update goes through the REST API as the user. A request in a
  * login session is sent with the {@code quarkword_preview} cookie of a session the user opens through
@@ -291,6 +293,31 @@ final class QuarkWordSide implements Side {
                                             Side.updateFields(update, known).toString())),
                             200,
                             "update " + update);
+                case SetupStep.Theme theme ->
+                    throw new IllegalArgumentException("this application serves the synthetic theme only: no theme"
+                            + " step (" + theme.stylesheet() + "); the block themes' scenarios are the theme"
+                            + " application's");
+                case SetupStep.Template template -> {
+                    ObjectNode body = templateBody(template, userIds.get(template.as()));
+                    Exchange answer = expect(
+                            send(sitePath, RestCall.json("alice", "POST", "/it/templates", body.toString())),
+                            200,
+                            "template " + template);
+                    created.put(template.ref(), answer.json().get("id").longValue());
+                }
+                case SetupStep.GlobalStyles styles -> {
+                    ObjectNode body = globalStylesBody(styles, userIds.get(styles.as()));
+                    Exchange answer = expect(
+                            send(sitePath, RestCall.json("alice", "POST", "/it/global-styles", body.toString())),
+                            200,
+                            "global styles " + styles);
+                    created.put(styles.ref(), answer.json().get("id").longValue());
+                }
+                case SetupStep.UserGlobalStyles user -> {
+                    Exchange answer =
+                            expect(send(sitePath, RestCall.get("alice", "/it/global-styles/user")), 200, "" + user);
+                    created.put(user.ref(), answer.json().get("id").longValue());
+                }
                 case SetupStep.Media media -> {
                     Exchange answer = expect(
                             send(
@@ -323,6 +350,36 @@ final class QuarkWordSide implements Side {
                     "backdate " + backdates);
         }
         return created;
+    }
+
+    /** The body of {@code POST /it/templates} for a template step written by the user {@code author}. */
+    static ObjectNode templateBody(SetupStep.Template template, long author) {
+        ObjectNode body = OracleJson.MAPPER
+                .createObjectNode()
+                .put("type", template.type())
+                .put("status", template.status())
+                .put("slug", template.slug())
+                .put("title", template.title())
+                .put("author", author);
+        template.themes().forEach(body.putArray("themes")::add);
+        template.content().ifPresent(value -> body.put("content", value));
+        template.excerpt().ifPresent(value -> body.put("excerpt", value));
+        template.dateGmt().ifPresent(value -> body.put("date_gmt", value));
+        template.area().ifPresent(value -> body.put("area", value));
+        template.origin().ifPresent(value -> body.put("origin", value));
+        return body.put("is_wp_suggestion", template.isWpSuggestion());
+    }
+
+    /** The body of {@code POST /it/global-styles} for a global styles step written by the user {@code author}. */
+    static ObjectNode globalStylesBody(SetupStep.GlobalStyles styles, long author) {
+        ObjectNode body = OracleJson.MAPPER
+                .createObjectNode()
+                .put("theme", styles.theme())
+                .put("status", styles.status())
+                .put("content", styles.content())
+                .put("author", author);
+        styles.dateGmt().ifPresent(value -> body.put("date_gmt", value));
+        return body;
     }
 
     @Override

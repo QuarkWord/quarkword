@@ -45,8 +45,14 @@ public record RestScenario(
     public static final List<String> STARTING_REFS =
             List.of("t:uncategorized", "u:alice", "u:bob", "u:carol", "u:dave", "u:erin");
 
-    /** The kinds of refs: terms, users, posts, created items ({@code c:}), revisions or autosaves, and media. */
-    static final String REF_KINDS = "tupcrm";
+    /**
+     * The kinds of refs: terms, users, posts, created items ({@code c:}), revisions or autosaves, media, stored
+     * templates and template parts ({@code w:}) and global styles posts ({@code g:}).
+     */
+    static final String REF_KINDS = "tupcrmwg";
+
+    /** The two template post types a template step writes. */
+    public static final List<String> TEMPLATE_TYPES = List.of("wp_template", "wp_template_part");
 
     /** The start of a preview placeholder in a front-end request's target: {@code {preview:p:<ref>}}. */
     public static final String PREVIEW = "{preview:";
@@ -246,6 +252,84 @@ public record RestScenario(
          * another site only, for the requests that follow. Never alice, the super admin.
          */
         record Leave(String user) implements SetupStep {}
+
+        /**
+         * The scenario site's active theme: the installed theme {@code stylesheet}, with its parent (or itself) as the
+         * template. On WordPress's side the must-use plugin's switch {@code qw_parity_theme} answers both options for
+         * that site; on QuarkWord's the site's {@code stylesheet} and {@code template} options are written.
+         */
+        record Theme(String stylesheet) implements SetupStep {
+            public Theme {
+                Objects.requireNonNull(stylesheet, "stylesheet");
+            }
+        }
+
+        /**
+         * A stored template or template part ({@code type} {@code wp_template} or {@code wp_template_part}) written by
+         * {@code as}: its {@code status}, {@code slug} and {@code title}, its {@code wp_theme} terms named
+         * {@code themes} (created in that order when the site has none of that name), and optionally its content,
+         * excerpt, date ({@code yyyy-MM-ddTHH:mm:ss}, UTC), {@code wp_template_part_area} term, {@code origin} meta and
+         * {@code is_wp_suggestion} meta (stored when true). Its revisions are revision steps naming its ref.
+         */
+        record Template(
+                String ref,
+                String as,
+                String type,
+                String status,
+                String slug,
+                String title,
+                List<String> themes,
+                Optional<String> content,
+                Optional<String> excerpt,
+                Optional<String> dateGmt,
+                Optional<String> area,
+                Optional<String> origin,
+                boolean isWpSuggestion)
+                implements SetupStep {
+            public Template {
+                Objects.requireNonNull(ref, "ref");
+                Objects.requireNonNull(as, "as");
+                Objects.requireNonNull(type, "type");
+                Objects.requireNonNull(status, "status");
+                Objects.requireNonNull(slug, "slug");
+                Objects.requireNonNull(title, "title");
+                themes = List.copyOf(themes);
+                Objects.requireNonNull(content, "content");
+                Objects.requireNonNull(excerpt, "excerpt");
+                Objects.requireNonNull(dateGmt, "dateGmt");
+                Objects.requireNonNull(area, "area");
+                Objects.requireNonNull(origin, "origin");
+            }
+        }
+
+        /**
+         * A stored global styles post of {@code theme} written by {@code as}, as WordPress names one ("Custom Styles",
+         * {@code wp-global-styles-<theme>}) in the {@code wp_theme} term {@code theme}, with its {@code status}, its
+         * {@code content} stored as given (no save filter on either side) and optionally its date
+         * ({@code yyyy-MM-ddTHH:mm:ss}, UTC).
+         */
+        record GlobalStyles(
+                String ref, String as, String theme, String status, String content, Optional<String> dateGmt)
+                implements SetupStep {
+            public GlobalStyles {
+                Objects.requireNonNull(ref, "ref");
+                Objects.requireNonNull(as, "as");
+                Objects.requireNonNull(theme, "theme");
+                Objects.requireNonNull(status, "status");
+                Objects.requireNonNull(content, "content");
+                Objects.requireNonNull(dateGmt, "dateGmt");
+            }
+        }
+
+        /**
+         * The user global styles post of the site's active theme: on WordPress's side created as its first editor read
+         * creates it, by alice; on QuarkWord's the post seeded at the theme's activation.
+         */
+        record UserGlobalStyles(String ref) implements SetupStep {
+            public UserGlobalStyles {
+                Objects.requireNonNull(ref, "ref");
+            }
+        }
     }
 
     public RestScenario {
@@ -274,7 +358,7 @@ public record RestScenario(
 
     /**
      * The post type of each post ref the setup defines: a post step's and a draft step's type, {@code attachment} for
-     * a media step's ref.
+     * a media step's ref, a template step's type for its ref.
      */
     public Map<String, String> postTypes() {
         Map<String, String> types = new LinkedHashMap<>();
@@ -283,6 +367,7 @@ public record RestScenario(
                 case SetupStep.Post post -> types.put(post.ref(), post.type());
                 case SetupStep.Draft draft -> types.put(draft.ref(), draft.type());
                 case SetupStep.Media media -> types.put(media.ref(), "attachment");
+                case SetupStep.Template template -> types.put(template.ref(), template.type());
                 default -> {}
             }
         }
@@ -465,8 +550,8 @@ public record RestScenario(
     }
 
     /**
-     * Whether {@code ref} is a well-formed ref name: {@code t:}, {@code u:}, {@code p:}, {@code c:}, {@code r:} or
-     * {@code m:} and a name.
+     * Whether {@code ref} is a well-formed ref name: {@code t:}, {@code u:}, {@code p:}, {@code c:}, {@code r:},
+     * {@code m:}, {@code w:} or {@code g:} and a name.
      */
     static boolean isRef(String ref) {
         if (ref.length() < 3 || REF_KINDS.indexOf(ref.charAt(0)) < 0 || ref.charAt(1) != ':') {
@@ -513,7 +598,9 @@ public record RestScenario(
                 case SetupStep.Revision revision -> {
                     caller(id, revision.as(), false);
                     used(id, defined, revision.postRef());
-                    refKind(id, revision.postRef(), 'p');
+                    if (!revision.postRef().startsWith("w:")) {
+                        refKind(id, revision.postRef(), 'p');
+                    }
                     define(id, defined, revision.ref(), 'r');
                 }
                 case SetupStep.Autosave autosave -> {
@@ -587,6 +674,35 @@ public record RestScenario(
                         throw new IllegalArgumentException(id + ": alice, the super admin, never leaves a site");
                     }
                 }
+                case SetupStep.Theme theme -> {
+                    // the name becomes a theme folder on WordPress's side: the harness's plain folder names only
+                    if (!WordPressRestSite.plainName(theme.stylesheet())) {
+                        throw new IllegalArgumentException(id + ": a theme step names a stylesheet, one plain folder"
+                                + " name (a-z, 0-9, '-', '_'): " + theme.stylesheet());
+                    }
+                }
+                case SetupStep.Template template -> {
+                    caller(id, template.as(), false);
+                    if (!TEMPLATE_TYPES.contains(template.type())) {
+                        throw new IllegalArgumentException(
+                                id + ": a template step's type is wp_template or wp_template_part: " + template.type());
+                    }
+                    if (template.status().isEmpty() || template.slug().isEmpty()) {
+                        throw new IllegalArgumentException(id + ": a template step needs a status and a slug");
+                    }
+                    if (template.themes().stream().anyMatch(String::isEmpty)) {
+                        throw new IllegalArgumentException(id + ": a template step's theme names are not empty");
+                    }
+                    define(id, defined, template.ref(), 'w');
+                }
+                case SetupStep.GlobalStyles styles -> {
+                    caller(id, styles.as(), false);
+                    if (styles.theme().isEmpty() || styles.status().isEmpty()) {
+                        throw new IllegalArgumentException(id + ": a global styles step needs a theme and a status");
+                    }
+                    define(id, defined, styles.ref(), 'g');
+                }
+                case SetupStep.UserGlobalStyles user -> define(id, defined, user.ref(), 'g');
                 case SetupStep.Media media -> {
                     caller(id, media.as(), false);
                     mediaFields(id, defined, media.fields());

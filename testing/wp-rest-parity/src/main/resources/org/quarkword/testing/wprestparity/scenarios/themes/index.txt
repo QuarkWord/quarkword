@@ -1,0 +1,4 @@
+# The block themes' REST parity scenarios (the theme application's run), in run order. Each site starts with a theme
+# step: QuarkWord's own block theme qwrest, its child qwrestkid, or WordPress's default theme.
+t01-themes.json
+t02-types.json

@@ -35,7 +35,9 @@ import java.util.TreeSet;
  * are left as they are: they are compared per caller.
  *
  * <p>Users, terms, posts and revisions are numbered apart (on WordPress a subsite's terms and posts start again at
- * 1), so an id is looked up among the refs of its kind ({@code u:}, {@code t:}, {@code p:}, {@code r:}):
+ * 1), so an id is looked up among the refs of its kind ({@code u:}, {@code t:}, {@code p:}, {@code r:}; stored
+ * templates' {@code w:} and global styles posts' {@code g:}, which count as posts too, {@code wp_id} naming the
+ * former and the {@code global-styles} routes the latter):
  * {@code author} and {@code reassign} are users; {@code term_id}, {@code default_category}, {@code cat}, {@code tag},
  * {@code categories}, {@code tags} and {@code wp_pattern_category} terms; {@code post}, {@code featured_media},
  * {@code page_on_front}, {@code page_for_posts}, {@code p}, {@code page_id}, {@code attachment_id} and
@@ -64,12 +66,17 @@ import java.util.TreeSet;
  */
 public final class Normalizer {
 
-    /** The kind of an id: a user, a term or a post; {@code ANY} when nothing tells. */
+    /**
+     * The kind of an id: a user, a term, a post, a revision, a stored template or a global styles post; {@code ANY}
+     * when nothing tells.
+     */
     public enum Kind {
         USER('u'),
         TERM('t'),
         POST('p'),
         REVISION('r'),
+        TEMPLATE('w'),
+        GLOBAL_STYLES('g'),
         ANY('?');
 
         final char prefix;
@@ -78,7 +85,7 @@ public final class Normalizer {
             this.prefix = prefix;
         }
 
-        /** The first letter of this kind's refs ({@code u}, {@code t}, {@code p}, {@code r}). */
+        /** The first letter of this kind's refs ({@code u}, {@code t}, {@code p}, {@code r}, {@code w}, {@code g}). */
         public char prefix() {
             return prefix;
         }
@@ -125,6 +132,11 @@ public final class Normalizer {
                 kind = Kind.POST;
             }
             byKind.get(kind).put(id, ref);
+            if (kind == Kind.TEMPLATE || kind == Kind.GLOBAL_STYLES) {
+                // a stored template or global styles post is a post too (a revision's parent), named by its own ref
+                // where no post ref has its id
+                byKind.get(Kind.POST).putIfAbsent(id, ref);
+            }
         }
 
         /** The ref of {@code id} among the refs of {@code kind}; for ANY, the refs of every kind that has it. */
@@ -156,7 +168,8 @@ public final class Normalizer {
             "featured_media", Kind.POST,
             "default_category", Kind.TERM,
             "page_on_front", Kind.POST,
-            "page_for_posts", Kind.POST);
+            "page_for_posts", Kind.POST,
+            "wp_id", Kind.TEMPLATE);
 
     static final Map<String, Kind> ID_QUERY_KEYS = Map.ofEntries(
             Map.entry("cat", Kind.TERM),
@@ -828,6 +841,9 @@ public final class Normalizer {
         if (route.contains("/revisions") || route.contains("/autosaves")) {
             return Kind.REVISION;
         }
+        if (route.contains("/wp/v2/global-styles")) {
+            return Kind.GLOBAL_STYLES;
+        }
         if (route.contains("/wp/v2/posts")
                 || route.contains("/wp/v2/pages")
                 || route.contains("/wp/v2/media")
@@ -937,6 +953,7 @@ public final class Normalizer {
             case "categories", "tags", "wp_pattern_category" -> Kind.TERM;
             case "posts", "pages", "media", "blocks", "books", "navigation" -> Kind.POST;
             case "revisions", "autosaves" -> Kind.REVISION;
+            case "global-styles" -> Kind.GLOBAL_STYLES;
             default -> null;
         };
     }
