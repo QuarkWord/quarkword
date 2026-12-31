@@ -865,8 +865,12 @@ class TemplatesRoutesDbTest {
         assertThat(items.size()).isEqualTo(6_000);
         assertThat(items.get(5_999).toString()).isEqualTo("{\"id\":\"qwrest//file-4999\",\"wp_id\":0}");
         // the whole objects: each content parsed and written again, each item's links looked up again
-        Response whole =
-                assertTimeoutPreemptively(Duration.ofSeconds(WHOLE_LIST_BOUND_SECONDS), () -> get(alice, "/templates"));
+        Response whole = assertTimeoutPreemptively(
+                Duration.ofSeconds(WHOLE_LIST_BOUND_SECONDS),
+                // the client waits as long as the bound, past the test application's 30 seconds
+                () -> Http.asPatient(bearer(alice), Duration.ofSeconds(WHOLE_LIST_BOUND_SECONDS))
+                        .urlEncodingEnabled(false)
+                        .get("/wp-json/wp/v2/templates"));
         assertThat(whole.statusCode()).isEqualTo(200);
         JsonNode objects = json(whole.asString());
         assertThat(objects.size()).isEqualTo(6_000);
