@@ -57,6 +57,9 @@ import org.quarkword.theme.ThemeTemplateParts.PartFile;
  *       that term is the active stylesheet or its declared compatible name and the theme or its parent has the file.
  *       A stored template's title and description are derived as {@link ThemeBlockTemplates} derives a row's title; a
  *       stored part keeps its post title and excerpt.
+ *   <li>A revision or autosave (the revisions module's, handed in by the caller) is its stored template's object with
+ *       the revision's status {@code inherit}, author, dates, title, excerpt and content, and the revision's id as
+ *       {@code wp_id}: its id and theme follow the template's first term as above.
  *   <li>The lookup resolves WordPress's hierarchy of the slug ({@link TemplateHierarchy#forSlug}) as the front's
  *       resolution resolves it, each entry without a final {@code .php} or {@code .html}; while the template found has
  *       empty content ({@code ""} or {@code "0"}) and the hierarchy has more entries, its first entry is dropped and it
@@ -249,6 +252,47 @@ public class ThemeBlockTemplatesView implements BlockTemplatesView {
                     .flatMap(parent -> fromRow(view, type, parent, row.get()));
         }
         return Optional.empty();
+    }
+
+    @Override
+    public Optional<TemplateView> fromRevision(PostId parent, String type, TemplateRevision revision) {
+        Objects.requireNonNull(parent, "parent");
+        Objects.requireNonNull(type, "type");
+        Objects.requireNonNull(revision, "revision");
+        if (!known(type) || revision.id() <= 0) {
+            return Optional.empty();
+        }
+        Optional<TemplateRow> row = themePosts
+                .templateRow(parent)
+                .filter(found -> type.equals(found.post().type()));
+        if (row.isEmpty()) {
+            return Optional.empty();
+        }
+        PostSnapshot owner = row.get().post();
+        // the revision as WordPress's revision post: its own texts, author and time, its parent the template
+        PostSnapshot own = new PostSnapshot(
+                PostId.of(revision.id()),
+                owner.site(),
+                REVISION,
+                "inherit",
+                owner.id().value() + "-revision-v1",
+                revision.title(),
+                revision.content(),
+                revision.excerpt(),
+                revision.author(),
+                Optional.of(owner.id()),
+                0,
+                Optional.of(revision.time()),
+                revision.time(),
+                revision.time(),
+                "closed",
+                "closed",
+                "",
+                false,
+                "",
+                Map.of(),
+                0);
+        return fromRow(registry.active(), type, row.get(), new TemplateRow(own, List.of(), List.of()));
     }
 
     /** The first template the hierarchy resolves to, as the front's resolution finds it. */

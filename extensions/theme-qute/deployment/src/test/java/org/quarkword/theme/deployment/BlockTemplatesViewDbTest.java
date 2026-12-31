@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -29,6 +30,7 @@ import org.quarkword.core.SiteId;
 import org.quarkword.core.UserId;
 import org.quarkword.core.theme.BlockTemplatesView;
 import org.quarkword.core.theme.BlockTemplatesView.TemplateQuery;
+import org.quarkword.core.theme.BlockTemplatesView.TemplateRevision;
 import org.quarkword.core.theme.BlockTemplatesView.TemplateView;
 import org.quarkword.core.theme.TemplateNames;
 import org.quarkword.multisite.NewSite;
@@ -700,6 +702,114 @@ class BlockTemplatesViewDbTest {
                 .orElseThrow();
         assertThat(last.id()).isEqualTo("aaa-theme//index");
         assertThat(last.content()).isEmpty();
+    }
+
+    /**
+     * A revision or autosave the revisions module keeps is shown as its stored template with the revision's texts,
+     * author, time and id, status {@code inherit}; a row under {@code qwrest} and {@code aaa} takes its id and theme
+     * from {@code aaa}, the first term by name (php runs of the revisions routes).
+     */
+    @Test
+    void hc36RevisionsShowTheirStoredTemplate() throws Exception {
+        Fixture f = fixture("qwrest");
+        Instant time = Instant.parse("2026-02-01T10:00:00Z");
+        Optional<LocalDateTime> local = Optional.of(LocalDateTime.parse("2026-02-01T10:00:00"));
+        TemplateRevision single = new TemplateRevision(
+                901,
+                Optional.empty(),
+                "Single Posts",
+                "Single row",
+                HEADER.replace(",\"theme\":\"qwrest\"", "") + "\n\n" + para("DB single v3"),
+                time);
+        assertThat(call(f.site, () -> view.fromRevision(f.single, TEMPLATE, single)))
+                .contains(new TemplateView(
+                        "qwrest//single",
+                        "qwrest",
+                        HEADER + "\n\n" + para("DB single v3"),
+                        "single",
+                        "custom",
+                        Optional.of("theme"),
+                        TEMPLATE,
+                        "Single row",
+                        "Single Posts",
+                        "inherit",
+                        Optional.of(PostId.of(901)),
+                        true,
+                        false,
+                        Optional.empty(),
+                        Optional.empty(),
+                        local,
+                        local,
+                        List.of()));
+        TemplateRevision header = new TemplateRevision(
+                902, Optional.of(f.jane), "Header v2", "part excerpt", para("DB part header v2"), time);
+        assertThat(call(f.site, () -> view.fromRevision(f.header, PART, header)))
+                .contains(new TemplateView(
+                        "qwrest//header",
+                        "qwrest",
+                        para("DB part header v2"),
+                        "header",
+                        "custom",
+                        Optional.of("theme"),
+                        PART,
+                        "part excerpt",
+                        "Header v2",
+                        "inherit",
+                        Optional.of(PostId.of(902)),
+                        true,
+                        true,
+                        Optional.of(f.jane),
+                        Optional.of("header"),
+                        local,
+                        local,
+                        List.of()));
+        PostId two = row(
+                f.site,
+                TEMPLATE,
+                "publish",
+                "two",
+                "Two themes",
+                "",
+                f.admin.value(),
+                "2026-01-24T09:00:00Z",
+                null,
+                "qwrest",
+                "aaa");
+        TemplateRevision twoRevision =
+                new TemplateRevision(903, Optional.empty(), "Two themes", "", para("DB two v3"), time);
+        assertThat(call(f.site, () -> view.fromRevision(two, TEMPLATE, twoRevision)))
+                .contains(new TemplateView(
+                        "aaa//two",
+                        "aaa",
+                        para("DB two v3"),
+                        "two",
+                        "custom",
+                        Optional.empty(),
+                        TEMPLATE,
+                        "",
+                        "Two themes",
+                        "inherit",
+                        Optional.of(PostId.of(903)),
+                        false,
+                        true,
+                        Optional.empty(),
+                        Optional.empty(),
+                        local,
+                        local,
+                        List.of()));
+        // the type must be the stored template's; a page, another site's row and a revision id below 1 show nothing
+        assertThat(call(f.site, () -> view.fromRevision(f.header, TEMPLATE, header)))
+                .isEmpty();
+        assertThat(call(f.site, () -> view.fromRevision(f.single, "page", single)))
+                .isEmpty();
+        PostId page = post(f.site, "page", "rev-page", "Rev page", f.admin.value());
+        assertThat(call(f.site, () -> view.fromRevision(page, TEMPLATE, single)))
+                .isEmpty();
+        assertThat(call(site("qwrest"), () -> view.fromRevision(f.single, TEMPLATE, single)))
+                .isEmpty();
+        TemplateRevision zero = new TemplateRevision(0, Optional.empty(), "", "", "", time);
+        assertThat(call(f.site, () -> view.fromRevision(f.single, TEMPLATE, zero)))
+                .isEmpty();
     }
 
     @Test
