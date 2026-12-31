@@ -158,15 +158,18 @@ class RestWpV2Processor {
 
     /**
      * The beans typed on the revisions module (its revisions and autosaves routes, their field preparation, the post
-     * links' revision history and the global styles revisions routes), named here as texts so that this processor
-     * loads without that module. The latest autosave the editor's settings read is the revisions module's own bean.
+     * links' revision history, the global styles revisions routes and the template revisions and autosaves routes),
+     * named here as texts so that this processor loads without that module. The latest autosave the editor's settings
+     * read is the revisions module's own bean.
      */
     static final List<String> REVISION_BEANS = List.of(
             "org.quarkword.restwp.runtime.wpv2.RevisionRoutes",
             "org.quarkword.restwp.runtime.wpv2.RevisionFields",
             "org.quarkword.restwp.runtime.wpv2.RevisionHistoryReads",
             "org.quarkword.restwp.runtime.wpv2.AutosaveRoutes",
-            "org.quarkword.restwp.runtime.wpv2.GlobalStylesRevisionsController");
+            "org.quarkword.restwp.runtime.wpv2.GlobalStylesRevisionsController",
+            "org.quarkword.restwp.runtime.wpv2.TemplateRevisionsController",
+            "org.quarkword.restwp.runtime.wpv2.TemplateAutosavesController");
 
     /**
      * Without the revisions module, the beans typed on it are left out of the application: the posts controller then

@@ -142,8 +142,7 @@ class TemplatesController implements TypeRoutes {
         for (TemplateSubRoutes sub : below) {
             sub.register(routes, base, postType);
         }
-        Arg id = TemplateSchema.idArg(
-                value -> value.isTextual() ? TextNode.valueOf(TemplateRecords.sanitizeId(value.textValue())) : value);
+        Arg id = TemplateSchema.idArg(TemplatesController::sanitizeId);
         routes.route(namespace, "/" + base)
                 .schema(() -> TemplateSchema.of(postType))
                 .endpoint(Endpoint.of("GET")
@@ -194,6 +193,11 @@ class TemplatesController implements TypeRoutes {
                 .register();
     }
 
+    /** A route's template id as WordPress's id sanitiser reads it; any other value as it is. */
+    static JsonNode sanitizeId(JsonNode value) {
+        return value.isTextual() ? TextNode.valueOf(TemplateRecords.sanitizeId(value.textValue())) : value;
+    }
+
     // ---- permissions
 
     private PermissionResult mayRead(RestRequest request) {
@@ -204,7 +208,7 @@ class TemplatesController implements TypeRoutes {
     }
 
     /** Writes need the caller's {@code edit_theme_options}, the capability every template capability maps to. */
-    private PermissionResult mayWrite(RestRequest request) {
+    PermissionResult mayWrite(RestRequest request) {
         if (capabilities.can(request.identity(), "edit_theme_options", Optional.empty())) {
             return PermissionResult.allowed();
         }
@@ -264,18 +268,25 @@ class TemplatesController implements TypeRoutes {
             String namespace,
             String base,
             String postType) {
+        RestResponse response = RestResponse.ok(fields(template, request, fields, postType));
+        if (fields.includes("_links") || fields.includes("_embedded")) {
+            response = response.withLinks(links(template, request, namespace, base, postType));
+        }
+        return response;
+    }
+
+    /**
+     * The template's fields as the routes of {@code postType} print them, selected by {@code fields} and filtered by
+     * the request's context, without links: the object the template routes and the template revisions routes share.
+     */
+    JsonNode fields(TemplateView template, RestRequest request, Fields.Selection fields, String postType) {
         TemplateRecords.Texts texts = new TemplateRecords.Texts(
                 fields.includes("content.raw") || fields.includes("content.block_version")
                         ? content(template)
                         : template.content(),
                 fields.includes("title.rendered") ? renderedTitle(template) : "",
                 fields.includes("author_text") ? authorText(template) : TextNode.valueOf(""));
-        RestResponse response =
-                RestResponse.ok(TemplateRecords.prepare(template, postType, fields, request.context(), texts));
-        if (fields.includes("_links") || fields.includes("_embedded")) {
-            response = response.withLinks(links(template, request, namespace, base, postType));
-        }
-        return response;
+        return TemplateRecords.prepare(template, postType, fields, request.context(), texts);
     }
 
     /**

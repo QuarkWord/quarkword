@@ -84,6 +84,7 @@ public final class RouteTable {
         return new RouteBuilder() {
             private final Map<String, Arg> shared = new LinkedHashMap<>();
             private final List<Endpoint> endpoints = new ArrayList<>();
+            private final Set<String> describedOnly = new HashSet<>();
             private Supplier<ObjectNode> schema;
 
             @Override
@@ -99,6 +100,12 @@ public final class RouteTable {
             }
 
             @Override
+            public RouteBuilder describedOnly(String property) {
+                describedOnly.add(Objects.requireNonNull(property, "property"));
+                return this;
+            }
+
+            @Override
             public RouteBuilder endpoint(Endpoint endpoint) {
                 endpoints.add(Objects.requireNonNull(endpoint, "endpoint"));
                 return this;
@@ -109,10 +116,14 @@ public final class RouteTable {
                 if (endpoints.isEmpty()) {
                     throw new IllegalArgumentException("route " + parsed.key() + " declares no endpoint");
                 }
-                Set<String> ownChecks = new HashSet<>();
+                Set<String> ownChecks = new HashSet<>(describedOnly);
                 List<Arg> all = new ArrayList<>(shared.values());
                 endpoints.forEach(endpoint -> all.addAll(endpoint.args()));
                 for (Arg arg : all) {
+                    if (describedOnly.contains(arg.name())) {
+                        throw new IllegalArgumentException("route " + parsed.key() + " takes " + arg.name()
+                                + " as an argument, which it declares only described");
+                    }
                     SchemaValidator.requireSupported(arg);
                     if (arg.validate().isPresent()) {
                         ownChecks.add(arg.name());

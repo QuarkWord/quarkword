@@ -29,6 +29,9 @@ class IndexDbTest {
     /** WordPress's template id group, which its template routes' keys hold. */
     static final String TEMPLATE_ID = "(?P<id>([^\\/:<>\\*\\?\"\\|]+(?:\\/[^\\/:<>\\*\\?\"\\|]+)?)[\\/\\w%-]+)";
 
+    /** The same group as a revision route's {@code parent}. */
+    static final String TEMPLATE_PARENT = TEMPLATE_ID.replace("(?P<id>", "(?P<parent>");
+
     @RegisterExtension
     static final QuarkusExtensionTest app = RestApp.network(IndexDbTest.class, TestRoutes.class);
 
@@ -109,9 +112,17 @@ class IndexDbTest {
                         "/wp/v2/blocks/(?P<parent>[\\d]+)/revisions/(?P<id>[\\d]+)",
                         "/wp/v2/blocks/(?P<id>[\\d]+)/autosaves",
                         "/wp/v2/blocks/(?P<parent>[\\d]+)/autosaves/(?P<id>[\\d]+)",
+                        "/wp/v2/templates/" + TEMPLATE_PARENT + "/revisions",
+                        "/wp/v2/templates/" + TEMPLATE_PARENT + "/revisions/(?P<id>[\\d]+)",
+                        "/wp/v2/templates/" + TEMPLATE_ID + "/autosaves",
+                        "/wp/v2/templates/" + TEMPLATE_PARENT + "/autosaves/(?P<id>[\\d]+)",
                         "/wp/v2/templates",
                         "/wp/v2/templates/lookup",
                         "/wp/v2/templates/" + TEMPLATE_ID,
+                        "/wp/v2/template-parts/" + TEMPLATE_PARENT + "/revisions",
+                        "/wp/v2/template-parts/" + TEMPLATE_PARENT + "/revisions/(?P<id>[\\d]+)",
+                        "/wp/v2/template-parts/" + TEMPLATE_ID + "/autosaves",
+                        "/wp/v2/template-parts/" + TEMPLATE_PARENT + "/autosaves/(?P<id>[\\d]+)",
                         "/wp/v2/template-parts",
                         "/wp/v2/template-parts/lookup",
                         "/wp/v2/template-parts/" + TEMPLATE_ID,
@@ -277,9 +288,17 @@ class IndexDbTest {
                         "/wp/v2/blocks/(?P<parent>[\\d]+)/revisions/(?P<id>[\\d]+)",
                         "/wp/v2/blocks/(?P<id>[\\d]+)/autosaves",
                         "/wp/v2/blocks/(?P<parent>[\\d]+)/autosaves/(?P<id>[\\d]+)",
+                        "/wp/v2/templates/" + TEMPLATE_PARENT + "/revisions",
+                        "/wp/v2/templates/" + TEMPLATE_PARENT + "/revisions/(?P<id>[\\d]+)",
+                        "/wp/v2/templates/" + TEMPLATE_ID + "/autosaves",
+                        "/wp/v2/templates/" + TEMPLATE_PARENT + "/autosaves/(?P<id>[\\d]+)",
                         "/wp/v2/templates",
                         "/wp/v2/templates/lookup",
                         "/wp/v2/templates/" + TEMPLATE_ID,
+                        "/wp/v2/template-parts/" + TEMPLATE_PARENT + "/revisions",
+                        "/wp/v2/template-parts/" + TEMPLATE_PARENT + "/revisions/(?P<id>[\\d]+)",
+                        "/wp/v2/template-parts/" + TEMPLATE_ID + "/autosaves",
+                        "/wp/v2/template-parts/" + TEMPLATE_PARENT + "/autosaves/(?P<id>[\\d]+)",
                         "/wp/v2/template-parts",
                         "/wp/v2/template-parts/lookup",
                         "/wp/v2/template-parts/" + TEMPLATE_ID,

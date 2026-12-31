@@ -12,6 +12,12 @@ public interface RouteBuilder {
     /** The schema of the route's items, built when it is first needed. */
     RouteBuilder schema(Supplier<ObjectNode> itemSchema);
 
+    /**
+     * Declares that the item schema's property {@code property} is never an argument of the route's endpoints: its
+     * schema only describes the answers, so it may use any keyword (as an argument with its own check may).
+     */
+    RouteBuilder describedOnly(String property);
+
     RouteBuilder endpoint(Endpoint endpoint);
 
     /** Adds the route; a route registered again under the same pattern gets the new endpoints after its own. */

@@ -7,8 +7,11 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalLong;
+import java.util.function.BiFunction;
+import java.util.function.Supplier;
 import org.quarkword.core.RevisionId;
 import org.quarkword.core.SiteContext;
 import org.quarkword.posts.PostPermissions;
@@ -24,6 +27,7 @@ import org.quarkword.restwp.RestRequest;
 import org.quarkword.restwp.RestResponse;
 import org.quarkword.restwp.RouteRegistry;
 import org.quarkword.restwp.runtime.CollectionItems;
+import org.quarkword.restwp.runtime.Pagination;
 import org.quarkword.restwp.runtime.PhpValues;
 import org.quarkword.restwp.runtime.RestJson;
 import org.quarkword.revisions.RevisionOrder;
@@ -150,6 +154,25 @@ class RevisionRoutes implements TypeRouteExtension {
     // ---- handlers
 
     private RestResponse list(PostRoutes routes, ObjectNode schema, RestRequest request) {
+        return listOf(
+                () -> parent(routes, request).orElseThrow(() -> new RestException(invalidParent())),
+                schema,
+                request,
+                Optional.empty(),
+                (revision, selection) -> fields.prepare(routes, revision, selection, request.context(), request));
+    }
+
+    /**
+     * The revisions list of the post {@code parent} gives (read once the list's own argument checks pass), each
+     * revision answered by {@code prepare} with the request's field selection: the posts' list, which the template
+     * revisions routes share. Its paging links name {@code linkBase}, or the matched route's URL without one.
+     */
+    RestResponse listOf(
+            Supplier<PostSnapshot> parentPost,
+            ObjectNode schema,
+            RestRequest request,
+            Optional<String> linkBase,
+            BiFunction<RevisionSnapshot, Fields.Selection, RestResponse> prepare) {
         String orderby = ListArgs.scalar(request.param("orderby").orElse(null));
         if (orderby.equals("relevance")
                 && request.param("search").map(PhpValues::isEmpty).orElse(true)) {
@@ -163,7 +186,7 @@ class RevisionRoutes implements TypeRouteExtension {
                     "You need to define an include parameter to order by include.",
                     400));
         }
-        PostSnapshot parent = parent(routes, request).orElseThrow(() -> new RestException(invalidParent()));
+        PostSnapshot parent = parentPost.get();
         int page = (int) Math.max(
                 1,
                 Math.min(
@@ -215,11 +238,19 @@ class RevisionRoutes implements TypeRouteExtension {
             }
             Fields.Selection selection = Fields.forResponse(request, schema);
             for (RevisionSnapshot revision : revisions.ofPost(parent.id(), query.build())) {
-                items.add(CollectionItems.inline(
-                        fields.prepare(routes, revision, selection, request.context(), request), request));
+                items.add(CollectionItems.inline(prepare.apply(revision, selection), request));
             }
         }
-        return RestResponse.pagedAt(items, total, totalPages, page, request);
+        if (linkBase.isEmpty()) {
+            return RestResponse.pagedAt(items, total, totalPages, page, request);
+        }
+        RestResponse paged = RestResponse.ok(items);
+        for (Map.Entry<String, List<String>> header : Pagination.headers(
+                        total, totalPages, page, linkBase.get(), request.queryParams())
+                .entrySet()) {
+            paged = paged.withHeader(header.getKey(), header.getValue().get(0));
+        }
+        return paged;
     }
 
     private RestResponse item(PostRoutes routes, ObjectNode schema, RestRequest request) {
@@ -270,7 +301,7 @@ class RevisionRoutes implements TypeRouteExtension {
      * default: the list is unpaged without it), {@code search}, {@code exclude}, {@code include}, {@code offset},
      * {@code order} and {@code orderby}.
      */
-    private static List<Arg> listArgs(ObjectNode schema) {
+    static List<Arg> listArgs(ObjectNode schema) {
         List<Arg> args = new ArrayList<>();
         for (Arg arg : Paging.collectionArgs(schema, false)) {
             if (arg.name().equals("per_page")) {
@@ -304,7 +335,7 @@ class RevisionRoutes implements TypeRouteExtension {
     }
 
     /** A route-level integer such as {@code parent} or {@code id}, checked while the arguments are sanitized. */
-    private static Arg integerArg(String name, String description) {
+    static Arg integerArg(String name, String description) {
         ObjectNode schema = RestJson.NODES.objectNode();
         schema.put("description", description);
         schema.put("type", "integer");
@@ -321,7 +352,7 @@ class RevisionRoutes implements TypeRouteExtension {
     }
 
     /** The delete endpoint's {@code force}: a boolean, default false, which WordPress requires to be true. */
-    private static Arg forceArg() {
+    static Arg forceArg() {
         ObjectNode force = RestJson.NODES.objectNode();
         force.put("type", "boolean");
         force.put("default", false);
@@ -351,7 +382,7 @@ class RevisionRoutes implements TypeRouteExtension {
         return RestError.of("rest_post_invalid_parent", "Invalid post parent ID.", 404);
     }
 
-    private static RestError invalidId() {
+    static RestError invalidId() {
         return RestError.of("rest_post_invalid_id", "Invalid revision ID.", 404);
     }
 

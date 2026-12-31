@@ -345,14 +345,20 @@ class TypesShownDbTest {
         }
         JsonNode routes = json(as(0).get("/wp-json/wp/v2").asString()).get("routes");
         String id = "(?P<id>([^\\/:<>\\*\\?\"\\|]+(?:\\/[^\\/:<>\\*\\?\"\\|]+)?)[\\/\\w%-]+)";
+        String parent = id.replace("(?P<id>", "(?P<parent>");
+        List<String> expected = new ArrayList<>();
+        for (String base : List.of("/wp/v2/templates", "/wp/v2/template-parts")) {
+            expected.addAll(List.of(
+                    base + "/" + parent + "/revisions",
+                    base + "/" + parent + "/revisions/(?P<id>[\\d]+)",
+                    base + "/" + id + "/autosaves",
+                    base + "/" + parent + "/autosaves/(?P<id>[\\d]+)",
+                    base,
+                    base + "/lookup",
+                    base + "/" + id));
+        }
         assertThat(keys(routes).stream().filter(route -> route.startsWith("/wp/v2/template")))
-                .containsExactly(
-                        "/wp/v2/templates",
-                        "/wp/v2/templates/lookup",
-                        "/wp/v2/templates/" + id,
-                        "/wp/v2/template-parts",
-                        "/wp/v2/template-parts/lookup",
-                        "/wp/v2/template-parts/" + id);
+                .containsExactlyElementsOf(expected);
         assertThat(keys(routes).stream().filter(route -> route.startsWith("/wp/v2/global-styles")))
                 .hasSize(5);
     }

@@ -46,6 +46,9 @@ public class FakeBlockTemplatesView implements BlockTemplatesView {
     /** The lookups by slug, {@code is_custom} and prefix. */
     static final Map<String, TemplateView> LOOKUPS = new ConcurrentHashMap<>();
 
+    /** The revision objects by {@link #revisionKey(String, PostId, long)}. */
+    static final Map<String, TemplateView> REVISIONS = new ConcurrentHashMap<>();
+
     /** Every call, in order. */
     static final List<String> CALLS = Collections.synchronizedList(new ArrayList<>());
 
@@ -54,6 +57,7 @@ public class FakeBlockTemplatesView implements BlockTemplatesView {
         LISTS.clear();
         ITEMS.clear();
         LOOKUPS.clear();
+        REVISIONS.clear();
         CALLS.clear();
     }
 
@@ -69,6 +73,10 @@ public class FakeBlockTemplatesView implements BlockTemplatesView {
 
     static String lookupKey(String slug, boolean isCustom, Optional<String> prefix) {
         return slug + " is_custom=" + isCustom + " prefix=" + prefix.orElse("-");
+    }
+
+    static String revisionKey(String type, PostId parent, long revision) {
+        return type + " " + parent.value() + " " + revision;
     }
 
     /** Registers {@code template} as the item of its type and id. */
@@ -105,6 +113,22 @@ public class FakeBlockTemplatesView implements BlockTemplatesView {
         Objects.requireNonNull(post, "post");
         Objects.requireNonNull(type, "type");
         return Optional.empty();
+    }
+
+    /**
+     * The registered object of the revision, when its fields are the ones registered with it: the call records the
+     * revision's title, excerpt, content, author and time as the routes handed them over.
+     */
+    @Override
+    public Optional<TemplateView> fromRevision(PostId parent, String type, TemplateRevision revision) {
+        Objects.requireNonNull(parent, "parent");
+        Objects.requireNonNull(type, "type");
+        Objects.requireNonNull(revision, "revision");
+        CALLS.add("fromRevision " + revisionKey(type, parent, revision.id()) + " title=" + revision.title()
+                + " excerpt=" + revision.excerpt() + " content=" + revision.content() + " author="
+                + revision.author().map(user -> Long.toString(user.value())).orElse("-") + " time="
+                + revision.time());
+        return Optional.ofNullable(REVISIONS.get(revisionKey(type, parent, revision.id())));
     }
 
     /** A theme file's template of {@code theme}. */

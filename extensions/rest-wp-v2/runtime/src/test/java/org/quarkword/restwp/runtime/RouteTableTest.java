@@ -204,6 +204,41 @@ class RouteTableTest {
                 .hasMessage("unsupported schema keyword: pattern");
     }
 
+    @Test
+    void aPropertyOnlyDescribedMayUseAnyKeyword() {
+        // a route whose endpoints never take the property as an argument may describe it with any keyword
+        ObjectNode item = RestJson.NODES.objectNode().put("type", "object");
+        item.putObject("properties")
+                .set("slug", RestJson.NODES.objectNode().put("type", "string").put("pattern", "[a-z]+"));
+        RouteTable table = new RouteTable();
+        table.registry()
+                .route("app/v1", "/things")
+                .schema(() -> item)
+                .describedOnly("slug")
+                .endpoint(endpoint(Arg.of("context", "string").build()))
+                .register();
+        assertThat(table.routes()).hasSize(1);
+        // without the declaration the keyword is refused; with it, an argument of that name is refused
+        assertThatThrownBy(() -> new RouteTable()
+                        .registry()
+                        .route("app/v1", "/things")
+                        .schema(() -> item)
+                        .endpoint(endpoint(Arg.of("context", "string").build()))
+                        .register())
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("unsupported schema keyword: pattern");
+        assertThatThrownBy(() -> new RouteTable()
+                        .registry()
+                        .route("app/v1", "/things")
+                        .schema(() -> item)
+                        .describedOnly("slug")
+                        .endpoint(endpoint(
+                                Arg.of("slug", "string").validate(value -> true).build()))
+                        .register())
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("route /app/v1/things takes slug as an argument, which it declares only described");
+    }
+
     private static Endpoint endpoint(Arg arg) {
         return Endpoint.of("GET")
                 .arg(arg)

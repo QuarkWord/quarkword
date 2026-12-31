@@ -81,6 +81,10 @@ final class TemplateSchema {
             }
             """);
 
+    private static final ObjectNode TEMPLATE_REVISION = revision(TEMPLATE);
+
+    private static final ObjectNode PART_REVISION = revision(PART);
+
     /** The slug's expression in the schema: a slug holds at least one of these characters. */
     private static final String SLUG_PATTERN = "[a-zA-Z0-9_\\%-]+";
 
@@ -144,8 +148,30 @@ final class TemplateSchema {
 
     /** The item route's {@code id}: a text, read through {@code sanitize} (WordPress's id sanitizer) alone. */
     static Arg idArg(UnaryOperator<JsonNode> sanitize) {
-        Arg id = GlobalStylesRecords.routeArg("id", "The id of a template", "string");
+        return idArg("id", sanitize);
+    }
+
+    /** A route's template id named {@code name}: a text, read through {@code sanitize} alone. */
+    static Arg idArg(String name, UnaryOperator<JsonNode> sanitize) {
+        Arg id = GlobalStylesRecords.routeArg(name, "The id of a template", "string");
         return new Arg(id.name(), id.schema(), false, Optional.empty(), Arg.Phase.SANITIZE, Optional.of(sanitize));
+    }
+
+    /**
+     * The item schema of the revisions and autosaves routes of {@code postType}: the template's, then {@code parent},
+     * the id of the stored template the revision belongs to.
+     */
+    static ObjectNode revisionOf(String postType) {
+        return TemplatesController.PART.equals(postType) ? PART_REVISION : TEMPLATE_REVISION;
+    }
+
+    private static ObjectNode revision(ObjectNode schema) {
+        ObjectNode copy = schema.deepCopy();
+        ObjectNode parent = ((ObjectNode) copy.get("properties")).putObject("parent");
+        parent.put("description", "The ID for the parent of the revision.");
+        parent.put("type", "integer");
+        parent.putArray("context").add("view").add("edit").add("embed");
+        return copy;
     }
 
     /**
