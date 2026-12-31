@@ -1,7 +1,9 @@
 package org.quarkword.core.theme;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import org.quarkword.core.PostId;
 import org.quarkword.core.UserId;
@@ -50,6 +52,20 @@ public interface BlockTemplatesView {
     Optional<TemplateView> fromPost(PostId post, String type);
 
     /**
+     * WordPress's {@code _build_block_template_result_from_post} for a revision or autosave of the stored template
+     * {@code parent} of {@code type}: the parent's slug, theme terms, area and meta, the revision's status
+     * ({@code inherit}), author, dates, title, excerpt and content (through the same block-hooks pass as the parent's),
+     * and the revision's id as {@code wp_id}. Empty when {@code parent} is no stored template of {@code type} on the
+     * current site, or one without a theme term. The default answers empty, as for a site without templates.
+     */
+    default Optional<TemplateView> fromRevision(PostId parent, String type, TemplateRevision revision) {
+        Objects.requireNonNull(parent, "parent");
+        Objects.requireNonNull(type, "type");
+        Objects.requireNonNull(revision, "revision");
+        return Optional.empty();
+    }
+
+    /**
      * The filters of the REST collection.
      *
      * @param wpId one stored template by its post id, whatever its theme ({@code wp_id})
@@ -68,6 +84,29 @@ public interface BlockTemplatesView {
         /** No filter. */
         public static TemplateQuery none() {
             return new TemplateQuery(Optional.empty(), Optional.empty(), Optional.empty());
+        }
+    }
+
+    /**
+     * A revision or autosave of a stored template, as the revisions module keeps it.
+     *
+     * @param id the revision's id
+     * @param author the revision's author
+     * @param title the revision's title
+     * @param excerpt the revision's excerpt (the template's description)
+     * @param content the revision's content as stored
+     * @param time when the revision was saved: its date and its modification time
+     */
+    record TemplateRevision(
+            long id, Optional<UserId> author, String title, String excerpt, String content, Instant time) {
+
+        /** Every component is required; an absent author is empty. */
+        public TemplateRevision {
+            Objects.requireNonNull(author, "author");
+            Objects.requireNonNull(title, "title");
+            Objects.requireNonNull(excerpt, "excerpt");
+            Objects.requireNonNull(content, "content");
+            Objects.requireNonNull(time, "time");
         }
     }
 

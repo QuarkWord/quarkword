@@ -8,6 +8,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.quarkus.arc.Arc;
 import io.quarkus.arc.InstanceHandle;
 import io.quarkus.test.QuarkusExtensionTest;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -17,6 +18,7 @@ import org.quarkword.core.runtime.EmptyBlockTemplatesView;
 import org.quarkword.core.runtime.EmptyGlobalStylesData;
 import org.quarkword.core.theme.BlockTemplatesView;
 import org.quarkword.core.theme.BlockTemplatesView.TemplateQuery;
+import org.quarkword.core.theme.BlockTemplatesView.TemplateRevision;
 import org.quarkword.core.theme.GlobalStylesData;
 
 /**
@@ -28,6 +30,9 @@ class EmptyThemeReadsTest {
 
     @RegisterExtension
     static final QuarkusExtensionTest app = new QuarkusExtensionTest().withEmptyApplication();
+
+    private static final TemplateRevision REVISION =
+            new TemplateRevision(2, Optional.empty(), "Title", "", "<!-- wp:paragraph /-->", Instant.EPOCH);
 
     @Test
     void globalStylesDataIsCoresEmptyDefault() {
@@ -73,6 +78,7 @@ class EmptyThemeReadsTest {
             assertThat(view.template("qw//index", type, false)).isEmpty();
             assertThat(view.template("qw//index", type, true)).isEmpty();
             assertThat(view.fromPost(PostId.of(1), type)).isEmpty();
+            assertThat(view.fromRevision(PostId.of(1), type, REVISION)).isEmpty();
         }
         assertThat(view.lookup("single-post-hello-world", false, Optional.empty()))
                 .isEmpty();
@@ -81,5 +87,11 @@ class EmptyThemeReadsTest {
         assertThatNullPointerException().isThrownBy(() -> view.template(null, BlockTemplatesView.TEMPLATE, false));
         assertThatNullPointerException().isThrownBy(() -> view.lookup(null, false, Optional.empty()));
         assertThatNullPointerException().isThrownBy(() -> view.fromPost(PostId.of(1), null));
+        assertThatNullPointerException()
+                .isThrownBy(() -> view.fromRevision(null, BlockTemplatesView.TEMPLATE, REVISION));
+        assertThatNullPointerException().isThrownBy(() -> view.fromRevision(PostId.of(1), null, REVISION));
+        assertThatNullPointerException()
+                .isThrownBy(() -> view.fromRevision(PostId.of(1), BlockTemplatesView.TEMPLATE, null));
+        assertThatNullPointerException().isThrownBy(() -> new TemplateRevision(2, null, "t", "e", "c", Instant.EPOCH));
     }
 }
