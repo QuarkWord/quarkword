@@ -9,3 +9,4 @@ t04-templates.json
 t05-template-parts.json
 t06-templates-child.json
 t07-templates-default-theme.json
+t08-template-revisions.json

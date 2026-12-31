@@ -37,7 +37,8 @@ import java.util.TreeSet;
  * <p>Users, terms, posts and revisions are numbered apart (on WordPress a subsite's terms and posts start again at
  * 1), so an id is looked up among the refs of its kind ({@code u:}, {@code t:}, {@code p:}, {@code r:}; stored
  * templates' {@code w:} and global styles posts' {@code g:}, which count as posts too, {@code wp_id} naming the
- * former and the {@code global-styles} routes the latter):
+ * former (a revision in an object with a {@code parent}: a template revision) and the {@code global-styles} routes the
+ * latter):
  * {@code author} and {@code reassign} are users; {@code term_id}, {@code default_category}, {@code cat}, {@code tag},
  * {@code categories}, {@code tags} and {@code wp_pattern_category} terms; {@code post}, {@code featured_media},
  * {@code page_on_front}, {@code page_for_posts}, {@code p}, {@code page_id}, {@code attachment_id} and
@@ -549,7 +550,12 @@ public final class Normalizer {
                         && !value.textValue().contains("://")) {
                     field.setValue(TextNode.valueOf(uploadPath(value.textValue())));
                 } else if (idKind != null && value.isIntegralNumber()) {
-                    Kind looked = key.equals("parent") ? parentKind(own) : idKind == Kind.ANY ? own : idKind;
+                    // a template revision carries its parent: its wp_id is the revision's
+                    Kind looked = key.equals("parent")
+                            ? parentKind(own)
+                            : key.equals("wp_id") && object.has("parent")
+                                    ? Kind.REVISION
+                                    : idKind == Kind.ANY ? own : idKind;
                     field.setValue(TextNode.valueOf(id(value.longValue(), looked, refs)));
                 } else if (own == Kind.REVISION && key.equals("slug") && value.isTextual()) {
                     field.setValue(TextNode.valueOf(revisionSlug(value.textValue(), refs)));

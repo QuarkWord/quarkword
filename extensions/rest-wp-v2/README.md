@@ -135,12 +135,12 @@ key is tried and the errors answered together, the first one's code and status f
 `additional_errors`; any error rolls the whole write back (D29). A key whose default does not fit its schema fails the
 application's start.
 
-The routes of templates and template parts, classic menus and menu items, widgets and sidebars, comments, plugins,
-site health, the block editor's URL details and site export (`wp-block-editor/v1`), the block and pattern
-directories, font families and collections, icons, the view configuration, application passwords, the local embed
-`/oembed/1.0/embed` (D55) and `/batch/v1` are not served yet, nor the media routes `/wp/v2/media/<id>/edit` (D38),
-`/sideload` and `/finalize`: they answer 404 `rest_no_route`, and the index does not list them (D6). Later releases add
-them with the modules that own them (comments, themes and templates, menus).
+The routes of classic menus and menu items, widgets and sidebars, comments, plugins, site health, the block editor's
+URL details and site export (`wp-block-editor/v1`), the block and pattern directories, font families and collections,
+icons, the view configuration, application passwords, the local embed `/oembed/1.0/embed` (D55) and `/batch/v1` are
+not served yet, nor the media routes `/wp/v2/media/<id>/edit` (D38), `/sideload` and `/finalize`: they answer 404
+`rest_no_route`, and the index does not list them (D6). Later releases add them with the modules that own them
+(comments, themes, menus).
 
 ### Front-end links
 
@@ -349,6 +349,10 @@ settings, which stand for PHP's:
   QuarkWord routes on the path decoded once. For template ids an encoded character the id expression refuses (`%2e`,
   `%20`, `%00`) therefore answers 404 `rest_no_route` where WordPress finds an id, `%2B` reads as a space, and the
   `?rest_route=` form decodes the id once where WordPress decodes it twice.
+- QuarkWord serves the request path as sent, where the web servers usually in front of WordPress (Apache, nginx,
+  PHP's own server) merge repeated slashes before the route is matched. So a template id sent with its `//` is read raw
+  in the few answers WordPress builds before sanitising its arguments (OPTIONS, a request refused for a bad argument),
+  and the `Allow` header of those answers names the methods here where WordPress behind such a server prints none.
 - A custom type's `link` for a private or trashed post uses `?<type>=<slug>`, by analogy with its published posts;
   WordPress's recorded answers cover published and draft posts only.
 - Messages are English only (D14).
@@ -498,7 +502,7 @@ unreadable body).
 | D3 | The index's `authentication` advertises `{"oidc":{"issuer":...}}` when OIDC is configured; WordPress shows `[]` or its application-passwords endpoint. |
 | D4 | No `Access-Control-Allow-Origin` unless the origin is listed in `quarkword.rest-wp-v2.cors.origins`; a listed origin also gets `X-HTTP-Method-Override` among allowed headers and `Allow`, `X-WP-Upload-Attachment-ID` among exposed ones. WordPress reflects any origin with credentials. |
 | D5 | `_jsonp` is always refused with 400 `rest_callback_disabled` "JSONP support is disabled on this site.", WordPress's answer when JSONP is disabled (`application/json; charset=UTF-8`, with only the content type, `X-Robots-Tag`, the API-root `Link` and `X-Content-Type-Options`). WordPress serves JSONP by default (`application/javascript`) and refuses an invalid callback name with `rest_callback_invalid`. |
-| D6 | The index lists only the namespaces and routes QuarkWord serves: no `wp-site-health/v1`, `wp-abilities/v1`, `batch/v1`, application passwords, `/oembed/1.0/embed` (the local embed of a post, D55), of `wp-block-editor/v1` only its navigation fallback (not `url-details` or `export`), nor the `wp/v2` routes of later releases (`menu-items`, the revisions and autosaves routes of `templates` and `template-parts`, `font-families`, `font-collections`, `menus`, `menu-locations`, `comments`, `block-directory`, `pattern-directory`, `plugins`, `sidebars`, `widget-types`, `widgets`, `icons`, `icon-collections`, `view-config`); `?namespace=` naming a namespace QuarkWord does not serve answers 404 `rest_invalid_namespace`. |
+| D6 | The index lists only the namespaces and routes QuarkWord serves: no `wp-site-health/v1`, `wp-abilities/v1`, `batch/v1`, application passwords, `/oembed/1.0/embed` (the local embed of a post, D55), of `wp-block-editor/v1` only its navigation fallback (not `url-details` or `export`), nor the `wp/v2` routes of later releases (`menu-items`, `font-families`, `font-collections`, `menus`, `menu-locations`, `comments`, `block-directory`, `pattern-directory`, `plugins`, `sidebars`, `widget-types`, `widgets`, `icons`, `icon-collections`, `view-config`); `?namespace=` naming a namespace QuarkWord does not serve answers 404 `rest_invalid_namespace`. |
 | D7 | Without the theme module, the index's `wp:active-theme` link (given, as in WordPress, to the callers who may view the active theme) names the synthetic theme of `quarkword.theme.synthetic.stylesheet` (`quarkword` by default), the one theme the themes routes serve (D54); WordPress's names the site's active theme. With the theme module it names the current site's active theme, as WordPress's does, its stylesheet unencoded (`themes/group/theme`). |
 | D8 | `/wp/v2/types` lists only registered types shown in REST (no `nav_menu_item`, `wp_font_family`, `wp_font_face`; `wp_template`, `wp_template_part`, `wp_global_styles` and `wp_navigation` are listed, as in WordPress); `/wp/v2/taxonomies` has no `nav_menu`, and enums naming types (such as the users' `has_published_posts`) list only registered ones. The unregistered `revision` type answers 404 `rest_type_invalid` where WordPress refuses it with 401 or 403 `rest_cannot_read_type`. |
 | D9 | User fields come from the identity provider's profile: `username`, `nickname` and `slug` are the nicename, `first_name`, `last_name` and `url` are empty, `locale` is `en_US`. |
@@ -554,6 +558,7 @@ unreadable body).
 | D63 | (no longer a difference: reserved and never used) |
 | D64 | Writes to a global styles post (`POST`, `PUT`, `PATCH` on `/wp/v2/global-styles/<id>`) are refused: after WordPress's own checks (the arguments, then the post, then `edit_post`), the administrator's write answers 501 `{"code":"rest_not_implemented","message":"Global styles are read-only.","data":{"status":501}}` where WordPress writes the post, refuses its custom CSS with a 400, or fails with 400 `invalid_post` for an id that is not plain digits; nothing is stored. |
 | D65 | Writes to templates and template parts (`POST` on `/wp/v2/templates` and `/wp/v2/template-parts`; `POST`, `PUT`, `PATCH` and `DELETE` on `/wp/v2/templates/<id>` and `/wp/v2/template-parts/<id>`) are refused: after WordPress's own checks (the arguments, then `edit_theme_options`, else `rest_cannot_manage_templates`), the administrator's write answers 501 `{"code":"rest_not_implemented","message":"Templates are read-only.","data":{"status":501}}` where WordPress writes the template (201 with a `Location`, or 200) or its handler refuses the write (404 `rest_template_not_found`, 400 `rest_invalid_template` for a theme file's template, 410 `rest_template_already_trashed`, 400 `rest_invalid_author`, 400 `empty_content`); nothing is stored. |
+| D66 | Writes to template revisions and autosaves (`DELETE` on `/wp/v2/templates/<parent>/revisions/<id>` and `/wp/v2/template-parts/<parent>/revisions/<id>`; `POST` on `/wp/v2/templates/<id>/autosaves` and `/wp/v2/template-parts/<id>/autosaves`) are refused: after WordPress's own checks (a revision's `DELETE`: the arguments, the parent template, looked up before any capability (404 `rest_post_invalid_parent`, 400 `rest_invalid_template` for a theme file's template), `delete_post` on it (`rest_cannot_delete`), the revision (404 `rest_post_invalid_id`) and `edit_post`; an autosave's `POST`: the template write arguments, then `edit_theme_options`, else `rest_cannot_manage_templates`, before any lookup), the administrator's write answers 501 `{"code":"rest_not_implemented","message":"Template revisions and autosaves are read-only.","data":{"status":501}}` where WordPress removes the revision (200), refuses to trash it without `force` (501 `rest_trash_not_supported`), saves the autosave (200) or its handler refuses the parent (404 `rest_post_invalid_parent`, 400 `rest_invalid_template`); nothing is stored or removed. |
 | D67 | A theme that declares the templates of another theme its own (`compatibleWith` in its `quarkword-theme.json`) lists, finds and looks up the templates and template parts stored under that theme's name as well, with that name in their `id` and `theme` (the first `wp_theme` term, as for any stored template) and a theme file when the active theme or its parent has one of the slug; WordPress knows no such declaration and shows a stylesheet's rows only under its own name. |
 
 WordPress behaviour kept on purpose (not differences): `_fields` reduces a keyed collection by its keys

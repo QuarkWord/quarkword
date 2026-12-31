@@ -1,0 +1,772 @@
+{
+  "id": "t08",
+  "rule": "the template revisions and autosaves routes on QuarkWord's own block theme qwrest with stored rows and their revisions (a template, a template part, a row under two theme terms, a row without revisions): the parent looked up before any capability, the refusals per role, the lists and items per context with their fields, paging and errors, the autosaves, OPTIONS,; a request answered without its arguments sanitized (OPTIONS, a refused argument) names its template with one slash, which WordPress's web server and QuarkWord read alike; and writes refused after WordPress's checks (D66)",
+  "setup": [
+    {
+      "theme": "qwrest"
+    },
+    {
+      "template": "w:single",
+      "as": "alice",
+      "type": "wp_template",
+      "status": "publish",
+      "slug": "single",
+      "title": "Single Posts",
+      "themes": [
+        "qwrest"
+      ],
+      "content": "<!-- wp:paragraph -->\n<p>DB single</p>\n<!-- /wp:paragraph -->",
+      "excerpt": "Single row",
+      "date_gmt": "2026-01-10T09:00:00",
+      "origin": "theme"
+    },
+    {
+      "revision": "r:s2",
+      "as": "alice",
+      "post": "w:single",
+      "title": "Single Posts",
+      "content": "<!-- wp:template-part {\"slug\":\"header\"} /-->\n\n<!-- wp:paragraph -->\n<p>DB single v2</p>\n<!-- /wp:paragraph -->"
+    },
+    {
+      "revision": "r:s3",
+      "as": "alice",
+      "post": "w:single",
+      "title": "Single Posts",
+      "content": "<!-- wp:template-part {\"slug\":\"header\"} /-->\n\n<!-- wp:paragraph -->\n<p>DB single v3</p>\n<!-- /wp:paragraph -->"
+    },
+    {
+      "template": "w:landing",
+      "as": "carol",
+      "type": "wp_template",
+      "status": "publish",
+      "slug": "my-landing",
+      "title": "My Landing",
+      "themes": [
+        "qwrest"
+      ],
+      "content": "<!-- wp:paragraph -->\n<p>DB my-landing</p>\n<!-- /wp:paragraph -->",
+      "excerpt": "Landing page",
+      "date_gmt": "2026-01-12T09:00:00"
+    },
+    {
+      "template": "w:two",
+      "as": "alice",
+      "type": "wp_template",
+      "status": "publish",
+      "slug": "two",
+      "title": "Two themes",
+      "themes": [
+        "qwrest",
+        "aaa"
+      ],
+      "content": "<!-- wp:paragraph -->\n<p>DB two</p>\n<!-- /wp:paragraph -->",
+      "date_gmt": "2026-01-24T09:00:00"
+    },
+    {
+      "revision": "r:t2",
+      "as": "alice",
+      "post": "w:two",
+      "title": "Two themes",
+      "content": "<!-- wp:paragraph -->\n<p>DB two v2</p>\n<!-- /wp:paragraph -->"
+    },
+    {
+      "revision": "r:t3",
+      "as": "alice",
+      "post": "w:two",
+      "title": "Two themes",
+      "content": "<!-- wp:paragraph -->\n<p>DB two v3</p>\n<!-- /wp:paragraph -->"
+    },
+    {
+      "template": "w:header",
+      "as": "alice",
+      "type": "wp_template_part",
+      "status": "publish",
+      "slug": "header",
+      "title": "Header",
+      "themes": [
+        "qwrest"
+      ],
+      "content": "<!-- wp:paragraph -->\n<p>DB part header</p>\n<!-- /wp:paragraph -->",
+      "date_gmt": "2026-01-20T09:00:00",
+      "area": "header",
+      "origin": "theme"
+    },
+    {
+      "revision": "r:h2",
+      "as": "alice",
+      "post": "w:header",
+      "title": "Header v2",
+      "content": "<!-- wp:paragraph -->\n<p>DB part header v2</p>\n<!-- /wp:paragraph -->"
+    }
+  ],
+  "requests": [
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/revisions"
+    },
+    {
+      "as": "erin",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/revisions"
+    },
+    {
+      "as": "dave",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/revisions"
+    },
+    {
+      "as": "carol",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/revisions"
+    },
+    {
+      "as": "bob",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/revisions"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/revisions"
+    },
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/revisions/{r:s3}"
+    },
+    {
+      "as": "erin",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/revisions/{r:s3}"
+    },
+    {
+      "as": "dave",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/revisions/{r:s3}"
+    },
+    {
+      "as": "carol",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/revisions/{r:s3}"
+    },
+    {
+      "as": "bob",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/revisions/{r:s3}"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/revisions/{r:s3}"
+    },
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/autosaves"
+    },
+    {
+      "as": "erin",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/autosaves"
+    },
+    {
+      "as": "dave",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/autosaves"
+    },
+    {
+      "as": "carol",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/autosaves"
+    },
+    {
+      "as": "bob",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/autosaves"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/autosaves"
+    },
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/autosaves/{r:s3}"
+    },
+    {
+      "as": "erin",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/autosaves/{r:s3}"
+    },
+    {
+      "as": "dave",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/autosaves/{r:s3}"
+    },
+    {
+      "as": "carol",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/autosaves/{r:s3}"
+    },
+    {
+      "as": "bob",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/autosaves/{r:s3}"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/autosaves/{r:s3}"
+    },
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//nosuch/revisions"
+    },
+    {
+      "as": "erin",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//nosuch/revisions"
+    },
+    {
+      "as": "dave",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//nosuch/revisions"
+    },
+    {
+      "as": "carol",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//nosuch/revisions"
+    },
+    {
+      "as": "bob",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//nosuch/revisions"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//nosuch/revisions"
+    },
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//page/revisions"
+    },
+    {
+      "as": "erin",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//page/revisions"
+    },
+    {
+      "as": "dave",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//page/revisions"
+    },
+    {
+      "as": "carol",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//page/revisions"
+    },
+    {
+      "as": "bob",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//page/revisions"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//page/revisions"
+    },
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//nosuch/autosaves"
+    },
+    {
+      "as": "erin",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//nosuch/autosaves"
+    },
+    {
+      "as": "dave",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//nosuch/autosaves"
+    },
+    {
+      "as": "carol",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//nosuch/autosaves"
+    },
+    {
+      "as": "bob",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//nosuch/autosaves"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//nosuch/autosaves"
+    },
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//page/autosaves/1"
+    },
+    {
+      "as": "erin",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//page/autosaves/1"
+    },
+    {
+      "as": "dave",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//page/autosaves/1"
+    },
+    {
+      "as": "carol",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//page/autosaves/1"
+    },
+    {
+      "as": "bob",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//page/autosaves/1"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//page/autosaves/1"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/revisions?context=edit"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/revisions?context=embed"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest/single/revisions?context=bogus"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/revisions/{r:s3}?context=edit"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/revisions/{r:s3}?context=embed"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/revisions?_fields=id,wp_id,parent"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/revisions/{r:s3}?_fields=id,wp_id,parent,status"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/revisions?per_page=1"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/revisions?per_page=1&page=2"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/revisions?page=5"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/revisions?offset=5"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/revisions?offset=1&per_page=1"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/revisions?orderby=id&order=asc"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/revisions?include={r:s2}"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest/single/revisions?per_page=0"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/revisions?orderby=bogus"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/revisions/{r:t3}"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/revisions/999999999"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/autosaves?context=edit"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/autosaves/abc"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest/single/revisions"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/aaa//two/revisions"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//two/revisions"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//two/revisions/{r:t3}"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/aaa//two/revisions/{r:t2}"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/template-parts/qwrest//header/revisions"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/template-parts/qwrest//header/revisions/{r:h2}"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/template-parts/qwrest//header/autosaves"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/template-parts/qwrest//footer/revisions"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/template-parts/qwrest//single/revisions"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//header/revisions"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//my-landing/revisions"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/qwrest//my-landing/autosaves"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/a//b//c/revisions"
+    },
+    {
+      "as": "anonymous",
+      "method": "OPTIONS",
+      "target": "/wp-json/wp/v2/templates/qwrest/single/revisions"
+    },
+    {
+      "as": "bob",
+      "method": "OPTIONS",
+      "target": "/wp-json/wp/v2/templates/qwrest/single/revisions"
+    },
+    {
+      "as": "alice",
+      "method": "OPTIONS",
+      "target": "/wp-json/wp/v2/templates/qwrest/single/revisions"
+    },
+    {
+      "as": "anonymous",
+      "method": "OPTIONS",
+      "target": "/wp-json/wp/v2/templates/qwrest/single/revisions/{r:s3}"
+    },
+    {
+      "as": "bob",
+      "method": "OPTIONS",
+      "target": "/wp-json/wp/v2/templates/qwrest/single/revisions/{r:s3}"
+    },
+    {
+      "as": "alice",
+      "method": "OPTIONS",
+      "target": "/wp-json/wp/v2/templates/qwrest/single/revisions/{r:s3}"
+    },
+    {
+      "as": "anonymous",
+      "method": "OPTIONS",
+      "target": "/wp-json/wp/v2/templates/qwrest/single/autosaves"
+    },
+    {
+      "as": "bob",
+      "method": "OPTIONS",
+      "target": "/wp-json/wp/v2/templates/qwrest/single/autosaves"
+    },
+    {
+      "as": "alice",
+      "method": "OPTIONS",
+      "target": "/wp-json/wp/v2/templates/qwrest/single/autosaves"
+    },
+    {
+      "as": "anonymous",
+      "method": "OPTIONS",
+      "target": "/wp-json/wp/v2/templates/qwrest/single/autosaves/{r:s3}"
+    },
+    {
+      "as": "bob",
+      "method": "OPTIONS",
+      "target": "/wp-json/wp/v2/templates/qwrest/single/autosaves/{r:s3}"
+    },
+    {
+      "as": "alice",
+      "method": "OPTIONS",
+      "target": "/wp-json/wp/v2/templates/qwrest/single/autosaves/{r:s3}"
+    },
+    {
+      "as": "anonymous",
+      "method": "OPTIONS",
+      "target": "/wp-json/wp/v2/template-parts/qwrest/header/revisions"
+    },
+    {
+      "as": "bob",
+      "method": "OPTIONS",
+      "target": "/wp-json/wp/v2/template-parts/qwrest/header/revisions"
+    },
+    {
+      "as": "alice",
+      "method": "OPTIONS",
+      "target": "/wp-json/wp/v2/template-parts/qwrest/header/revisions"
+    },
+    {
+      "as": "anonymous",
+      "method": "OPTIONS",
+      "target": "/wp-json/wp/v2/templates/qwrest//nosuch/revisions"
+    },
+    {
+      "as": "bob",
+      "method": "OPTIONS",
+      "target": "/wp-json/wp/v2/templates/qwrest//nosuch/revisions"
+    },
+    {
+      "as": "alice",
+      "method": "OPTIONS",
+      "target": "/wp-json/wp/v2/templates/qwrest//nosuch/revisions"
+    },
+    {
+      "as": "anonymous",
+      "method": "POST",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/autosaves",
+      "contentType": "application/json",
+      "body": "{\"content\":\"auto\"}"
+    },
+    {
+      "as": "anonymous",
+      "method": "DELETE",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/revisions/{r:s2}?force=true"
+    },
+    {
+      "as": "erin",
+      "method": "POST",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/autosaves",
+      "contentType": "application/json",
+      "body": "{\"content\":\"auto\"}"
+    },
+    {
+      "as": "erin",
+      "method": "DELETE",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/revisions/{r:s2}?force=true"
+    },
+    {
+      "as": "dave",
+      "method": "POST",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/autosaves",
+      "contentType": "application/json",
+      "body": "{\"content\":\"auto\"}"
+    },
+    {
+      "as": "dave",
+      "method": "DELETE",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/revisions/{r:s2}?force=true"
+    },
+    {
+      "as": "carol",
+      "method": "POST",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/autosaves",
+      "contentType": "application/json",
+      "body": "{\"content\":\"auto\"}"
+    },
+    {
+      "as": "carol",
+      "method": "DELETE",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/revisions/{r:s2}?force=true"
+    },
+    {
+      "as": "bob",
+      "method": "POST",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/autosaves",
+      "contentType": "application/json",
+      "body": "{\"content\":\"auto\"}"
+    },
+    {
+      "as": "bob",
+      "method": "DELETE",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/revisions/{r:s2}?force=true"
+    },
+    {
+      "as": "anonymous",
+      "method": "POST",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/autosaves",
+      "contentType": "application/json",
+      "body": "{\"status\":\"bogus\"}"
+    },
+    {
+      "as": "anonymous",
+      "method": "POST",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/autosaves",
+      "contentType": "application/json",
+      "body": "{\"title\":5}"
+    },
+    {
+      "as": "anonymous",
+      "method": "DELETE",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/revisions/{r:s2}?force=maybe"
+    },
+    {
+      "as": "anonymous",
+      "method": "DELETE",
+      "target": "/wp-json/wp/v2/templates/qwrest//nosuch/revisions/{r:s2}?force=true"
+    },
+    {
+      "as": "anonymous",
+      "method": "DELETE",
+      "target": "/wp-json/wp/v2/templates/qwrest//page/revisions/{r:s2}?force=true"
+    },
+    {
+      "as": "alice",
+      "method": "POST",
+      "target": "/wp-json/wp/v2/templates/qwrest/single/autosaves",
+      "contentType": "application/json",
+      "body": "{\"status\":\"bogus\"}"
+    },
+    {
+      "as": "alice",
+      "method": "POST",
+      "target": "/wp-json/wp/v2/templates/qwrest/single/autosaves",
+      "contentType": "application/json",
+      "body": "{\"title\":5}"
+    },
+    {
+      "as": "alice",
+      "method": "DELETE",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/revisions/{r:s2}?force=maybe"
+    },
+    {
+      "as": "alice",
+      "method": "DELETE",
+      "target": "/wp-json/wp/v2/templates/qwrest//nosuch/revisions/{r:s2}?force=true"
+    },
+    {
+      "as": "alice",
+      "method": "DELETE",
+      "target": "/wp-json/wp/v2/templates/qwrest//page/revisions/{r:s2}?force=true"
+    },
+    {
+      "as": "anonymous",
+      "method": "POST",
+      "target": "/wp-json/wp/v2/templates/qwrest//nosuch/autosaves",
+      "contentType": "application/json",
+      "body": "{\"content\":\"a\"}"
+    },
+    {
+      "as": "alice",
+      "method": "POST",
+      "target": "/wp-json/wp/v2/templates/qwrest/single/autosaves",
+      "contentType": "application/json",
+      "body": "{\"slug\":\"\"}"
+    },
+    {
+      "as": "alice",
+      "method": "DELETE",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/revisions/999999999?force=true"
+    },
+    {
+      "as": "alice",
+      "method": "POST",
+      "target": "/wp-json/wp/v2/templates/qwrest//nosuch/autosaves",
+      "contentType": "application/json",
+      "body": "{\"content\":\"a\"}"
+    },
+    {
+      "as": "alice",
+      "method": "POST",
+      "target": "/wp-json/wp/v2/templates/qwrest//page/autosaves",
+      "contentType": "application/json",
+      "body": "{\"content\":\"a\"}"
+    },
+    {
+      "as": "alice",
+      "method": "DELETE",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/revisions/{r:s2}"
+    },
+    {
+      "as": "alice",
+      "method": "POST",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/autosaves",
+      "contentType": "application/json",
+      "body": "{\"content\":\"auto\"}"
+    },
+    {
+      "as": "alice",
+      "method": "DELETE",
+      "target": "/wp-json/wp/v2/templates/qwrest//single/revisions/{r:t2}?force=true"
+    }
+  ]
+}

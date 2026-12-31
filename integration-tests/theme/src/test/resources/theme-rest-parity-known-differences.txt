@@ -56,5 +56,18 @@ t05 req77:body* D65 POST of a new part: WordPress's created part; QuarkWord's re
 t05 req78:status D65 PUT of a stored part: WordPress's handler updates it (200); QuarkWord refuses every write (501)
 t05 req78:body* D65 PUT of a stored part: WordPress's updated part; QuarkWord's rest_not_implemented
 
+# D66 (t08): the administrator's writes to template revisions and autosaves answer 501 once WordPress's checks have
+# passed, where WordPress's handler refuses the write or performs it.
+t08 req124:status D66 POST of an autosave of a template the theme does not have: WordPress's handler answers 404 rest_post_invalid_parent; QuarkWord refuses every write (501)
+t08 req124:body* D66 POST of an autosave of a template the theme does not have: WordPress's rest_post_invalid_parent; QuarkWord's rest_not_implemented
+t08 req125:status D66 POST of an autosave of a theme file's template: WordPress's handler refuses it (400 rest_invalid_template); QuarkWord refuses every write (501)
+t08 req125:body* D66 POST of an autosave of a theme file's template: WordPress's rest_invalid_template; QuarkWord's rest_not_implemented
+t08 req126:body* D66 DELETE of a revision without force: WordPress's rest_trash_not_supported (501); QuarkWord's rest_not_implemented (501)
+t08 req127:status D66 POST of an autosave: WordPress's handler saves it (200); QuarkWord refuses every write (501)
+t08 req127:body* D66 POST of an autosave: WordPress's saved autosave; QuarkWord's rest_not_implemented
+t08 req128:status D66 DELETE of a revision with force: WordPress's handler removes it (200); QuarkWord refuses every write (501)
+t08 req128:body* D66 DELETE of a revision with force: WordPress's removed revision; QuarkWord's rest_not_implemented
+t08 req128:header:allow D66 DELETE of a revision with force: once WordPress has removed it, its route no longer offers DELETE; QuarkWord keeps the revision
+
 # D67: rows under the name a theme declares compatible are QuarkWord's own; no scenario theme declares one.
 none * D67 rows under a theme's compatibleWith name are listed and served with their term's name; WordPress has no such declaration

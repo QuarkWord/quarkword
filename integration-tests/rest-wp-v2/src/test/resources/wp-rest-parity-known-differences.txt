@@ -83,8 +83,6 @@ d15 req5:body* D5 _jsonp=a-b: WordPress rest_callback_invalid, QuarkWord rest_ca
 * req*:body:wp-only:*/routes/~1wp~1v2~1media~1(?P<id>[\d]+)~1sideload D38 the sideload route WordPress registers in client-side mode (a localhost site) is not served
 * req*:body:wp-only:*/routes/~1wp~1v2~1media~1(?P<id>[\d]+)~1finalize D38 the finalize route WordPress registers in client-side mode (a localhost site) is not served
 * req*:body:wp-only:*/routes/~1wp~1v2~1menu-items* D6 routes QuarkWord does not serve yet
-* req*:body:wp-only:*/routes/~1wp~1v2~1templates* D6 routes QuarkWord does not serve yet
-* req*:body:wp-only:*/routes/~1wp~1v2~1template-parts* D6 routes QuarkWord does not serve yet
 * req*:body:wp-only:*/routes/~1wp~1v2~1font-families* D6 routes QuarkWord does not serve yet
 * req*:body:wp-only:*/routes/~1wp~1v2~1font-collections* D6 routes QuarkWord does not serve yet
 * req*:body:wp-only:*/routes/~1wp~1v2~1menus* D6 routes QuarkWord does not serve yet
@@ -421,6 +419,11 @@ f12 req65:status D65 PUT of a template the theme does not have: WordPress's hand
 f12 req65:body* D65 PUT of a template the theme does not have: WordPress's rest_template_not_found; QuarkWord's rest_not_implemented
 f12 req66:status D65 DELETE of a template the theme does not have: WordPress's handler answers 404 rest_template_not_found; QuarkWord refuses every write (501)
 f12 req66:body* D65 DELETE of a template the theme does not have: WordPress's rest_template_not_found; QuarkWord's rest_not_implemented
+
+# D66 (f12b): the administrator's autosave of a template answers 501 once WordPress's checks have passed, where
+# WordPress's handler refuses it (404) on the classic theme, which has no template.
+f12b req25:status D66 POST of an autosave of a template the theme does not have: WordPress's handler answers 404 rest_post_invalid_parent; QuarkWord refuses every write (501)
+f12b req25:body* D66 POST of an autosave of a template the theme does not have: WordPress's rest_post_invalid_parent; QuarkWord's rest_not_implemented
 
 # D67: rows under the name a theme declares compatible need the theme module, which this application has not.
 none * D67 rows under a theme's compatibleWith name are listed and served with their term's name; WordPress has no such declaration

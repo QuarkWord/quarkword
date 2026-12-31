@@ -1,0 +1,160 @@
+{
+  "id": "f12b",
+  "rule": "the template revisions and autosaves routes on the harness's classic theme quarkword, which has no templates: every parent is unknown (404 before any capability), OPTIONS, and the writes refused after WordPress's checks (D66)",
+  "setup": [
+    {
+      "option": "qw_parity_quarkword_theme",
+      "value": "1"
+    }
+  ],
+  "requests": [
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/quarkword//single/revisions"
+    },
+    {
+      "as": "erin",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/quarkword//single/revisions"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/quarkword//single/revisions"
+    },
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/quarkword//index/autosaves"
+    },
+    {
+      "as": "erin",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/quarkword//index/autosaves"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/quarkword//index/autosaves"
+    },
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/template-parts/quarkword//header/revisions/1"
+    },
+    {
+      "as": "erin",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/template-parts/quarkword//header/revisions/1"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/template-parts/quarkword//header/revisions/1"
+    },
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/quarkword//index/autosaves/1"
+    },
+    {
+      "as": "erin",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/quarkword//index/autosaves/1"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates/quarkword//index/autosaves/1"
+    },
+    {
+      "as": "anonymous",
+      "method": "OPTIONS",
+      "target": "/wp-json/wp/v2/templates/quarkword//single/revisions"
+    },
+    {
+      "as": "alice",
+      "method": "OPTIONS",
+      "target": "/wp-json/wp/v2/templates/quarkword//single/revisions"
+    },
+    {
+      "as": "anonymous",
+      "method": "OPTIONS",
+      "target": "/wp-json/wp/v2/templates/quarkword//single/revisions/1"
+    },
+    {
+      "as": "alice",
+      "method": "OPTIONS",
+      "target": "/wp-json/wp/v2/templates/quarkword//single/revisions/1"
+    },
+    {
+      "as": "anonymous",
+      "method": "OPTIONS",
+      "target": "/wp-json/wp/v2/templates/quarkword//single/autosaves"
+    },
+    {
+      "as": "alice",
+      "method": "OPTIONS",
+      "target": "/wp-json/wp/v2/templates/quarkword//single/autosaves"
+    },
+    {
+      "as": "anonymous",
+      "method": "OPTIONS",
+      "target": "/wp-json/wp/v2/templates/quarkword//single/autosaves/1"
+    },
+    {
+      "as": "alice",
+      "method": "OPTIONS",
+      "target": "/wp-json/wp/v2/templates/quarkword//single/autosaves/1"
+    },
+    {
+      "as": "anonymous",
+      "method": "POST",
+      "target": "/wp-json/wp/v2/templates/quarkword//single/autosaves",
+      "contentType": "application/json",
+      "body": "{\"content\":\"a\"}"
+    },
+    {
+      "as": "anonymous",
+      "method": "DELETE",
+      "target": "/wp-json/wp/v2/templates/quarkword//single/revisions/1?force=true"
+    },
+    {
+      "as": "bob",
+      "method": "POST",
+      "target": "/wp-json/wp/v2/templates/quarkword//single/autosaves",
+      "contentType": "application/json",
+      "body": "{\"content\":\"a\"}"
+    },
+    {
+      "as": "bob",
+      "method": "DELETE",
+      "target": "/wp-json/wp/v2/templates/quarkword//single/revisions/1?force=true"
+    },
+    {
+      "as": "alice",
+      "method": "POST",
+      "target": "/wp-json/wp/v2/templates/quarkword//single/autosaves",
+      "contentType": "application/json",
+      "body": "{\"content\":\"a\"}"
+    },
+    {
+      "as": "alice",
+      "method": "DELETE",
+      "target": "/wp-json/wp/v2/templates/quarkword//single/revisions/1?force=true"
+    },
+    {
+      "as": "anonymous",
+      "method": "POST",
+      "target": "/wp-json/wp/v2/templates/quarkword//single/autosaves",
+      "contentType": "application/json",
+      "body": "{\"status\":\"bogus\"}"
+    },
+    {
+      "as": "anonymous",
+      "method": "DELETE",
+      "target": "/wp-json/wp/v2/templates/quarkword//single/revisions/1?force=maybe"
+    }
+  ]
+}

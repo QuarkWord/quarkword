@@ -532,6 +532,29 @@ class NormalizerTest {
     }
 
     @Test
+    void aTemplateRevisionsWpIdIsTheRevision() {
+        Normalizer.Refs refs = Normalizer.Refs.of(Map.of("w:single", 12L, "r:v3", 14L, "w:other", 14L));
+        // a template revision carries its parent: its wp_id names the revision, its parent the stored template
+        assertThat(normalizer
+                        .body(
+                                json("[{\"id\":\"qwrest//single\",\"wp_id\":14,\"parent\":12}]"),
+                                refs,
+                                "/s/",
+                                Normalizer.Kind.ofTarget("/wp-json/wp/v2/templates/qwrest//single/revisions"))
+                        .toString())
+                .isEqualTo("[{\"id\":\"qwrest//single\",\"wp_id\":\"r:v3\",\"parent\":\"w:single\"}]");
+        // without a parent the wp_id is a stored template's
+        assertThat(normalizer
+                        .body(
+                                json("{\"id\":\"qwrest//other\",\"wp_id\":14}"),
+                                refs,
+                                "/s/",
+                                Normalizer.Kind.ofTarget("/wp-json/wp/v2/templates/qwrest//other"))
+                        .toString())
+                .isEqualTo("{\"id\":\"qwrest//other\",\"wp_id\":\"w:other\"}");
+    }
+
+    @Test
     void navigationMenuIdsArePosts() {
         Normalizer.Refs refs = Normalizer.Refs.of(Map.of("p:menu", 4L, "u:carol", 4L, "r:v1", 4L));
         // the fallback's answer names a menu: its id and its self link are posts
