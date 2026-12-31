@@ -161,6 +161,49 @@ class RouteTableTest {
         assertThat(table.routes()).extracting(RouteTable.Route::key).containsExactly("/a/v1/x");
     }
 
+    @Test
+    void anArgumentWithItsOwnCheckMayDescribeAPattern() {
+        // the own check takes the place of the schema's, so the expression only describes the argument; the item
+        // schema's property of the same name describes it too
+        ObjectNode pattern = RestJson.NODES.objectNode().put("type", "string").put("pattern", "[a-z]+");
+        Arg checked = Arg.of("slug", "string").validate(value -> true).build();
+        Arg described = new Arg(
+                checked.name(),
+                pattern,
+                false,
+                checked.defaultValue(),
+                checked.phase(),
+                checked.sanitize(),
+                checked.validate());
+        ObjectNode item = RestJson.NODES.objectNode().put("type", "object");
+        item.putObject("properties").set("slug", pattern);
+        RouteTable table = new RouteTable();
+        table.registry()
+                .route("app/v1", "/things")
+                .schema(() -> item)
+                .endpoint(endpoint(described))
+                .register();
+        assertThat(table.routes()).hasSize(1);
+        // without the own check, or for a property no own check covers, the keyword is still refused
+        Arg plain = Arg.of("slug", "string").build();
+        assertThatThrownBy(() -> new RouteTable()
+                        .registry()
+                        .route("app/v1", "/things")
+                        .schema(() -> item)
+                        .endpoint(endpoint(plain))
+                        .register())
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("unsupported schema keyword: pattern");
+        assertThatThrownBy(() -> new RouteTable()
+                        .registry()
+                        .route("app/v1", "/things")
+                        .endpoint(endpoint(new Arg(
+                                "slug", pattern, false, checked.defaultValue(), checked.phase(), checked.sanitize())))
+                        .register())
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("unsupported schema keyword: pattern");
+    }
+
     private static Endpoint endpoint(Arg arg) {
         return Endpoint.of("GET")
                 .arg(arg)

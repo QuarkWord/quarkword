@@ -37,8 +37,17 @@ class IndexPositionDbTest {
         int first = routes.indexOf(GLOBAL_STYLES.get(0));
         assertThat(first).isPositive();
         assertThat(routes.subList(first, first + GLOBAL_STYLES.size())).isEqualTo(GLOBAL_STYLES);
-        // the synced patterns' routes (their revisions and autosaves included) come just before
-        assertThat(routes.get(first - 1)).startsWith("/wp/v2/blocks/");
+        // the template bases come just before (each its collection, lookup and item), then the synced patterns' routes
+        String id = "(?P<id>([^\\/:<>\\*\\?\"\\|]+(?:\\/[^\\/:<>\\*\\?\"\\|]+)?)[\\/\\w%-]+)";
+        assertThat(routes.subList(first - 6, first))
+                .containsExactly(
+                        "/wp/v2/templates",
+                        "/wp/v2/templates/lookup",
+                        "/wp/v2/templates/" + id,
+                        "/wp/v2/template-parts",
+                        "/wp/v2/template-parts/lookup",
+                        "/wp/v2/template-parts/" + id);
+        assertThat(routes.get(first - 7)).startsWith("/wp/v2/blocks/");
         assertThat(routes.subList(0, first).stream().filter(route -> route.startsWith("/wp/v2/navigation")))
                 .isEmpty();
         // the navigation menus' routes come right after

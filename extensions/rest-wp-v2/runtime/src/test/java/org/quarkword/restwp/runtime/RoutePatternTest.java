@@ -327,4 +327,79 @@ class RoutePatternTest {
             assertThat(examined[0]).as(path.substring(0, 40)).isLessThanOrEqualTo(3L * path.length());
         }
     }
+
+    @Test
+    void templateIdsTakeAThemeNameThenTheirLastPart() {
+        String group = "(?P<id>([^\\/:<>\\*\\?\"\\|]+(?:\\/[^\\/:<>\\*\\?\"\\|]+)?)[\\/\\w%-]+)";
+        RoutePattern item = RoutePattern.parse("wp/v2", "/templates/" + group);
+        assertThat(item.key()).isEqualTo("/wp/v2/templates/" + group);
+        assertThat(item.template()).isEqualTo("/wp/v2/templates/{id}");
+        // the ids WordPress's item route takes (php run of the route with these paths)
+        for (String id : new String[] {
+            "qwrest//single",
+            "qwrest/single",
+            "qwrest",
+            "qwrest/",
+            "qw",
+            "qwrest//%2e%2e/x",
+            "../templates//index",
+            "qwrest//a%00b",
+            "qwrest//header",
+            "a//b//c",
+            "qwrest/a+b",
+            "a+b//single",
+            "qwrest%2f%2fsingle",
+            "qwrest/%2fsingle",
+            "qwrest//single//x",
+            "qwrest/x/single",
+            "qw.rest//single",
+            "qwrest//%01",
+            "lookup",
+            "qwrest//%",
+            "qwrest//%zz",
+            "qwrest//%e2%82%ac",
+            "qwrest///single",
+            "x" + "/".repeat(2000) + "y",
+            "qwrest//" + "a/".repeat(1000) + "b",
+            "qwrest//" + "a".repeat(3000),
+            "qwrest\n//single",
+            "qw\u0000rest//single"
+        }) {
+            assertThat(item.match("/wp/v2/templates/" + id)).as(id).contains(Map.of("id", id));
+        }
+        // like the expression's $, the end matches before one final line feed, which the id never ends with
+        assertThat(item.match("/wp/v2/templates/qwrest//single\n")).contains(Map.of("id", "qwrest//single"));
+        // and the ids it does not take: a name ending in another character, an empty theme name, a refused character
+        for (String id : new String[] {
+            "q",
+            "qwrest//../../etc/passwd",
+            "//single",
+            "/qwrest//single",
+            "qwrest//a b",
+            "qwrest:x//single",
+            "qwrest//sin.gle",
+            "qwrest//caf\u00e9",
+            "qwrest//single ",
+            "qwrest//a\u0000b",
+            "qwrest//a\u0001b",
+            "qwrest//single\n\n",
+            "qwrest//sin\ngle",
+            "qwrest//single\t",
+            "qwrest//single\r",
+            "",
+            "qw|rest//x"
+        }) {
+            assertThat(item.match("/wp/v2/templates/" + id)).as(id).isEmpty();
+        }
+        // a literal after the id: the id takes every segment but the last
+        RoutePattern revisions =
+                RoutePattern.parse("wp/v2", "/templates/" + group.replace("<id>", "<parent>") + "/revisions");
+        assertThat(revisions.match("/wp/v2/templates/qwrest//single/revisions"))
+                .contains(Map.of("parent", "qwrest//single"));
+        assertThat(revisions.match("/wp/v2/templates/a.b./revisions")).isEmpty();
+        long[] examined = new long[1];
+        String longest = "/wp/v2/templates/" + "a/".repeat(200_000) + ".";
+        assertThat(item.match(longest, examined)).isEmpty();
+        assertThat(examined[0]).isLessThanOrEqualTo(4L * longest.length());
+    }
 }

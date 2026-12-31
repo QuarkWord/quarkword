@@ -26,6 +26,9 @@ import org.quarkword.restwp.runtime.RestJson;
  */
 class IndexDbTest {
 
+    /** WordPress's template id group, which its template routes' keys hold. */
+    static final String TEMPLATE_ID = "(?P<id>([^\\/:<>\\*\\?\"\\|]+(?:\\/[^\\/:<>\\*\\?\"\\|]+)?)[\\/\\w%-]+)";
+
     @RegisterExtension
     static final QuarkusExtensionTest app = RestApp.network(IndexDbTest.class, TestRoutes.class);
 
@@ -106,6 +109,12 @@ class IndexDbTest {
                         "/wp/v2/blocks/(?P<parent>[\\d]+)/revisions/(?P<id>[\\d]+)",
                         "/wp/v2/blocks/(?P<id>[\\d]+)/autosaves",
                         "/wp/v2/blocks/(?P<parent>[\\d]+)/autosaves/(?P<id>[\\d]+)",
+                        "/wp/v2/templates",
+                        "/wp/v2/templates/lookup",
+                        "/wp/v2/templates/" + TEMPLATE_ID,
+                        "/wp/v2/template-parts",
+                        "/wp/v2/template-parts/lookup",
+                        "/wp/v2/template-parts/" + TEMPLATE_ID,
                         "/wp/v2/global-styles/(?P<parent>[\\d]+)/revisions",
                         "/wp/v2/global-styles/(?P<parent>[\\d]+)/revisions/(?P<id>[\\d]+)",
                         "/wp/v2/global-styles/themes/(?P<stylesheet>[\\/\\s%\\w\\.\\(\\)\\[\\]\\@_\\-]+)/variations",
@@ -268,6 +277,12 @@ class IndexDbTest {
                         "/wp/v2/blocks/(?P<parent>[\\d]+)/revisions/(?P<id>[\\d]+)",
                         "/wp/v2/blocks/(?P<id>[\\d]+)/autosaves",
                         "/wp/v2/blocks/(?P<parent>[\\d]+)/autosaves/(?P<id>[\\d]+)",
+                        "/wp/v2/templates",
+                        "/wp/v2/templates/lookup",
+                        "/wp/v2/templates/" + TEMPLATE_ID,
+                        "/wp/v2/template-parts",
+                        "/wp/v2/template-parts/lookup",
+                        "/wp/v2/template-parts/" + TEMPLATE_ID,
                         "/wp/v2/global-styles/(?P<parent>[\\d]+)/revisions",
                         "/wp/v2/global-styles/(?P<parent>[\\d]+)/revisions/(?P<id>[\\d]+)",
                         "/wp/v2/global-styles/themes/(?P<stylesheet>[\\/\\s%\\w\\.\\(\\)\\[\\]\\@_\\-]+)/variations",

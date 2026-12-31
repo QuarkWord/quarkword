@@ -127,15 +127,16 @@ class RestWpV2Processor {
     }
 
     /**
-     * The routes of the post types served by controllers of their own, and the global styles revisions routes, which
-     * the posts controller and the global styles controller reach only by type: kept, as the build would otherwise
-     * find no injection point naming them.
+     * The routes of the post types served by controllers of their own, the global styles revisions routes and the
+     * routes below the template bases, which the posts controller, the global styles controller and the templates
+     * controller reach only by type: kept, as the build would otherwise find no injection point naming them.
      */
     @BuildStep
     UnremovableBeanBuildItem ownTypeRoutes() {
         return UnremovableBeanBuildItem.beanTypes(
                 DotName.createSimple("org.quarkword.restwp.runtime.wpv2.TypeRoutes"),
-                DotName.createSimple("org.quarkword.restwp.runtime.wpv2.GlobalStylesRevisionRoutes"));
+                DotName.createSimple("org.quarkword.restwp.runtime.wpv2.GlobalStylesRevisionRoutes"),
+                DotName.createSimple("org.quarkword.restwp.runtime.wpv2.TemplateSubRoutes"));
     }
 
     /**

@@ -2,11 +2,13 @@ package org.quarkword.restwp.runtime;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Supplier;
 import org.quarkword.restwp.Arg;
 import org.quarkword.restwp.Endpoint;
@@ -107,12 +109,17 @@ public final class RouteTable {
                 if (endpoints.isEmpty()) {
                     throw new IllegalArgumentException("route " + parsed.key() + " declares no endpoint");
                 }
-                shared.values().forEach(arg -> SchemaValidator.requireSupported(arg.schema()));
-                for (Endpoint endpoint : endpoints) {
-                    endpoint.args().forEach(arg -> SchemaValidator.requireSupported(arg.schema()));
+                Set<String> ownChecks = new HashSet<>();
+                List<Arg> all = new ArrayList<>(shared.values());
+                endpoints.forEach(endpoint -> all.addAll(endpoint.args()));
+                for (Arg arg : all) {
+                    SchemaValidator.requireSupported(arg);
+                    if (arg.validate().isPresent()) {
+                        ownChecks.add(arg.name());
+                    }
                 }
                 if (schema != null) {
-                    SchemaValidator.requireSupportedItem(schema.get());
+                    SchemaValidator.requireSupportedItem(schema.get(), ownChecks);
                 }
                 List<Endpoint> merged = new ArrayList<>(endpoints.size());
                 for (Endpoint endpoint : endpoints) {

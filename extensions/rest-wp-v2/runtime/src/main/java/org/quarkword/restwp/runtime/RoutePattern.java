@@ -19,14 +19,18 @@ import java.util.Set;
  * that their group takes any number of whole path segments, empty ones included, as long as it is not empty: the
  * global styles id {@code (?P<name>[\/\d+]+)} (ASCII digits, {@code +} and {@code /}) and the variations stylesheet
  * {@code (?P<name>[\/\s%\w\.\(\)\[\]\@_\-]+)} (ASCII letters, digits, {@code _}, white space as the route
- * expressions know it, {@code % . ( ) [ ] @ -} and {@code /}). A pattern has at most one group whose width in segments
- * varies (a stylesheet group or one of these two). Matching walks the path's segments once, without backtracking:
+ * expressions know it, {@code % . ( ) [ ] @ -} and {@code /}); and WordPress's template id
+ * {@code (?P<name>([^\/:<>\*\?"\|]+(?:\/[^\/:<>\*\?"\|]+)?)[\/\w%-]+)}, which takes any number of whole
+ * segments too: a theme name of one segment, or two joined by one {@code /}, of any characters but
+ * {@code / : < > * ? " |}, then a run of at least one of {@code / % - _}, ASCII letters and digits (so the value ends
+ * with such a character). A pattern has at most one group whose width in segments varies (a stylesheet group or one
+ * of these three). Matching walks the path's segments once, without backtracking:
  * within a segment the group runs from the end of the literal prefix to the start of the literal suffix, which is the
  * only place the greedy group of the expression can end, and the segments a group of varying width takes follow from
  * how many the path has, so the work is linear in the path. Literals and classes compare ignoring ASCII case, as
  * WordPress's case-insensitive route expressions do; like their {@code $}, the end of the pattern also matches before
- * one final line feed, which a group ending the pattern takes as one of its characters when its class holds one (as
- * its greedy class does).
+ * one final line feed, which a group ending the pattern takes as one of its characters when its value may end with
+ * one (as its greedy class does).
  */
 public final class RoutePattern {
 
@@ -46,7 +50,8 @@ public final class RoutePattern {
         PAIR("[a-z0-9-]+/[a-z0-9-]+)", true, false),
         STYLESHEET("[^\\/:<>\\*\\?\"\\|]+(?:\\/[^\\/:<>\\*\\?\"\\|]+)?)", true, false),
         IDS("[\\/\\d+]+)", true, true),
-        STYLESHEETS("[\\/\\s%\\w\\.\\(\\)\\[\\]\\@_\\-]+)", true, true);
+        STYLESHEETS("[\\/\\s%\\w\\.\\(\\)\\[\\]\\@_\\-]+)", true, true),
+        TEMPLATE_ID("([^\\/:<>\\*\\?\"\\|]+(?:\\/[^\\/:<>\\*\\?\"\\|]+)?)[\\/\\w%-]+)", true, true);
 
         final String text;
 
@@ -77,6 +82,7 @@ public final class RoutePattern {
                 case PAIR -> digit || letter || c == '-';
                 case STYLESHEET -> c != '/' && NOT_IN_STYLESHEET.indexOf(c) < 0;
                 case IDS -> digit || c == '+';
+                case TEMPLATE_ID -> c != '/' && NOT_IN_STYLESHEET.indexOf(c) < 0;
                 case STYLESHEETS ->
                     digit
                             || letter
@@ -85,6 +91,62 @@ public final class RoutePattern {
                             || c == ' '
                             || (c >= '\t' && c <= '\r');
             };
+        }
+
+        /** Whether the group's value may end with {@code c}. */
+        boolean mayEndWith(char c) {
+            return this == TEMPLATE_ID ? inTemplateTail(c) : accepts(c);
+        }
+
+        /**
+         * Whether {@code path} from {@code start} to {@code end}, whose characters this group accepts one by one, is
+         * a whole value of the group. Only the template id has a shape beyond its characters: a theme name (one
+         * segment, or two joined by one {@code /}, of any characters but {@code / : < > * ? " |}), then at least one
+         * character of {@code / % - _}, ASCII letters and digits; the expression can split the value there in some
+         * way exactly when it can at the earliest place its final run of such characters allows, which the check tries.
+         */
+        boolean holds(String path, int start, int end, long[] examined) {
+            if (this != TEMPLATE_ID) {
+                return true;
+            }
+            int tail = end;
+            while (tail > start && inTemplateTail(path.charAt(tail - 1))) {
+                examined[0]++;
+                tail--;
+            }
+            if (tail == end || end - start < 2) {
+                return false;
+            }
+            int firstSlash = path.indexOf('/', start);
+            if (firstSlash >= end) {
+                firstSlash = -1;
+            }
+            // the theme name in one segment: it runs from the start to the tail (at least one character)
+            int nameEnd = Math.max(tail, start + 1);
+            if (nameEnd <= (firstSlash < 0 ? end - 1 : firstSlash)) {
+                return true;
+            }
+            // in two segments: the first ends at the first '/', the second is not empty and leaves the tail a character
+            if (firstSlash <= start) {
+                return false;
+            }
+            int secondSlash = path.indexOf('/', firstSlash + 1);
+            if (secondSlash < 0 || secondSlash > end) {
+                secondSlash = end;
+            }
+            int secondEnd = Math.max(tail, firstSlash + 2);
+            return secondEnd <= Math.min(secondSlash, end - 1);
+        }
+
+        /** The characters of the template id's last part: {@code / % - _}, ASCII letters and digits. */
+        private static boolean inTemplateTail(char c) {
+            return (c >= '0' && c <= '9')
+                    || (c >= 'a' && c <= 'z')
+                    || (c >= 'A' && c <= 'Z')
+                    || c == '_'
+                    || c == '/'
+                    || c == '%'
+                    || c == '-';
         }
     }
 
@@ -300,7 +362,7 @@ public final class RoutePattern {
         // like the route expressions' $, the end also matches before one final line feed, which only a final group
         // whose class holds one takes (no literal matches one)
         Kind ending = segments.get(segments.size() - 1).kind();
-        boolean lineFeedInGroup = ending != null && ending.accepts('\n');
+        boolean lineFeedInGroup = ending != null && ending.mayEndWith('\n');
         if (length > 0 && path.charAt(length - 1) == '\n' && !lineFeedInGroup) {
             length--;
         }
@@ -369,6 +431,9 @@ public final class RoutePattern {
                             && !segment.kind().accepts(c)) {
                         return Optional.empty();
                     }
+                }
+                if (!segment.kind().holds(path, groupStart, groupEnd, examined)) {
+                    return Optional.empty();
                 }
                 bounds[index * 2] = groupStart;
                 bounds[index * 2 + 1] = groupEnd;

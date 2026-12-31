@@ -5,8 +5,10 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import org.quarkword.lib.wprestschema.RestSchema;
 import org.quarkword.lib.wprestschema.SchemaError;
+import org.quarkword.restwp.Arg;
 import org.quarkword.restwp.RestError;
 
 /**
@@ -16,7 +18,10 @@ import org.quarkword.restwp.RestError;
  *
  * <p>The keywords {@code pattern} and {@code patternProperties} are refused when a schema is registered: WordPress
  * applies them as regular expressions to request input, which this module does not run (lib-wp-rest-schema's D1).
- * Every other keyword is registered as WordPress registers it, {@code anyOf} and {@code oneOf} included.
+ * Every other keyword is registered as WordPress registers it, {@code anyOf} and {@code oneOf} included. An argument
+ * with a check of its own may use them: that check takes the place of its schema's when the argument is checked, so
+ * the schema only describes it (in the index and the OPTIONS answer); the controller's check applies the expression.
+ * So may the item schema's property of the same name.
  */
 public final class SchemaValidator {
 
@@ -60,11 +65,29 @@ public final class SchemaValidator {
     }
 
     /**
+     * {@link #requireSupported} for an argument's schema, unless the argument has a check of its own, which takes the
+     * place of its schema's.
+     */
+    public static void requireSupported(Arg arg) {
+        if (arg.validate().isEmpty()) {
+            requireSupported(arg.schema());
+        }
+    }
+
+    /**
      * {@link #requireSupported} for an item schema, whose read-only properties are left out: such a property never
      * becomes an argument (WordPress leaves read-only properties out of the arguments it derives from an item schema),
      * so its schema only describes the answer and may use any keyword.
      */
     public static void requireSupportedItem(ObjectNode itemSchema) {
+        requireSupportedItem(itemSchema, Set.of());
+    }
+
+    /**
+     * {@link #requireSupportedItem(ObjectNode)}, leaving out as well the properties named in {@code ownChecks}: the
+     * route's arguments of those names check themselves, so the properties only describe them.
+     */
+    public static void requireSupportedItem(ObjectNode itemSchema, Set<String> ownChecks) {
         if (!(itemSchema.get("properties") instanceof ObjectNode properties)) {
             requireSupported(itemSchema);
             return;
@@ -73,7 +96,8 @@ public final class SchemaValidator {
         ObjectNode kept = writable.putObject("properties");
         for (Map.Entry<String, JsonNode> property : properties.properties()) {
             JsonNode readonly = property.getValue().get("readonly");
-            if (!(readonly != null && readonly.isBoolean() && readonly.booleanValue())) {
+            if (!(readonly != null && readonly.isBoolean() && readonly.booleanValue())
+                    && !ownChecks.contains(property.getKey())) {
                 kept.set(property.getKey(), property.getValue());
             }
         }

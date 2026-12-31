@@ -321,14 +321,19 @@ class TypesShownDbTest {
     void postsRoutesDoNotServeTheThreeTypes() {
         String noRoute = "{\"code\":\"rest_no_route\",\"message\":\"No route was found matching the URL and"
                 + " request method.\",\"data\":{\"status\":404}}";
-        for (String path : List.of(
-                "/wp-json/wp/v2/templates",
-                "/wp-json/wp/v2/templates/1",
-                "/wp-json/wp/v2/template-parts",
-                "/wp-json/wp/v2/global-styles")) {
+        for (String path : List.of("/wp-json/wp/v2/templates/1", "/wp-json/wp/v2/global-styles")) {
             for (long user : new long[] {0, subscriber, contributor, administrator}) {
                 as(user).get(path).then().statusCode(404).body(equalTo(noRoute));
             }
+        }
+        // the template collections are the templates controller's, which refuses who may not read templates
+        for (String path : List.of("/wp-json/wp/v2/templates", "/wp-json/wp/v2/template-parts")) {
+            as(0).get(path)
+                    .then()
+                    .statusCode(401)
+                    .body(equalTo("{\"code\":\"rest_cannot_manage_templates\",\"message\":\"Sorry, you are not"
+                            + " allowed to access the templates on this site.\",\"data\":{\"status\":401}}"));
+            as(administrator).get(path).then().statusCode(200);
         }
         // a global styles id is the global styles controller's: a post that is not a global styles config is none
         for (long user : new long[] {0, subscriber, contributor, administrator}) {
@@ -339,8 +344,15 @@ class TypesShownDbTest {
                             + " config exists with that ID.\",\"data\":{\"status\":404}}"));
         }
         JsonNode routes = json(as(0).get("/wp-json/wp/v2").asString()).get("routes");
-        assertThat(keys(routes))
-                .noneMatch(route -> route.startsWith("/wp/v2/templates") || route.startsWith("/wp/v2/template-parts"));
+        String id = "(?P<id>([^\\/:<>\\*\\?\"\\|]+(?:\\/[^\\/:<>\\*\\?\"\\|]+)?)[\\/\\w%-]+)";
+        assertThat(keys(routes).stream().filter(route -> route.startsWith("/wp/v2/template")))
+                .containsExactly(
+                        "/wp/v2/templates",
+                        "/wp/v2/templates/lookup",
+                        "/wp/v2/templates/" + id,
+                        "/wp/v2/template-parts",
+                        "/wp/v2/template-parts/lookup",
+                        "/wp/v2/template-parts/" + id);
         assertThat(keys(routes).stream().filter(route -> route.startsWith("/wp/v2/global-styles")))
                 .hasSize(5);
     }
