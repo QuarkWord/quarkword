@@ -479,6 +479,20 @@ class BlockTemplatesViewDbTest {
     }
 
     @Test
+    void hc29EmptyPostTypeFiltersTheFilesAlone() throws Exception {
+        // php run: an empty or "0" post type lists every published row, and only the files offered for it
+        Fixture f = fixture("qwrest");
+        SiteId pt = site("qwrestpt");
+        for (String empty : List.of("", "0")) {
+            assertThat(ids(f.site, TEMPLATE, postType(empty)))
+                    .as(empty)
+                    .containsExactly(
+                            "aaa-theme//index", "qwrest//page-sample-page", "qwrest//my-landing", "qwrest//single");
+            assertThat(ids(pt, TEMPLATE, postType(empty))).as(empty).containsExactly("qwrestpt//free");
+        }
+    }
+
+    @Test
     void hc29PostTypeFilters() throws Exception {
         Fixture f = fixture("qwrest");
         assertThat(ids(f.site, TEMPLATE, new TemplateQuery(null, null, Optional.of("page"))))

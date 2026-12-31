@@ -44,7 +44,8 @@ import org.quarkword.theme.ThemeTemplateParts.PartFile;
  *       of the type and an auto-draft, draft or published; with {@code area} the parts of that area (a row matches
  *       through any of its area terms, a file through its {@code templateParts} entry; ignored with {@code wpId});
  *       with {@code postType} the templates offered for that type (a file by its {@code customTemplates} entry, else
- *       when it is no default type; a stored custom template unless its entry and theme file exclude the type). Lists
+ *       when it is no default type; a stored custom template unless its entry and theme file exclude the type; a
+ *       type PHP reads as false filters the files alone). Lists
  *       are not limited to the block-templates support: a classic theme lists the rows stored for it.
  *   <li>An item {@code theme//slug} (split at the first {@code //}) is the newest row of the type under the term
  *       named exactly {@code theme} with the stored slug exactly {@code slug}, auto-draft, draft, published or
@@ -364,10 +365,11 @@ public class ThemeBlockTemplatesView implements BlockTemplatesView {
 
     /**
      * Whether a stored template passes the {@code post_type} filter: a custom template whose slug has no
-     * {@code customTemplates} entry or no theme file, or whose entry offers it for the type.
+     * {@code customTemplates} entry or no theme file, or whose entry offers it for the type. A type PHP reads as false
+     * ({@code ""}, {@code "0"}) filters no row, as WordPress tests it there (the files are still filtered by it).
      */
     private static boolean rowFits(ActiveThemeView view, TemplateView template, TemplateQuery query) {
-        if (query.postType().isEmpty()) {
+        if (query.postType().filter(type -> !phpEmpty(type)).isEmpty()) {
             return true;
         }
         CustomTemplateEntry entry = view.themeJsonLists().customTemplates().get(template.slug());
