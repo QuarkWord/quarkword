@@ -5,3 +5,7 @@ t02-types.json
 t03-global-styles.json
 t03b-global-styles-child.json
 t03c-global-styles-default-theme.json
+t04-templates.json
+t05-template-parts.json
+t06-templates-child.json
+t07-templates-default-theme.json

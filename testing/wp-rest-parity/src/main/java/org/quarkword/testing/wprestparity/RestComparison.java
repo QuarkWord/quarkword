@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -36,6 +37,10 @@ import org.quarkword.testing.wporacle.ParityRun;
  * {@code req<n>:body:qw-only:<pointer>}. Front-end links ({@code link}, {@code permalink_template},
  * {@code preview_link}, a search item's {@code url}, the {@code rel="alternate"} entry of a {@code Link} header) are
  * compared as they are, as every other value.
+ *
+ * <p>A list of block templates or template parts compares its theme files as a set (WordPress lists them in its
+ * directory iterator's order, which depends on the file system): on both sides the files are put after the stored
+ * rows, sorted by id, before the bodies are normalised and compared ({@link #filesById}).
  *
  * <p>A front-end scenario ({@link RestScenario#front}) compares per request the status and the headers of
  * {@link #FRONT_HEADERS} only, never the body (the page's markup is the theme's): {@code Set-Cookie} by each cookie's
@@ -197,6 +202,10 @@ public final class RestComparison {
         if (EditorPreloadPaths.isEditorTarget(wp.call().target())) {
             wpBody = preloadMap(wpJson.get(), wordpressRefs, wp.sentAt());
             qpBody = preloadMap(qpJson.get(), quarkwordRefs, qp.sentAt());
+        } else if (isTemplateCollection(wp.call().target())) {
+            // the files are ordered before the ids become refs, while a file's wp_id is still 0
+            wpBody = normalizer.body(filesById(wpJson.get()), wordpressRefs, sitePath, kind, Optional.of(wp.sentAt()));
+            qpBody = normalizer.body(filesById(qpJson.get()), quarkwordRefs, sitePath, kind, Optional.of(qp.sentAt()));
         } else {
             wpBody = normalizer.body(wpJson.get(), wordpressRefs, sitePath, kind, Optional.of(wp.sentAt()));
             qpBody = normalizer.body(qpJson.get(), quarkwordRefs, sitePath, kind, Optional.of(qp.sentAt()));
@@ -262,6 +271,53 @@ public final class RestComparison {
             }
         }
         return renamed;
+    }
+
+    /**
+     * Whether a request's target is a list of block templates or template parts: its path, or else its
+     * {@code rest_route}, ends in {@code /wp/v2/templates} or {@code /wp/v2/template-parts}.
+     */
+    static boolean isTemplateCollection(String target) {
+        int question = target.indexOf('?');
+        String path = question < 0 ? target : target.substring(0, question);
+        if (path.endsWith("/wp/v2/templates") || path.endsWith("/wp/v2/template-parts")) {
+            return true;
+        }
+        String query = question < 0 ? "" : "&" + target.substring(question + 1) + "&";
+        for (String collection : List.of("templates", "template-parts")) {
+            if (query.contains("&rest_route=/wp/v2/" + collection + "&")
+                    || query.contains("&rest_route=%2Fwp%2Fv2%2F" + collection + "&")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * A template list with its theme files compared as a set: WordPress lists a theme's files in the order its
+     * directory iterator gives (which depends on the file system), QuarkWord in its file index's order, so the items
+     * that come from files ({@code source} {@code theme}, or, without a {@code source}, a {@code wp_id} of 0) are put
+     * after the others, sorted by {@code id} (by the whole item where there is none); the stored rows keep their
+     * order. Anything that is not a list stays as it is.
+     */
+    static JsonNode filesById(JsonNode body) {
+        if (!body.isArray()) {
+            return body;
+        }
+        List<JsonNode> rows = new ArrayList<>();
+        List<JsonNode> files = new ArrayList<>();
+        for (JsonNode item : body) {
+            boolean file = item.has("source")
+                    ? item.get("source").asText().equals("theme")
+                    : item.has("wp_id") && item.get("wp_id").asLong(-1) == 0;
+            (file ? files : rows).add(item);
+        }
+        files.sort(Comparator.comparing(
+                (JsonNode item) -> item.has("id") ? item.get("id").asText() : item.toString()));
+        ArrayNode sorted = OracleJson.MAPPER.createArrayNode();
+        rows.forEach(sorted::add);
+        files.forEach(sorted::add);
+        return sorted;
     }
 
     /**

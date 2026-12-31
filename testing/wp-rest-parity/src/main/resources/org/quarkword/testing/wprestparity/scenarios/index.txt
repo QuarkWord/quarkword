@@ -91,3 +91,4 @@ fr12p-pathinfo-structure.json
 fr12n-no-trailing-slash.json
 fr13-headers.json
 f11-global-styles.json
+f12-templates.json

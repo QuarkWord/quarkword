@@ -137,6 +137,45 @@ class RestComparisonTest {
     }
 
     /** The mismatching aspects of comparing one request's two bodies. */
+    @Test
+    void aTemplateListComparesItsThemeFilesAsASet() {
+        // the rows keep their order; the files, after them, compare whatever order each side lists them in
+        String wordpress = "[{\"id\":\"t//row\",\"source\":\"custom\"},{\"id\":\"t//home\",\"source\":\"theme\"},"
+                + "{\"id\":\"t//page-wide\",\"source\":\"theme\"},{\"id\":\"t//page\",\"source\":\"theme\"}]";
+        String quarkword = "[{\"id\":\"t//row\",\"source\":\"custom\"},{\"id\":\"t//page-wide\",\"source\":"
+                + "\"theme\"},{\"id\":\"t//page\",\"source\":\"theme\"},{\"id\":\"t//home\",\"source\":\"theme\"}]";
+        for (String target : List.of(
+                "/wp-json/wp/v2/templates",
+                "/wp-json/wp/v2/template-parts?context=edit",
+                "/?rest_route=/wp/v2/templates&area=x")) {
+            assertThat(aspects(target, wordpress, quarkword, Map.of(), Map.of()))
+                    .as(target)
+                    .isEmpty();
+        }
+        // without a source a file is told by its wp_id of 0
+        assertThat(aspects(
+                        "/wp-json/wp/v2/templates?_fields=id,wp_id",
+                        "[{\"id\":\"t//b\",\"wp_id\":0},{\"id\":\"t//a\",\"wp_id\":0}]",
+                        "[{\"id\":\"t//a\",\"wp_id\":0},{\"id\":\"t//b\",\"wp_id\":0}]",
+                        Map.of(),
+                        Map.of()))
+                .isEmpty();
+        // a different set still differs, and so do rows out of order or any other list
+        assertThat(aspects(
+                        "/wp-json/wp/v2/templates",
+                        wordpress,
+                        quarkword.replace("t//home", "t//other"),
+                        Map.of(),
+                        Map.of()))
+                .isNotEmpty();
+        String rows = "[{\"id\":\"t//a\",\"source\":\"custom\"},{\"id\":\"t//b\",\"source\":\"custom\"}]";
+        String swapped = "[{\"id\":\"t//b\",\"source\":\"custom\"},{\"id\":\"t//a\",\"source\":\"custom\"}]";
+        assertThat(aspects("/wp-json/wp/v2/templates", rows, swapped, Map.of(), Map.of()))
+                .isNotEmpty();
+        assertThat(aspects("/wp-json/wp/v2/templates/lookup", wordpress, quarkword, Map.of(), Map.of()))
+                .isNotEmpty();
+    }
+
     static List<String> aspects(
             String target, String wordpress, String quarkword, Map<String, Long> wpRefs, Map<String, Long> qpRefs) {
         RestCall call = RestCall.get("anonymous", target);

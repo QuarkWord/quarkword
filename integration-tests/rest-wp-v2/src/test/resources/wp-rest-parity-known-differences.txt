@@ -412,3 +412,15 @@ f11 req133:status D64 POST of the title: WordPress writes the post (200); QuarkW
 f11 req133:body* D64 POST of the title: WordPress's updated post; QuarkWord's rest_not_implemented
 f11 req134:status D64 PUT of the styles: WordPress writes the post (200); QuarkWord refuses the write (501)
 f11 req134:body* D64 PUT of the styles: WordPress's updated post; QuarkWord's rest_not_implemented
+
+# D65 (f12): the administrator's writes to templates answer 501 once WordPress's checks have passed, where WordPress's
+# handler refuses the write (400, 404) on the classic theme, which has no template.
+f12 req64:status D65 POST of a template without content: WordPress's handler refuses it (400 empty_content); QuarkWord refuses every write (501)
+f12 req64:body* D65 POST of a template without content: WordPress's empty_content; QuarkWord's rest_not_implemented
+f12 req65:status D65 PUT of a template the theme does not have: WordPress's handler answers 404 rest_template_not_found; QuarkWord refuses every write (501)
+f12 req65:body* D65 PUT of a template the theme does not have: WordPress's rest_template_not_found; QuarkWord's rest_not_implemented
+f12 req66:status D65 DELETE of a template the theme does not have: WordPress's handler answers 404 rest_template_not_found; QuarkWord refuses every write (501)
+f12 req66:body* D65 DELETE of a template the theme does not have: WordPress's rest_template_not_found; QuarkWord's rest_not_implemented
+
+# D67: rows under the name a theme declares compatible need the theme module, which this application has not.
+none * D67 rows under a theme's compatibleWith name are listed and served with their term's name; WordPress has no such declaration
