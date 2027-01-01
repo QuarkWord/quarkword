@@ -339,6 +339,21 @@
     {
       "as": "alice",
       "method": "GET",
+      "target": "/wp-json/wp/v2/templates?wp_id=0"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates?wp_id=-1"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/templates?wp_id=0&post_type=page"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
       "target": "/wp-json/wp/v2/templates?post_type=page"
     },
     {

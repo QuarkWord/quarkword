@@ -25,36 +25,36 @@ t03 req134:body* D64 PUT of the styles: WordPress's updated post; QuarkWord's re
 
 # D65 (t04, t05): the administrator's writes to templates and template parts answer 501 once WordPress's checks have
 # passed, where WordPress writes the template or its handler refuses the write (400, 404, 410).
-t04 req164:status D65 DELETE of a theme file's template: WordPress's handler refuses it (400 rest_invalid_template); QuarkWord refuses every write (501)
-t04 req164:body* D65 DELETE of a theme file's template: WordPress's rest_invalid_template; QuarkWord's rest_not_implemented
-t04 req165:status D65 DELETE of a trashed template: WordPress's handler answers 410 rest_template_already_trashed; QuarkWord refuses every write (501)
-t04 req165:body* D65 DELETE of a trashed template: WordPress's rest_template_already_trashed; QuarkWord's rest_not_implemented
-t04 req166:status D65 PUT of a template the theme does not have: WordPress's handler answers 404 rest_template_not_found; QuarkWord refuses every write (501)
-t04 req166:body* D65 PUT of a template the theme does not have: WordPress's rest_template_not_found; QuarkWord's rest_not_implemented
-t04 req167:status D65 POST of a template whose author is no user: WordPress's handler refuses it (400 rest_invalid_author); QuarkWord refuses every write (501)
-t04 req167:body* D65 POST of a template whose author is no user: WordPress's rest_invalid_author; QuarkWord's rest_not_implemented
-t04 req168:status D65 POST of a template without content: WordPress's handler refuses it (400 empty_content); QuarkWord refuses every write (501)
-t04 req168:body* D65 POST of a template without content: WordPress's empty_content; QuarkWord's rest_not_implemented
-t04 req169:status D65 POST of a new template: WordPress's handler creates it (201); QuarkWord refuses every write (501)
-t04 req169:header:location D65 POST of a new template: WordPress's Location of the new row; QuarkWord's refusal has none
-t04 req169:body* D65 POST of a new template: WordPress's created template; QuarkWord's rest_not_implemented
-t04 req170:status D65 PATCH of a stored template: WordPress's handler updates it (200); QuarkWord refuses every write (501)
-t04 req170:body* D65 PATCH of a stored template: WordPress's updated template; QuarkWord's rest_not_implemented
-t04 req171:status D65 POST to a stored template: WordPress's handler updates it (200); QuarkWord refuses every write (501)
-t04 req171:body* D65 POST to a stored template: WordPress's updated template; QuarkWord's rest_not_implemented
-t04 req172:status D65 DELETE of a stored template with force: WordPress's handler deletes it (200); QuarkWord refuses every write (501)
-t04 req172:body* D65 DELETE of a stored template with force: WordPress's deleted template; QuarkWord's rest_not_implemented
-t04 req173:status D65 PUT of a theme file's template: WordPress's handler stores a customised row (200); QuarkWord refuses every write (501)
-t04 req173:body* D65 PUT of a theme file's template: WordPress's stored template; QuarkWord's rest_not_implemented
-t05 req75:status D65 DELETE of a theme file's part: WordPress's handler refuses it (400 rest_invalid_template); QuarkWord refuses every write (501)
-t05 req75:body* D65 DELETE of a theme file's part: WordPress's rest_invalid_template; QuarkWord's rest_not_implemented
-t05 req76:status D65 POST of a part without content: WordPress's handler refuses it (400 empty_content); QuarkWord refuses every write (501)
-t05 req76:body* D65 POST of a part without content: WordPress's empty_content; QuarkWord's rest_not_implemented
-t05 req77:status D65 POST of a new part: WordPress's handler creates it (201); QuarkWord refuses every write (501)
-t05 req77:header:location D65 POST of a new part: WordPress's Location of the new row; QuarkWord's refusal has none
-t05 req77:body* D65 POST of a new part: WordPress's created part; QuarkWord's rest_not_implemented
-t05 req78:status D65 PUT of a stored part: WordPress's handler updates it (200); QuarkWord refuses every write (501)
-t05 req78:body* D65 PUT of a stored part: WordPress's updated part; QuarkWord's rest_not_implemented
+t04 req167:status D65 DELETE of a theme file's template: WordPress's handler refuses it (400 rest_invalid_template); QuarkWord refuses every write (501)
+t04 req167:body* D65 DELETE of a theme file's template: WordPress's rest_invalid_template; QuarkWord's rest_not_implemented
+t04 req168:status D65 DELETE of a trashed template: WordPress's handler answers 410 rest_template_already_trashed; QuarkWord refuses every write (501)
+t04 req168:body* D65 DELETE of a trashed template: WordPress's rest_template_already_trashed; QuarkWord's rest_not_implemented
+t04 req169:status D65 PUT of a template the theme does not have: WordPress's handler answers 404 rest_template_not_found; QuarkWord refuses every write (501)
+t04 req169:body* D65 PUT of a template the theme does not have: WordPress's rest_template_not_found; QuarkWord's rest_not_implemented
+t04 req170:status D65 POST of a template whose author is no user: WordPress's handler refuses it (400 rest_invalid_author); QuarkWord refuses every write (501)
+t04 req170:body* D65 POST of a template whose author is no user: WordPress's rest_invalid_author; QuarkWord's rest_not_implemented
+t04 req171:status D65 POST of a template without content: WordPress's handler refuses it (400 empty_content); QuarkWord refuses every write (501)
+t04 req171:body* D65 POST of a template without content: WordPress's empty_content; QuarkWord's rest_not_implemented
+t04 req172:status D65 POST of a new template: WordPress's handler creates it (201); QuarkWord refuses every write (501)
+t04 req172:header:location D65 POST of a new template: WordPress's Location of the new row; QuarkWord's refusal has none
+t04 req172:body* D65 POST of a new template: WordPress's created template; QuarkWord's rest_not_implemented
+t04 req173:status D65 PATCH of a stored template: WordPress's handler updates it (200); QuarkWord refuses every write (501)
+t04 req173:body* D65 PATCH of a stored template: WordPress's updated template; QuarkWord's rest_not_implemented
+t04 req174:status D65 POST to a stored template: WordPress's handler updates it (200); QuarkWord refuses every write (501)
+t04 req174:body* D65 POST to a stored template: WordPress's updated template; QuarkWord's rest_not_implemented
+t04 req175:status D65 DELETE of a stored template with force: WordPress's handler deletes it (200); QuarkWord refuses every write (501)
+t04 req175:body* D65 DELETE of a stored template with force: WordPress's deleted template; QuarkWord's rest_not_implemented
+t04 req176:status D65 PUT of a theme file's template: WordPress's handler stores a customised row (200); QuarkWord refuses every write (501)
+t04 req176:body* D65 PUT of a theme file's template: WordPress's stored template; QuarkWord's rest_not_implemented
+t05 req77:status D65 DELETE of a theme file's part: WordPress's handler refuses it (400 rest_invalid_template); QuarkWord refuses every write (501)
+t05 req77:body* D65 DELETE of a theme file's part: WordPress's rest_invalid_template; QuarkWord's rest_not_implemented
+t05 req78:status D65 POST of a part without content: WordPress's handler refuses it (400 empty_content); QuarkWord refuses every write (501)
+t05 req78:body* D65 POST of a part without content: WordPress's empty_content; QuarkWord's rest_not_implemented
+t05 req79:status D65 POST of a new part: WordPress's handler creates it (201); QuarkWord refuses every write (501)
+t05 req79:header:location D65 POST of a new part: WordPress's Location of the new row; QuarkWord's refusal has none
+t05 req79:body* D65 POST of a new part: WordPress's created part; QuarkWord's rest_not_implemented
+t05 req80:status D65 PUT of a stored part: WordPress's handler updates it (200); QuarkWord refuses every write (501)
+t05 req80:body* D65 PUT of a stored part: WordPress's updated part; QuarkWord's rest_not_implemented
 
 # D66 (t08): the administrator's writes to template revisions and autosaves answer 501 once WordPress's checks have
 # passed, where WordPress's handler refuses the write or performs it.
