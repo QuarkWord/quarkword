@@ -1,0 +1,59 @@
+{
+  "id": "t10c",
+  "rule": "the editor route's whole preload map as in t10 on WordPress's default theme, compared live; for alice, bob and carol",
+  "setup": [
+    {
+      "theme": "twentytwentyfive"
+    },
+    {
+      "option": "qw_parity_book_type",
+      "value": "0"
+    },
+    {
+      "user_global_styles": "g:user"
+    },
+    {
+      "post": "p:alices",
+      "as": "alice",
+      "type": "post",
+      "status": "publish",
+      "title": "t10c Alice's post",
+      "fields": {
+        "content": "<!-- wp:paragraph --><p>Preloaded.</p><!-- /wp:paragraph -->"
+      }
+    },
+    {
+      "post": "p:carols",
+      "as": "carol",
+      "type": "post",
+      "status": "publish",
+      "title": "t10c Carol's post",
+      "fields": {
+        "content": "<!-- wp:paragraph --><p>Hers.</p><!-- /wp:paragraph -->"
+      }
+    }
+  ],
+  "requests": [
+    {
+      "as": "alice",
+      "preload": {
+        "type": "post",
+        "post": "{p:alices}"
+      }
+    },
+    {
+      "as": "bob",
+      "preload": {
+        "type": "post",
+        "post": "{p:alices}"
+      }
+    },
+    {
+      "as": "carol",
+      "preload": {
+        "type": "post",
+        "post": "{p:carols}"
+      }
+    }
+  ]
+}

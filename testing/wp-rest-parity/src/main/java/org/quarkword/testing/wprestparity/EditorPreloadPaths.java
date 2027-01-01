@@ -1,16 +1,16 @@
 package org.quarkword.testing.wprestparity;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
 /**
- * The requests WordPress's edit screen preloads for the block editor that QuarkWord serves, in WordPress's order and
- * with WordPress's key forms (Part G fact v08: the paths verbatim, parameters unsorted, no {@code _locale}), minus the
- * seven QuarkWord does not serve (the templates OPTIONS, the four global-styles reads and the two template lookups).
- * Both sides of the comparison derive the preload map from this list: WordPress's side sends each entry as the caller
- * and keeps the 200s; QuarkWord's side asks its editor route, whose map the parity run compares key by key.
+ * The requests WordPress's edit screen preloads for the block editor, as WordPress lists them (Part G fact v08: the
+ * paths verbatim, parameters unsorted, no {@code _locale}): WordPress's side takes the list its own edit screen builds
+ * for the post and the caller (the setup operation {@code editor_settings}) and sends each entry as the caller, keeping
+ * the 200s; QuarkWord's side asks its editor route, whose map the parity run compares key by key.
  */
 public final class EditorPreloadPaths {
 
@@ -19,11 +19,6 @@ public final class EditorPreloadPaths {
 
     /** The key of the map holding the OPTIONS entries. */
     public static final String OPTIONS = "OPTIONS";
-
-    /** The {@code _fields} of the site index entry, the client's string verbatim. */
-    static final String INDEX_FIELDS = "description,gmt_offset,home,image_max_bit_depth,image_sizes,"
-            + "image_size_threshold,image_strip_meta,name,site_icon,site_icon_url,site_logo,timezone_string,url,"
-            + "page_for_posts,page_on_front,show_on_front";
 
     /** One preloaded request: its method ({@code GET} or {@code OPTIONS}) and its path, the map's key. */
     public record Entry(String method, String path) {
@@ -43,31 +38,25 @@ public final class EditorPreloadPaths {
     private EditorPreloadPaths() {}
 
     /**
-     * The served entries for a post of {@code type} with the REST base {@code restBase} (under {@code wp/v2}), in
-     * WordPress's order; the author entry only when {@code author} is positive (the caller passes 0 for a type
-     * without author support).
+     * The entries of WordPress's preload list, in its order: each element a path (a {@code GET}) or a
+     * {@code [path, method]} pair; anything else is refused.
      */
-    public static List<Entry> forPost(String type, long id, long author, String restBase) {
-        String base = "/wp/v2/" + restBase;
+    public static List<Entry> fromWordPress(JsonNode paths) {
+        if (paths == null || !paths.isArray()) {
+            throw new IllegalArgumentException("the preload list is not a list: " + paths);
+        }
         List<Entry> entries = new ArrayList<>();
-        entries.add(get("/wp/v2/types?context=view"));
-        entries.add(get("/wp/v2/taxonomies?context=view"));
-        entries.add(get(base + "/" + id + "?context=edit"));
-        entries.add(get("/wp/v2/types/" + type + "?context=edit"));
-        entries.add(get("/wp/v2/users/me"));
-        entries.add(options("/wp/v2/media"));
-        entries.add(options("/wp/v2/pages"));
-        entries.add(options("/wp/v2/blocks"));
-        entries.add(get(base + "/" + id + "/autosaves?context=edit"));
-        entries.add(get("/wp/v2/settings"));
-        entries.add(options("/wp/v2/settings"));
-        entries.add(get("/wp/v2/themes?context=edit&status=active"));
-        entries.add(get("/wp/v2/block-patterns/categories"));
-        entries.add(get("/?_fields=" + INDEX_FIELDS));
-        entries.add(get("/wp/v2/taxonomies?context=edit"));
-        entries.add(options(base));
-        if (author > 0) {
-            entries.add(get("/wp/v2/users/" + author + "?context=view&_fields=id,name"));
+        for (JsonNode path : paths) {
+            if (path.isTextual()) {
+                entries.add(get(path.textValue()));
+            } else if (path.isArray()
+                    && path.size() == 2
+                    && path.get(0).isTextual()
+                    && path.get(1).isTextual()) {
+                entries.add(new Entry(path.get(1).textValue(), path.get(0).textValue()));
+            } else {
+                throw new IllegalArgumentException("a preload entry is neither a path nor [path, method]: " + path);
+            }
         }
         return List.copyOf(entries);
     }
@@ -147,9 +136,5 @@ public final class EditorPreloadPaths {
 
     private static Entry get(String path) {
         return new Entry("GET", path);
-    }
-
-    private static Entry options(String path) {
-        return new Entry(OPTIONS, path);
     }
 }

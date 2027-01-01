@@ -71,3 +71,11 @@ t08 req128:header:allow D66 DELETE of a revision with force: once WordPress has 
 
 # D67: rows under the name a theme declares compatible are QuarkWord's own; no scenario theme declares one.
 none * D67 rows under a theme's compatibleWith name are listed and served with their term's name; WordPress has no such declaration
+
+# D8, D15 (t10, t10b, t10c): inside the preload map, the entries show the differences their routes show elsewhere: the
+# navigation menus taxonomy, and the client-side media processing keys of the site index.
+t10* req*:body:*/nav_menu D8 taxonomy not registered in QuarkWord
+t10* req*:body:*/image_sizes D15 WordPress adds them to an editor's index in a secure context (localhost)
+t10* req*:body:*/image_size_threshold D15 WordPress adds them to an editor's index in a secure context (localhost)
+t10* req*:body:*/image_strip_meta D15 WordPress adds them to an editor's index in a secure context (localhost)
+t10* req*:body:*/image_max_bit_depth D15 WordPress adds them to an editor's index in a secure context (localhost)

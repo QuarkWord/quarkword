@@ -3,7 +3,10 @@ package org.quarkword.testing.wprestparity;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -483,8 +486,7 @@ class RestScenarioFormatTest {
     /** Fixture arguments as a JSON array of numbers. */
     static final class OracleJsonArgs {
         static com.fasterxml.jackson.databind.JsonNode of(int... values) {
-            com.fasterxml.jackson.databind.node.ArrayNode array =
-                    org.quarkword.testing.wporacle.OracleJson.MAPPER.createArrayNode();
+            com.fasterxml.jackson.databind.node.ArrayNode array = OracleJson.MAPPER.createArrayNode();
             for (int value : values) {
                 array.add(value);
             }
@@ -518,6 +520,49 @@ class RestScenarioFormatTest {
         assertThat(RestScenarios.isGenerated("rest-a-001")).isTrue();
         assertThat(RestScenarios.isGenerated("d01")).isFalse();
         assertThat(RestScenarios.isGenerated("x01")).isFalse();
+    }
+
+    /**
+     * WordPress's side of an editor settings comparison loses the core files of the canvas's assets: every link and
+     * script into wp-includes or wp-admin, with its line feed, but the block library's theme sheet; the theme's style
+     * elements stay as they are, and a settings object without the key is left alone.
+     */
+    @Test
+    void theCanvasAssetsLoseWordPresssCoreFilesOnly() {
+        String styles = "<link rel='stylesheet' id='wp-block-library-css' href='http://localhost/s/wp-includes/css/"
+                + "dist/block-library/style.min.css?ver=7.1.3' media='all' />\n"
+                + "<style id=\"wp-block-library-inline-css\">\n.is-style-qwrest-check{list-style:square}\n"
+                + "/*# sourceURL=wp-block-library-inline-css */\n</style>\n"
+                + "<link rel='stylesheet' id='wp-block-library-theme-css' href='http://localhost/s/wp-includes/css/"
+                + "dist/block-library/theme.min.css?ver=7.1.3' media='all' />\n"
+                + "<link rel='stylesheet' id='wp-edit-blocks-css' href='http://localhost/s/wp-includes/css/dist/"
+                + "block-library/editor.min.css?ver=7.1.3' media='all' />\n"
+                + "<link rel='stylesheet' id='qw-own-css' href='http://localhost/s/wp-content/themes/qw/own.css' "
+                + "media='all' />\n"
+                + "<style class=\"wp-fonts-local\">\n@font-face{font-family:\"Qw\";src:url('x.woff2');}\n</style>\n";
+        String scripts = "<script src=\"http://localhost/s/wp-admin/load-scripts.php?c=0&#038;load%5Bchunk_0%5D="
+                + "wp-polyfill&#038;ver=7.1.3\"></script>\n<script id=\"qw-own-js\" src=\"http://localhost/s/"
+                + "wp-content/themes/qw/own.js\"></script>\n";
+        ObjectNode picked = OracleJson.MAPPER.createObjectNode();
+        picked.putObject("__unstableResolvedAssets").put("styles", styles).put("scripts", scripts);
+        picked.put("alignWide", false);
+        ObjectNode kept = RestScenario.EditorSettings.withoutCoreAssets(picked);
+        assertThat(kept.at("/__unstableResolvedAssets/styles").textValue())
+                .isEqualTo("<style id=\"wp-block-library-inline-css\">\n.is-style-qwrest-check{list-style:square}\n"
+                        + "/*# sourceURL=wp-block-library-inline-css */\n</style>\n"
+                        + "<link rel='stylesheet' id='wp-block-library-theme-css' href='http://localhost/s/"
+                        + "wp-includes/css/dist/block-library/theme.min.css?ver=7.1.3' media='all' />\n"
+                        + "<link rel='stylesheet' id='qw-own-css' href='http://localhost/s/wp-content/themes/qw/"
+                        + "own.css' media='all' />\n"
+                        + "<style class=\"wp-fonts-local\">\n@font-face{font-family:\"Qw\";src:url('x.woff2');}\n"
+                        + "</style>\n");
+        assertThat(kept.at("/__unstableResolvedAssets/scripts").textValue())
+                .isEqualTo("<script id=\"qw-own-js\" src=\"http://localhost/s/wp-content/themes/qw/own.js\">"
+                        + "</script>\n");
+        assertThat(kept.get("alignWide").booleanValue()).isFalse();
+        ObjectNode none = OracleJson.MAPPER.createObjectNode().put("alignWide", true);
+        assertThat(RestScenario.EditorSettings.withoutCoreAssets(none).toString())
+                .isEqualTo("{\"alignWide\":true}");
     }
 
     @Test
@@ -572,33 +617,39 @@ class RestScenarioFormatTest {
         assertThat(EditorPreloadPaths.parse("/wp-json/wp/v2/posts/7")).isEmpty();
         assertThat(EditorPreloadPaths.parse("/wp-json/quarkword/v1/editor/post/x"))
                 .isEmpty();
-        // the shared list: fact v08's served entries in its order, the OPTIONS key where the first OPTIONS falls, the
-        // author entry only for an author
-        List<EditorPreloadPaths.Entry> entries = EditorPreloadPaths.forPost("post", 7, 3, "posts");
+        // WordPress's own list (paths, and [path, method] pairs): its order, the OPTIONS key where the first OPTIONS
+        // falls; an entry named twice stays twice in the list (the map keeps one key for it)
+        List<EditorPreloadPaths.Entry> entries = EditorPreloadPaths.fromWordPress(json("[\"/wp/v2/types?context=view\","
+                + "\"/wp/v2/users/me\",[\"/wp/v2/media\",\"OPTIONS\"],[\"/wp/v2/templates\",\"OPTIONS\"],"
+                + "\"/wp/v2/global-styles/themes/qwrest?context=view\",[\"/wp/v2/global-styles/12\",\"OPTIONS\"],"
+                + "\"/wp/v2/global-styles/12?context=edit\",\"/wp/v2/templates/lookup?slug=page-sample-page\","
+                + "[\"/wp/v2/pages\",\"OPTIONS\"],[\"/wp/v2/pages\",\"OPTIONS\"]]"));
         assertThat(EditorPreloadPaths.keys(entries))
                 .containsExactly(
                         "/wp/v2/types?context=view",
-                        "/wp/v2/taxonomies?context=view",
-                        "/wp/v2/posts/7?context=edit",
-                        "/wp/v2/types/post?context=edit",
                         "/wp/v2/users/me",
                         "OPTIONS",
-                        "/wp/v2/posts/7/autosaves?context=edit",
-                        "/wp/v2/settings",
-                        "/wp/v2/themes?context=edit&status=active",
-                        "/wp/v2/block-patterns/categories",
-                        "/?_fields=description,gmt_offset,home,image_max_bit_depth,image_sizes,image_size_threshold,"
-                                + "image_strip_meta,name,site_icon,site_icon_url,site_logo,timezone_string,url,"
-                                + "page_for_posts,page_on_front,show_on_front",
-                        "/wp/v2/taxonomies?context=edit",
-                        "/wp/v2/users/3?context=view&_fields=id,name");
+                        "/wp/v2/global-styles/themes/qwrest?context=view",
+                        "/wp/v2/global-styles/12?context=edit",
+                        "/wp/v2/templates/lookup?slug=page-sample-page");
         assertThat(EditorPreloadPaths.optionsKeys(entries))
-                .containsExactly("/wp/v2/media", "/wp/v2/pages", "/wp/v2/blocks", "/wp/v2/settings", "/wp/v2/posts");
-        assertThat(EditorPreloadPaths.keys(EditorPreloadPaths.forPost("page", 9, 0, "pages")))
-                .doesNotContain("/wp/v2/users/0?context=view&_fields=id,name")
-                .contains("/wp/v2/pages/9?context=edit", "/wp/v2/types/page?context=edit")
-                .noneMatch(key -> key.startsWith("/wp/v2/templates") || key.startsWith("/wp/v2/global-styles"));
+                .containsExactly(
+                        "/wp/v2/media", "/wp/v2/templates", "/wp/v2/global-styles/12", "/wp/v2/pages", "/wp/v2/pages");
+        assertThat(entries.get(2)).isEqualTo(new EditorPreloadPaths.Entry("OPTIONS", "/wp/v2/media"));
+        for (String bad : List.of("{}", "[1]", "[[\"/a\"]]", "[[\"/a\",1]]", "[[\"/a\",\"GET\",\"x\"]]")) {
+            assertThatThrownBy(() -> EditorPreloadPaths.fromWordPress(json(bad)))
+                    .as(bad)
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
         assertThat(EditorPreloadPaths.restBase("book")).isEqualTo("books");
         assertThat(EditorPreloadPaths.restBase("wp_block")).isEqualTo("blocks");
+    }
+
+    private static JsonNode json(String text) {
+        try {
+            return OracleJson.MAPPER.readTree(text);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 }

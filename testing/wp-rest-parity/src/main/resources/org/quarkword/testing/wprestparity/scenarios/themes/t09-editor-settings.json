@@ -1,6 +1,6 @@
 {
   "id": "t09",
-  "rule": "the editor route's settings built from the site's global styles on QuarkWord's own block theme qwrest, against the settings WordPress's edit screen builds for the same post and caller: the theme flags, the template part areas, the styles entries in order (the global styles CSS, the Customizer's and the custom CSS entries, the theme's editor style file with its URL, the duotone filter's SVG filters and variables), the merged settings without the keys moved out of them, the preset lists and the moved flags, and their relative order; for alice on her post and a page, bob on alice's post and carol on her own post",
+  "rule": "the editor route's settings built from the site's global styles on QuarkWord's own block theme qwrest, against the settings WordPress's edit screen builds for the same post and caller: the theme flags, the template part areas, the styles entries in order (the global styles CSS, the Customizer's and the custom CSS entries, the theme's editor style file with its URL, the duotone filter's SVG filters and variables), the merged settings without the keys moved out of them, the preset lists and the moved flags, the canvas's theme elements (the block library's inline CSS of the theme's block styles, the fonts; WordPress's core style sheets and canvas script left out of WordPress's side, as the admin shell supplies them), and their relative order; for alice on her post and a page, bob on alice's post and carol on her own post",
   "setup": [
     {
       "theme": "qwrest"
@@ -61,6 +61,7 @@
           "fontSizes",
           "disableCustomSpacingSizes",
           "spacingSizes",
+          "__unstableResolvedAssets",
           "__unstableIsBlockBasedTheme"
         ]
       }
@@ -89,6 +90,7 @@
           "fontSizes",
           "disableCustomSpacingSizes",
           "spacingSizes",
+          "__unstableResolvedAssets",
           "__unstableIsBlockBasedTheme"
         ]
       }
@@ -117,6 +119,7 @@
           "fontSizes",
           "disableCustomSpacingSizes",
           "spacingSizes",
+          "__unstableResolvedAssets",
           "__unstableIsBlockBasedTheme"
         ]
       }
@@ -145,6 +148,7 @@
           "fontSizes",
           "disableCustomSpacingSizes",
           "spacingSizes",
+          "__unstableResolvedAssets",
           "__unstableIsBlockBasedTheme"
         ]
       }

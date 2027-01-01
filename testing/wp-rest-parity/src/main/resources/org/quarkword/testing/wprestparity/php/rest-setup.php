@@ -127,7 +127,9 @@
  *                                  the block_editor_settings_all filter; the request is one for
  *                                  <site>wp-admin/post.php?post=<post>&action=edit (WP_ADMIN), the screen stops before
  *                                  any script or style is enqueued, and everything it writes is rolled back. Answers
- *                                  {settings}
+ *                                  {settings, paths}: paths is the list of requests the screen preloads, as WordPress
+ *                                  hands it to its preloading (the block_editor_rest_api_preload_paths filter's last
+ *                                  priority): each a path, or a [path, method] pair
  * The script calls WordPress functions; every rule it applies itself is marked "Harness rule" where it happens.
  */
 
@@ -1624,7 +1626,8 @@ function qw_editor_request(array $input): void
  * The block editor settings of the post's edit screen as the user sees them: WordPress's edit-form-blocks.php run for
  * the post (harness rule: the globals post.php sets before it, the screen stopped at its first admin_enqueue_scripts
  * callback, which runs after the settings are built), the settings taken at the block_editor_settings_all filter's last
- * priority; every write of the screen (the user global styles post it may create) rolled back (harness rule).
+ * priority, and the screen's preload list at the block_editor_rest_api_preload_paths filter's last priority; every
+ * write of the screen (the user global styles post it may create) rolled back (harness rule).
  */
 function qw_editor_settings(array $input): array
 {
@@ -1654,6 +1657,11 @@ function qw_editor_settings(array $input): array
         $captured = $settings;
         return $settings;
     }, PHP_INT_MAX);
+    $paths = null;
+    add_filter('block_editor_rest_api_preload_paths', static function ($list) use (&$paths) {
+        $paths = $list;
+        return $list;
+    }, PHP_INT_MAX);
     add_action('admin_enqueue_scripts', static function (): void {
         throw new RuntimeException('qw-editor-settings-stop');
     }, -999);
@@ -1669,10 +1677,10 @@ function qw_editor_settings(array $input): array
         ob_end_clean();
         $wpdb->query('ROLLBACK');
     }
-    if (null === $captured) {
-        throw new RuntimeException('the edit screen built no editor settings');
+    if (null === $captured || null === $paths) {
+        throw new RuntimeException('the edit screen built no editor settings or no preload list');
     }
-    return ['settings' => $captured];
+    return ['settings' => $captured, 'paths' => array_values($paths)];
 }
 
 function qw_import_wxr(array $input): array

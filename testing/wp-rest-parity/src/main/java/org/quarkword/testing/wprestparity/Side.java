@@ -627,10 +627,11 @@ public interface Side extends AutoCloseable {
         /**
          * The preload map as WordPress's edit screen builds it, from WordPress's live answers: the post item is read
          * first as the caller (a refusal is answered as it is, with its status: the screen would refuse too); then each
-         * served entry of {@link EditorPreloadPaths#forPost} (the author from the item, 0 when the type has none) is
-         * sent as the caller and kept when it answers 200, as {@code {"body", "headers"}} with the answer's own headers
-         * ({@link #preloadHeaders}); the OPTIONS entries under the {@code OPTIONS} key where the first falls. The
-         * exchange carries the map as its body, a 200 and no headers of its own.
+         * entry of the list WordPress's edit screen builds for the post and the caller (the setup operation
+         * {@code editor_settings}, {@link EditorPreloadPaths#fromWordPress}) is sent as the caller and kept when it
+         * answers 200, as {@code {"body", "headers"}} with the answer's own headers ({@link #preloadHeaders}); the
+         * OPTIONS entries under the {@code OPTIONS} key where the first falls, an entry named twice keeping its first
+         * place with the later answer. The exchange carries the map as its body, a 200 and no headers of its own.
          */
         private Exchange preload(String sitePath, RestCall call, EditorPreloadPaths.Target target)
                 throws IOException, InterruptedException {
@@ -640,12 +641,17 @@ public interface Side extends AutoCloseable {
             if (item.status() != 200) {
                 return new Exchange(call, item.status(), Map.of(), item.body(), item.sentAt());
             }
-            long author = item.json().path("author").asLong(0);
+            JsonNode screen = site.operation(
+                    "editor_settings",
+                    OracleJson.MAPPER
+                            .createObjectNode()
+                            .put("site", sitePath)
+                            .put("as", call.as())
+                            .put("post", target.id()));
             ObjectNode map = OracleJson.MAPPER.createObjectNode();
             ObjectNode options = null;
             Instant sentAt = Instant.now();
-            for (EditorPreloadPaths.Entry entry : EditorPreloadPaths.forPost(
-                    target.type(), target.id(), author, EditorPreloadPaths.restBase(target.type()))) {
+            for (EditorPreloadPaths.Entry entry : EditorPreloadPaths.fromWordPress(screen.path("paths"))) {
                 Exchange answer = client.send(underSite(
                         sitePath,
                         new RestCall(
@@ -675,7 +681,8 @@ public interface Side extends AutoCloseable {
 
         /**
          * The named keys of the settings WordPress's edit screen builds for the post as the caller (the setup
-         * operation {@code editor_settings}), picked as both sides pick them; a 200 without headers of its own.
+         * operation {@code editor_settings}), picked as both sides pick them, WordPress's core files taken out of the
+         * canvas's assets ({@link RestScenario.EditorSettings#withoutCoreAssets}); a 200 without headers of its own.
          */
         private Exchange editorSettings(
                 String sitePath, RestCall call, EditorPreloadPaths.Target target, RestScenario.EditorSettings compared)
@@ -688,7 +695,8 @@ public interface Side extends AutoCloseable {
                             .put("site", sitePath)
                             .put("as", call.as())
                             .put("post", target.id()));
-            ObjectNode picked = RestScenario.EditorSettings.pick(answer.path("settings"), compared.keys());
+            ObjectNode picked = RestScenario.EditorSettings.withoutCoreAssets(
+                    RestScenario.EditorSettings.pick(answer.path("settings"), compared.keys()));
             return new Exchange(call, 200, Map.of(), picked.toString().getBytes(StandardCharsets.UTF_8), sentAt);
         }
 

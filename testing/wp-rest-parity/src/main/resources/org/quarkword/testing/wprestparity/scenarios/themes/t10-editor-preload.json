@@ -1,0 +1,76 @@
+{
+  "id": "t10",
+  "rule": "the editor route's whole preload map on QuarkWord's own block theme qwrest against the map WordPress's edit screen builds for the same post and caller (its own list of requests, each answered by WordPress live as the caller, only 200s kept): the post, its type and the registries, the templates OPTIONS, the theme's global styles and variations, the user global styles post (OPTIONS, and its item in the edit context for the administrator, the view context for the others), the pattern categories, the site index fields, the template lookups of the post (single-post-<name>, page-<name>) and of the front page, the author; for alice on her post and a page, bob on alice's post and carol on her own post",
+  "setup": [
+    {
+      "theme": "qwrest"
+    },
+    {
+      "option": "qw_parity_book_type",
+      "value": "0"
+    },
+    {
+      "user_global_styles": "g:user"
+    },
+    {
+      "post": "p:alices",
+      "as": "alice",
+      "type": "post",
+      "status": "publish",
+      "title": "t10 Alice's post",
+      "fields": {
+        "content": "<!-- wp:paragraph --><p>Preloaded.</p><!-- /wp:paragraph -->"
+      }
+    },
+    {
+      "post": "p:carols",
+      "as": "carol",
+      "type": "post",
+      "status": "publish",
+      "title": "t10 Carol's post",
+      "fields": {
+        "content": "<!-- wp:paragraph --><p>Hers.</p><!-- /wp:paragraph -->"
+      }
+    },
+    {
+      "post": "p:page",
+      "as": "alice",
+      "type": "page",
+      "status": "publish",
+      "title": "t10 Page",
+      "fields": {
+        "content": "<!-- wp:paragraph --><p>A page.</p><!-- /wp:paragraph -->"
+      }
+    }
+  ],
+  "requests": [
+    {
+      "as": "alice",
+      "preload": {
+        "type": "post",
+        "post": "{p:alices}"
+      }
+    },
+    {
+      "as": "bob",
+      "preload": {
+        "type": "post",
+        "post": "{p:alices}"
+      }
+    },
+    {
+      "as": "carol",
+      "preload": {
+        "type": "post",
+        "post": "{p:carols}"
+      }
+    },
+    {
+      "as": "alice",
+      "preload": {
+        "type": "page",
+        "post": "{p:page}"
+      }
+    }
+  ]
+}

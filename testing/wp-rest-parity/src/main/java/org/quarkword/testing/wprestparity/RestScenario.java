@@ -183,6 +183,106 @@ public record RestScenario(
             present.forEach(key -> picked.set(key, settings.get(key).deepCopy()));
             return picked;
         }
+
+        /** The settings key of the editor canvas's assets. */
+        public static final String RESOLVED_ASSETS = "__unstableResolvedAssets";
+
+        /** The one core sheet QuarkWord names in the canvas's assets, for a theme with {@code wp-block-styles}. */
+        static final String KEPT_CORE_LINK = "wp-block-library-theme-css";
+
+        /**
+         * Harness rule for WordPress's side: {@code picked} with WordPress's core files taken out of the canvas's
+         * assets ({@link #RESOLVED_ASSETS}, when picked): every {@code <link>} and {@code <script>} element of its
+         * {@code styles} and {@code scripts} whose address is in the site's {@code wp-includes/} or {@code wp-admin/}
+         * folder, each with the line feed after it, except the {@code wp-block-library-theme-css} link. Those files are
+         * the admin shell's (QuarkWord serves none of WordPress's core CSS or scripts yet); the theme's elements stay.
+         */
+        public static ObjectNode withoutCoreAssets(ObjectNode picked) {
+            JsonNode assets = picked.get(RESOLVED_ASSETS);
+            if (assets == null || !assets.isObject()) {
+                return picked;
+            }
+            ObjectNode kept = ((ObjectNode) assets).deepCopy();
+            for (String key : List.of("styles", "scripts")) {
+                JsonNode html = kept.get(key);
+                if (html != null && html.isTextual()) {
+                    kept.put(key, withoutCoreElements(html.textValue()));
+                }
+            }
+            picked.set(RESOLVED_ASSETS, kept);
+            return picked;
+        }
+
+        /** {@code html} without its core {@code <link>} and {@code <script>} elements ({@link #withoutCoreAssets}). */
+        static String withoutCoreElements(String html) {
+            StringBuilder out = new StringBuilder(html.length());
+            int at = 0;
+            while (at < html.length()) {
+                int end = elementEnd(html, at);
+                if (end < 0) {
+                    out.append(html.charAt(at));
+                    at++;
+                    continue;
+                }
+                String element = html.substring(at, end);
+                if (!isCore(element)) {
+                    out.append(element);
+                }
+                at = end;
+            }
+            return out.toString();
+        }
+
+        /**
+         * The end of the {@code <link>}, {@code <script>} or {@code <style>} element starting at {@code at}, with the
+         * line feed after it; -1 when none starts there.
+         */
+        private static int elementEnd(String html, int at) {
+            int end;
+            if (html.startsWith("<link", at)) {
+                end = html.indexOf('>', at);
+                end = end < 0 ? -1 : end + 1;
+            } else if (html.startsWith("<script", at)) {
+                end = html.indexOf("</script>", at);
+                end = end < 0 ? -1 : end + "</script>".length();
+            } else if (html.startsWith("<style", at)) {
+                end = html.indexOf("</style>", at);
+                end = end < 0 ? -1 : end + "</style>".length();
+            } else {
+                return -1;
+            }
+            if (end > 0 && end < html.length() && html.charAt(end) == '\n') {
+                end++;
+            }
+            return end;
+        }
+
+        /** Whether the element is a core file's link or script (the kept link aside). */
+        private static boolean isCore(String element) {
+            if (element.startsWith("<style")) {
+                return false;
+            }
+            String tag = element.substring(0, element.indexOf('>') + 1);
+            if (tag.startsWith("<link") && tag.contains("id='" + KEPT_CORE_LINK + "'")) {
+                return false;
+            }
+            String address = attribute(tag, tag.startsWith("<link") ? "href" : "src");
+            return address.contains("/wp-includes/") || address.contains("/wp-admin/");
+        }
+
+        /** The value of the attribute {@code name} in the opening tag, in either quote; {@code ""} without it. */
+        private static String attribute(String tag, String name) {
+            for (char quote : new char[] {'\'', '"'}) {
+                String start = " " + name + "=" + quote;
+                int from = tag.indexOf(start);
+                if (from >= 0) {
+                    int value = from + start.length();
+                    int end = tag.indexOf(quote, value);
+                    return end < 0 ? "" : tag.substring(value, end);
+                }
+            }
+            return "";
+        }
     }
 
     /** The keys a post step's {@code fields} may hold. */

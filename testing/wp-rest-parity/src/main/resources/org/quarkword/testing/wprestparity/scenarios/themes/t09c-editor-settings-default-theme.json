@@ -51,6 +51,7 @@
           "fontSizes",
           "disableCustomSpacingSizes",
           "spacingSizes",
+          "__unstableResolvedAssets",
           "__unstableIsBlockBasedTheme"
         ]
       }
@@ -79,6 +80,7 @@
           "fontSizes",
           "disableCustomSpacingSizes",
           "spacingSizes",
+          "__unstableResolvedAssets",
           "__unstableIsBlockBasedTheme"
         ]
       }

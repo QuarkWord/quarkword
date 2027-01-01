@@ -391,16 +391,18 @@ none * D55 the proxy's allow-list, untrusted filter, own-site refusal and defaul
 # category descriptions.
 f09 req*:body:/~1wp~1v2~1block-patterns~1categories/body/*/description D53 the preloaded core pattern categories without the core data: WordPress's descriptions; QuarkWord's own
 
-# D58 (f09): the preload map holds only the routes QuarkWord serves. WordPress's side builds its map from the same
-# served list (the seven omitted routes are not sent), so the omission itself shows in no comparison.
-none * D58 WordPress's side of the preload comparison sends only the routes QuarkWord serves, so the templates OPTIONS, the global-styles reads and the template lookups WordPress preloads never appear on either side
+# D58: the editor route's keys beside the settings and preload map, and the settings WordPress reads from stores
+# QuarkWord has not, are not compared: the scenarios compare the preload map and the theme's settings.
+none * D58 the route's block definitions, block styles and date settings, the lock utilities, richEditingEnabled and enableCustomFields are not among the compared keys; the preload map and the theme's settings are
 
-# D50 (f11): without the core block types, the global styles data has no block-level entries for them: the theme
-# data WordPress merges for its core blocks, and a user post's styles for core blocks, which the theme.json reading
-# drops as styles of unregistered blocks (with the theme files they name).
+# D50 (f11, and f09's preloaded theme item): without the core block types, the global styles data has no block-level
+# entries for them: the theme data WordPress merges for its core blocks, and a user post's styles for core blocks,
+# which the theme.json reading drops as styles of unregistered blocks (with the theme files they name).
 f11 req*:body:/settings/blocks D50 the theme data's settings of WordPress's core block types, which QuarkWord does not register here
 f11 req*:body:/styles/blocks D50 the styles of WordPress's core block types (theme data and user posts), dropped as styles of unregistered blocks
 f11 req*:body:/_links/wp:theme-file/* D50 the theme files a user post's core block styles name, dropped with those styles
+f09 req*:body:/~1wp~1v2~1global-styles~1themes~1quarkword?context=view/body/settings/blocks D50 the preloaded theme data's settings of WordPress's core block types, which QuarkWord does not register here
+f09 req*:body:/~1wp~1v2~1global-styles~1themes~1quarkword?context=view/body/styles/blocks D50 the preloaded theme data's styles of WordPress's core block types, which QuarkWord does not register here
 
 # D64 (f11): the administrator's writes to a global styles post answer 501 once WordPress's checks have passed, where
 # WordPress refuses the custom CSS (400) or writes the post (200).

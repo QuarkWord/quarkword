@@ -65,8 +65,8 @@ import org.quarkword.testing.wpscenario.WordPressTree;
 class RestParityDbTest {
 
     /**
-     * The comparisons of the run that added the editor settings scenario (35057 over 214 scenarios, without GD's
-     * editor scenarios), less one.
+     * The comparisons of the runs that added the editor settings scenario and WordPress's whole preload list
+     * (35057 over 214 scenarios, without GD's editor scenarios), less one.
      */
     static final int MIN_COMPARISONS = 35056;
 

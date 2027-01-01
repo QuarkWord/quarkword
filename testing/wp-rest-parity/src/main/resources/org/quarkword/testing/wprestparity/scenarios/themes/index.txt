@@ -13,3 +13,6 @@ t08-template-revisions.json
 t09-editor-settings.json
 t09b-editor-settings-child.json
 t09c-editor-settings-default-theme.json
+t10-editor-preload.json
+t10b-editor-preload-child.json
+t10c-editor-preload-default-theme.json
