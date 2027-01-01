@@ -218,14 +218,14 @@ class TemplatesController implements TypeRoutes {
     // ---- handlers
 
     private RestResponse list(RestRequest request, String namespace, String base, String postType) {
-        Optional<PostId> wpId = request.param("wp_id")
-                .map(PhpValues::toLong)
-                .filter(value -> value > 0)
-                .map(PostId::of);
+        Optional<Long> asked = request.param("wp_id").map(PhpValues::toLong);
+        Optional<PostId> wpId = asked.filter(value -> value > 0).map(PostId::of);
+        // a wp_id of zero or less still limits the list to stored templates, as WordPress's query does
         TemplateQuery query = new TemplateQuery(
                 wpId,
                 request.param("area").map(PhpValues::toPhpString),
-                request.param("post_type").map(PhpValues::toPhpString));
+                request.param("post_type").map(PhpValues::toPhpString),
+                asked.isPresent() && wpId.isEmpty());
         Fields.Selection fields = Fields.forResponse(request, TemplateSchema.of(postType));
         ArrayNode items = RestJson.NODES.arrayNode();
         for (TemplateView template : view.templates(postType, query)) {

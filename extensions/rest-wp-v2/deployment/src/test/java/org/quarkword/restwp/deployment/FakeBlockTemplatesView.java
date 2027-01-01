@@ -63,7 +63,8 @@ public class FakeBlockTemplatesView implements BlockTemplatesView {
 
     static String key(String type, TemplateQuery query) {
         return type + " wp_id="
-                + query.wpId().map(id -> Long.toString(id.value())).orElse("-") + " area="
+                + query.wpId().map(id -> Long.toString(id.value())).orElse(query.storedOnly() ? "stored" : "-")
+                + " area="
                 + query.area().orElse("-") + " post_type=" + query.postType().orElse("-");
     }
 
