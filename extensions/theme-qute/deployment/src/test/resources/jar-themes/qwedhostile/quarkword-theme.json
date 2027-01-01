@@ -1,0 +1,1 @@
+{"version":1,"supports":[["wp-block-styles"]],"blockStyles":[{"block":"core/list","name":"qwedhostile-ok","label":"Ok","inlineStyle":".is-style-qwedhostile-ok{list-style:circle}"},{"block":"core/quote","name":"qwedhostile-bad","label":"Bad </script><b>","inlineStyle":".is-style-qwedhostile-bad{x:1}</STYLE><script>alert(4)</script>"}]}
