@@ -10,6 +10,7 @@ import io.quarkus.test.QuarkusExtensionTest;
 import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -133,6 +134,33 @@ class EditorSettingsDbTest {
         UserId user = TestData.profile(data, nicename, displayName, email);
         TestData.member(data, site, user, "[\"" + role + "\"]");
         return user.value();
+    }
+
+    /**
+     * Without the global styles module (this application has none), the theme.json-derived keys are the recorded
+     * defaults of a classic theme without a theme.json, and there is no {@code styles} key.
+     */
+    @Test
+    void withoutTheModuleTheRecordedDefaultsStay() throws IOException {
+        JsonNode settings = settings(bob, publishedOf(bob));
+        assertThat(settings.has("styles")).isFalse();
+        JsonNode recorded;
+        try (InputStream in =
+                EditorSettingsDbTest.class.getResourceAsStream("/org/quarkword/restwp/editor-settings-defaults.json")) {
+            recorded = MAPPER.readTree(in);
+        }
+        for (String key : List.of(
+                "enableCustomLineHeight",
+                "enableCustomSpacing",
+                "enableCustomUnits",
+                "__experimentalFeatures",
+                "colors",
+                "gradients",
+                "fontSizes",
+                "disableCustomSpacingSizes",
+                "spacingSizes")) {
+            assertThat(settings.get(key)).as(key).isEqualTo(recorded.get(key));
+        }
     }
 
     @Test

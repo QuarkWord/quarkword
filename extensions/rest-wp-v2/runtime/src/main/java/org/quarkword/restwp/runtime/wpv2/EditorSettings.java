@@ -23,6 +23,8 @@ import org.quarkword.core.SiteContext;
 import org.quarkword.core.SiteOptions;
 import org.quarkword.core.UserId;
 import org.quarkword.core.theme.ActiveTheme;
+import org.quarkword.core.theme.EditorThemeAssets;
+import org.quarkword.core.theme.GlobalStylesData;
 import org.quarkword.core.theme.PageTemplateCatalog;
 import org.quarkword.core.theme.ThemeSupportSet;
 import org.quarkword.core.theme.Themes;
@@ -40,13 +42,18 @@ import org.quarkword.security.UserProfiles;
 
 /**
  * The block editor's settings object for a post, as WordPress's edit screen hands it to {@code initializeEditor}: the
- * keys in the order the screen prints them for a classic theme without a theme.json, the media keys following the
- * caller (its allowed types, its upload limit, the registered image sizes; nothing without the media module or while
- * the site's media feature is off), the theme flags from the current site's active theme (its supports, whether it or
- * its parent has a theme.json, whether it is a block theme), the theme.json-derived presets as recorded from
- * WordPress's core defaults (a resource file; a theme's own theme.json is not read), the per-screen keys (placeholders,
- * intervals, the lock as it stands, the link to a newer autosave), and the caller's capabilities last.
- * WordPress's style sheets, resolved assets and admin-ajax lock utilities are not served: the admin shell adds its own.
+ * keys in the order the screen prints them, the media keys following the caller (its allowed types, its upload limit,
+ * the registered image sizes; nothing without the media module or while the site's media feature is off), the theme
+ * flags from the current site's active theme (its supports, whether it or its parent has a theme.json, whether it is a
+ * block theme, and the template part areas of a block theme), the per-screen keys (placeholders, intervals, the lock as
+ * it stands, the link to a newer autosave), and the caller's capabilities last.
+ *
+ * <p>With the global styles module, the theme.json-derived keys come from the site's resolved global styles
+ * ({@link GlobalStylesData}) and the theme's editor style files ({@link EditorThemeAssets}), as
+ * {@link EditorThemeSettings} builds them: {@code styles}, {@code __experimentalFeatures}, the preset lists and the
+ * flags moved out of the settings. Without it, they are the defaults recorded from WordPress's core data for a classic
+ * theme without a theme.json (a resource file), and there is no {@code styles}. WordPress's default editor styles,
+ * resolved assets and admin-ajax lock utilities are not served: the admin shell adds its own.
  *
  * <p>The server block definitions WordPress bootstraps beside the settings come from the blocks module's registry, each
  * with the properties WordPress's block type always holds and those it has set.
@@ -131,6 +138,14 @@ public class EditorSettings {
     @Inject
     PageTemplateCatalog templates;
 
+    /** The site's global styles: resolved by the global styles module, else core's empty default. */
+    @Inject
+    GlobalStylesData globalStyles;
+
+    /** The active theme's editor style files: the theme module's, else core's empty default. */
+    @Inject
+    EditorThemeAssets themeAssets;
+
     /**
      * The admin screens' path below each site, the admin module's setting: present only when a module that declares
      * it is installed (QuarkWord refuses an undeclared {@code quarkword.*} key), so this module reads it without
@@ -141,6 +156,19 @@ public class EditorSettings {
 
     /** The key of the admin screens' path. */
     static final String ADMIN_PATH = "quarkword.admin.path";
+
+    /**
+     * The supports WordPress's settings start from, with the setting each gives, in the order the settings print them:
+     * the support's stored value, false without it.
+     */
+    static final List<String[]> SUPPORT_FLAGS = List.of(
+            new String[] {"disable-custom-colors", "disableCustomColors"},
+            new String[] {"disable-custom-font-sizes", "disableCustomFontSizes"},
+            new String[] {"disable-custom-gradients", "disableCustomGradients"},
+            new String[] {"disable-layout-styles", "disableLayoutStyles"},
+            new String[] {"custom-line-height", "enableCustomLineHeight"},
+            new String[] {"custom-spacing", "enableCustomSpacing"},
+            new String[] {"custom-units", "enableCustomUnits"});
 
     /** The recorded flags read as booleans, in the order the settings print them. */
     static final List<String> FLAGS =
@@ -166,12 +194,17 @@ public class EditorSettings {
         defaults = checked(readDefaults());
     }
 
-    /** The settings object for {@code post} (of {@code type}) as the request's caller sees it. */
+    /**
+     * The settings object for {@code post} (of {@code type}) as the request's caller sees it: with the site's resolved
+     * global styles their keys, the theme's editor style files and the template part areas at WordPress's places;
+     * without them the recorded defaults and no {@code styles}.
+     */
     public ObjectNode of(RestRequest request, PostSnapshot post, PostTypeDefinition type) {
         ActiveTheme active = themes.active();
         ThemeSupportSet theme = active.supports();
         RestWpConfig.Editor editor = config.editor();
         SiteOptions options = site.options();
+        boolean resolved = globalStyles.resolved();
         Optional<EditorMedia> present =
                 media.isResolvable() ? Optional.of(media.get()).filter(EditorMedia::enabled) : Optional.empty();
         ObjectNode settings = RestJson.NODES.objectNode();
@@ -188,15 +221,24 @@ public class EditorSettings {
         settings.put("maxUploadFileSize", maxUploadFileSize(request, present));
         settings.put("__experimentalDashboardLink", dashboard(editor));
         settings.put("__unstableGalleryWithImageBlocks", true);
-        // the recorded flags, each also on when the active theme declares the feature
-        settings.put("disableCustomColors", flag("disableCustomColors") || theme.has("disable-custom-colors"));
-        settings.put(
-                "disableCustomFontSizes", flag("disableCustomFontSizes") || theme.has("disable-custom-font-sizes"));
-        settings.put("disableCustomGradients", flag("disableCustomGradients") || theme.has("disable-custom-gradients"));
-        settings.put("disableLayoutStyles", flag("disableLayoutStyles") || theme.has("disable-layout-styles"));
-        settings.set("enableCustomLineHeight", recorded("enableCustomLineHeight"));
-        settings.set("enableCustomSpacing", recorded("enableCustomSpacing"));
-        settings.set("enableCustomUnits", recorded("enableCustomUnits"));
+        if (resolved) {
+            // the theme's supports first; the global styles below replace each value they set, in its place
+            for (String[] flag : SUPPORT_FLAGS) {
+                settings.set(flag[1], theme.get(flag[0]).orElse(BooleanNode.FALSE));
+            }
+            EditorThemeSettings.classicPresets(settings, theme);
+        } else {
+            // the recorded flags, each also on when the active theme declares the feature
+            settings.put("disableCustomColors", flag("disableCustomColors") || theme.has("disable-custom-colors"));
+            settings.put(
+                    "disableCustomFontSizes", flag("disableCustomFontSizes") || theme.has("disable-custom-font-sizes"));
+            settings.put(
+                    "disableCustomGradients", flag("disableCustomGradients") || theme.has("disable-custom-gradients"));
+            settings.put("disableLayoutStyles", flag("disableLayoutStyles") || theme.has("disable-layout-styles"));
+            settings.set("enableCustomLineHeight", recorded("enableCustomLineHeight"));
+            settings.set("enableCustomSpacing", recorded("enableCustomSpacing"));
+            settings.set("enableCustomUnits", recorded("enableCustomUnits"));
+        }
         settings.set("availableTemplates", availableTemplates(type));
         settings.put("disablePostFormats", !theme.has("post-formats"));
         settings.put("titlePlaceholder", "Add title");
@@ -212,13 +254,27 @@ public class EditorSettings {
         settings.putArray("__experimentalAdditionalBlockPatterns");
         settings.putArray("__experimentalAdditionalBlockPatternCategories");
         autosave(post, type, editor).ifPresent(link -> settings.set("autosave", link));
+        if (active.blockTheme() && theme.has("block-templates")) {
+            settings.set("defaultTemplatePartAreas", EditorThemeSettings.templatePartAreas());
+        }
         settings.putObject("__experimentalBlockBindingsSupportedAttributes");
-        settings.set("__experimentalFeatures", recorded("__experimentalFeatures"));
-        settings.set("colors", recorded("colors"));
-        settings.set("gradients", recorded("gradients"));
-        settings.set("fontSizes", recorded("fontSizes"));
-        settings.set("disableCustomSpacingSizes", recorded("disableCustomSpacingSizes"));
-        settings.set("spacingSizes", recorded("spacingSizes"));
+        if (resolved) {
+            String siteUrl = permalinks.siteUrl();
+            settings.set(
+                    "styles",
+                    EditorThemeSettings.styles(
+                            globalStyles.editorGlobalStyles(siteUrl),
+                            themeAssets.editorStyles(siteUrl),
+                            globalStyles.editorDuotone()));
+            EditorThemeSettings.fromGlobalSettings(settings, globalStyles.globalSettings());
+        } else {
+            settings.set("__experimentalFeatures", recorded("__experimentalFeatures"));
+            settings.set("colors", recorded("colors"));
+            settings.set("gradients", recorded("gradients"));
+            settings.set("fontSizes", recorded("fontSizes"));
+            settings.set("disableCustomSpacingSizes", recorded("disableCustomSpacingSizes"));
+            settings.set("spacingSizes", recorded("spacingSizes"));
+        }
         settings.put("__unstableIsBlockBasedTheme", active.blockTheme());
         settings.put("localAutosaveInterval", editor.localAutosaveInterval());
         settings.set("__experimentalDiscussionSettings", discussion(options));

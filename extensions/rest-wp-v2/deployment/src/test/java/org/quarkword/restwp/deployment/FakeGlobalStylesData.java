@@ -31,8 +31,10 @@ import org.quarkword.core.theme.Themes;
  * test themes: each theme's own settings and styles (its theme.json values; the core data WordPress merges in is left
  * out), its style variations as WordPress lists them (php run of the routes), the theme file links WordPress resolves
  * for them (the child's own background from its own folder, the others from the parent's), and a post's content read
- * as user data when it is flagged as such. The active theme is the site's {@code stylesheet} option, through
- * {@link Installed}.
+ * as user data when it is flagged as such; for the editor settings' tests, each theme's merged settings (own lists
+ * standing for the default origin's, the theme's and a user's palette over them, the flags as WordPress merges them),
+ * its editor entries and the duotone entries, of own CSS. The active theme is the site's {@code stylesheet} option,
+ * through {@link Installed}.
  */
 @Alternative
 @Priority(1)
@@ -42,8 +44,39 @@ public class FakeGlobalStylesData implements GlobalStylesData {
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final JsonNodeFactory NODES = JsonNodeFactory.instance;
 
-    /** The installed test themes: block themes, a child, a classic theme, a hostile theme and one of 500 variations. */
-    static final List<String> THEMES = List.of("qwrest", "qwrestkid", "quarkword", "qwgshostile", "qwmany");
+    /**
+     * The installed test themes: block themes, a child, two classic themes (one declaring the classic preset supports
+     * and editor styles), a hostile theme and one of 500 variations.
+     */
+    static final List<String> THEMES =
+            List.of("qwrest", "qwrestkid", "quarkword", "qwedclassic", "qwgshostile", "qwmany");
+
+    /** The site option that gives the active theme's merged settings a user palette, as a user post's would. */
+    static final String USER_PALETTE = "qw_test_user_palette";
+
+    /** The own lists standing for the default origin's presets (no core data). */
+    static final String DEFAULT_PALETTE = "[{\"name\":\"Own Grey\",\"slug\":\"own-grey\",\"color\":\"#888888\"}]";
+
+    static final String DEFAULT_GRADIENTS =
+            "[{\"name\":\"Own Fade\",\"gradient\":\"linear-gradient(#000,#fff)\",\"slug\":\"own-fade\"}]";
+
+    static final String DEFAULT_FONT_SIZES = "[{\"name\":\"Own Small\",\"slug\":\"own-small\",\"size\":\"10px\"}]";
+
+    static final String DEFAULT_SPACING = "[{\"name\":\"Own Step\",\"slug\":\"own-step\",\"size\":\"1rem\"}]";
+
+    /** The user palette {@link #USER_PALETTE} adds, the custom origin's. */
+    static final String USER_COLORS = "[{\"slug\":\"mine\",\"color\":\"#00ff00\",\"name\":\"Mine\"}]";
+
+    /** {@code qwedclassic}'s classic palette and font sizes, as the theme origin holds them. */
+    static final String CLASSIC_COLORS = "[{\"name\":\"Ink\",\"slug\":\"qwgs-ink\",\"color\":\"#101010\"},"
+            + "{\"name\":\"Paper\",\"slug\":\"qwgs-paper\",\"color\":\"#fafafa\"}]";
+
+    /** {@code qwedclassic}'s declared font sizes, the support's argument. */
+    static final String CLASSIC_SIZES_DECLARED =
+            "[{\"name\":\"Tiny\",\"slug\":\"tiny\",\"size\":9}," + "{\"name\":\"Huge\",\"slug\":\"huge\",\"size\":40}]";
+
+    static final String CLASSIC_FONT_SIZES = "[{\"name\":\"Tiny\",\"slug\":\"tiny\",\"size\":\"9px\"},"
+            + "{\"name\":\"Huge\",\"slug\":\"huge\",\"size\":\"40px\"}]";
 
     static final String REST_SETTINGS = "{\"color\":{\"palette\":{\"theme\":[{\"slug\":\"base\",\"color\":\"#ffffff\","
             + "\"name\":\"Base\"},{\"slug\":\"contrast\",\"color\":\"#111111\",\"name\":\"Contrast\"}]}},"
@@ -86,6 +119,9 @@ public class FakeGlobalStylesData implements GlobalStylesData {
 
     @Inject
     Themes themes;
+
+    @Inject
+    SiteContext site;
 
     @Override
     public ThemeStyles themeStyles() {
@@ -140,9 +176,66 @@ public class FakeGlobalStylesData implements GlobalStylesData {
         return new ThemeStyles(object(decoded.get("settings")), object(decoded.get("styles")));
     }
 
+    /**
+     * The merged settings of the active theme: the own default lists, the theme's palette (its child's replacing the
+     * parent's), the classic theme's palette and font sizes, the user palette when {@link #USER_PALETTE} is set, and
+     * the flags as WordPress's merged settings hold them for the test themes; the hostile theme's flags turned the
+     * other way, with its 5,000 colours.
+     */
     @Override
     public JsonNode globalSettings() {
-        return NODES.objectNode();
+        String theme = active();
+        ObjectNode settings = NODES.objectNode();
+        settings.put("appearanceTools", false);
+        ObjectNode color = settings.putObject("color");
+        boolean hostile = theme.equals("qwgshostile");
+        color.put("custom", !hostile);
+        color.put("customDuotone", true);
+        color.put("customGradient", !hostile);
+        color.put("defaultPalette", true);
+        color.putObject("gradients").set("default", json(DEFAULT_GRADIENTS));
+        ObjectNode palette = color.putObject("palette");
+        palette.set("default", json(DEFAULT_PALETTE));
+        switch (theme) {
+            case "qwrest" -> palette.set("theme", themeStyles().settings().at("/color/palette/theme"));
+            case "qwrestkid" -> palette.set("theme", json(KID_SETTINGS).at("/color/palette/theme"));
+            case "qwedclassic" -> palette.set("theme", json(CLASSIC_COLORS));
+            case "qwgshostile" -> palette.set("theme", hostileSettings().at("/color/palette/theme"));
+            default -> {}
+        }
+        if (userPalette()) {
+            palette.set("custom", json(USER_COLORS));
+        }
+        ObjectNode spacing = settings.putObject("spacing");
+        spacing.put("customSpacingSize", !hostile);
+        spacing.set("padding", NODES.booleanNode(hostile));
+        spacing.set("units", hostile ? json("[\"px\",\"em\"]") : NODES.booleanNode(false));
+        spacing.putObject("spacingSizes").set("default", json(DEFAULT_SPACING));
+        ObjectNode typography = settings.putObject("typography");
+        typography.put("customFontSize", !hostile);
+        typography.put("lineHeight", hostile);
+        ObjectNode sizes = typography.putObject("fontSizes");
+        sizes.set("default", json(DEFAULT_FONT_SIZES));
+        if (theme.equals("qwedclassic")) {
+            sizes.set("theme", json(CLASSIC_FONT_SIZES));
+        }
+        if (theme.equals("qwrest") || theme.equals("qwrestkid")) {
+            settings.putObject("layout").put("contentSize", "640px").put("wideSize", "1100px");
+        }
+        return settings;
+    }
+
+    private boolean userPalette() {
+        try {
+            return site.isResolved()
+                    && site.options()
+                            .get(USER_PALETTE)
+                            .map(JsonNode::asText)
+                            .orElse("")
+                            .equals("1");
+        } catch (ContextNotActiveException outside) {
+            return false;
+        }
     }
 
     @Override
@@ -182,14 +275,29 @@ public class FakeGlobalStylesData implements GlobalStylesData {
         links.add(new ThemeFileLink(url.textValue(), target, siteUrl + "/wp-content/themes/" + folder + "/" + path));
     }
 
+    /**
+     * The editor entries of the active theme: for the block themes three own entries then the custom CSS entry, for
+     * the hostile theme a custom CSS closing its element, for the others the empty custom CSS entry alone.
+     */
     @Override
     public List<EditorStyleEntry> editorGlobalStyles(String siteUrl) {
-        return List.of();
+        return switch (active()) {
+            case "qwrest", "qwrestkid" ->
+                List.of(
+                        new EditorStyleEntry(":root{--qw-test:1}", "presets", true),
+                        new EditorStyleEntry(".has-base-color{color:#ffffff}", "presets", true),
+                        new EditorStyleEntry("body{background:url('" + siteUrl + "/x.png')}", "theme", true),
+                        new EditorStyleEntry(userPalette() ? "p{margin:0}" : "", "user", true));
+            case "qwgshostile" -> List.of(new EditorStyleEntry("a{}</style><script>alert(2)</script>", "user", true));
+            default -> List.of(new EditorStyleEntry("", "user", true));
+        };
     }
 
+    /** Own SVG filters and variables, the same for every theme. */
     @Override
     public EditorDuotone editorDuotone() {
-        return new EditorDuotone("", "");
+        return new EditorDuotone(
+                "<svg class=\"qw-test\"></svg>", ":root{--wp--preset--duotone--qw:url(#wp-duotone-qw);}");
     }
 
     @Override
@@ -274,13 +382,19 @@ public class FakeGlobalStylesData implements GlobalStylesData {
             Map<String, ActiveTheme> actives = new LinkedHashMap<>();
             ThemeInfo parent = theme("qwrest", "qwrest", true);
             for (String stylesheet : THEMES) {
-                boolean block = !stylesheet.equals("quarkword");
+                boolean block = !stylesheet.equals("quarkword") && !stylesheet.equals("qwedclassic");
                 ThemeInfo theme = stylesheet.equals("qwrest")
                         ? parent
                         : theme(stylesheet, stylesheet.equals("qwrestkid") ? "qwrest" : stylesheet, block);
                 ThemeSupportSet.Builder supports = ThemeSupportSet.builder().base();
                 if (block) {
                     supports.blockThemeDefaults(true);
+                }
+                if (stylesheet.equals("qwedclassic")) {
+                    supports.add("wp-block-styles", List.of());
+                    supports.add("editor-color-palette", List.of(json(CLASSIC_COLORS)));
+                    supports.add("editor-font-sizes", List.of(json(CLASSIC_SIZES_DECLARED)));
+                    supports.add("editor-styles", List.of());
                 }
                 Optional<ThemeInfo> parentOf = stylesheet.equals("qwrestkid") ? Optional.of(parent) : Optional.empty();
                 actives.put(stylesheet, new ActiveTheme(theme, parentOf, supports.build(), OptionalInt.empty()));

@@ -427,3 +427,6 @@ f12b req25:body* D66 POST of an autosave of a template the theme does not have: 
 
 # D67: rows under the name a theme declares compatible need the theme module, which this application has not.
 none * D67 rows under a theme's compatibleWith name are listed and served with their term's name; WordPress has no such declaration
+
+# D68: without the global styles module the editor settings keep the recorded defaults; this application has it.
+none * D68 the editor settings keep the recorded classic defaults without the global styles module; this application has it
