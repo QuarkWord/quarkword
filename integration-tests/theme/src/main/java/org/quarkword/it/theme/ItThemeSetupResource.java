@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.TextNode;
 import io.quarkus.security.identity.SecurityIdentity;
 import jakarta.inject.Inject;
+import jakarta.transaction.Transactional;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.GET;
@@ -17,6 +18,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -37,10 +39,12 @@ import org.quarkword.multisite.NewSite;
 import org.quarkword.multisite.Sites;
 import org.quarkword.persistence.Options;
 import org.quarkword.persistence.SiteScope;
+import org.quarkword.persistence.runtime.TenantIds;
 import org.quarkword.posts.PostChanges;
 import org.quarkword.posts.PostMeta;
 import org.quarkword.posts.Posts;
 import org.quarkword.posts.SeededPosts;
+import org.quarkword.posts.runtime.PostRepository;
 import org.quarkword.revisions.RevisionQuery;
 import org.quarkword.revisions.RevisionSnapshot;
 import org.quarkword.revisions.Revisions;
@@ -55,11 +59,12 @@ import org.quarkword.taxonomy.ThemeTermPosts;
 /**
  * Test scaffolding, not part of any API: sets up what the REST API (wp/v2) does not serve (sites, the users' roles on
  * them, the {@code stylesheet} and {@code template} options that WordPress's theme switch writes, stored templates and
- * global styles posts, and revisions) through the modules' Java services, so that the tests can then exercise the
- * theme routes on that state. Every call acts on the site the request is bound to (by its Host header and path):
+ * global styles posts, posts with their setup dates, and revisions) through the modules' Java services, so that the
+ * tests can then exercise the theme routes on that state. Every call acts on the site the request is bound to (by its
+ * Host header and path):
  * {@code /it/...} on the main site, {@code /<site>/it/...} ({@link ItThemeSiteSetupResource}) on a subdirectory site.
- * Every call but {@code /it/me} and {@code /it/revisions} is for a caller with {@code manage_options}; stored rows are
- * written as the system, without save filters, their bytes as given.
+ * Every call but {@code /it/me}, {@code /it/posts} and {@code /it/revisions} is for a caller with
+ * {@code manage_options}; stored rows are written as the system, without save filters, their bytes as given.
  */
 @Path("/it")
 @Produces(MediaType.APPLICATION_JSON)
@@ -70,6 +75,15 @@ public class ItThemeSetupResource {
 
     /** A role to give a user (by id) on the bound site. */
     public record MembershipRequest(long user, String role) {}
+
+    /** A post written by the caller: its type, status, title and {@code content} (the only field taken). */
+    public record PostRequest(String type, String status, String title, JsonNode fields) {}
+
+    /** One post's dates after the setup, as the parity harness's backdate gives them. */
+    public record Backdate(long id, String at, boolean date) {}
+
+    /** The posts to backdate. */
+    public record BackdateRequest(List<Backdate> posts) {}
 
     /** An update of a post's title and content by the caller, whose revision is answered. */
     public record RevisionRequest(long post, String title, String content) {}
@@ -85,6 +99,9 @@ public class ItThemeSetupResource {
 
     @Inject
     Posts posts;
+
+    @Inject
+    PostRepository postRows;
 
     @Inject
     PostMeta postMeta;
@@ -170,6 +187,73 @@ public class ItThemeSetupResource {
         return memberships
                 .setRole(site.siteId(), UserId.of(request.user()), request.role())
                 .roles();
+    }
+
+    /**
+     * Writes a post as the caller through the posts service: its {@code type}, {@code status}, {@code title} and the
+     * field {@code content}; any other field is refused (409), since this application's setup takes no other yet.
+     * Answers its id.
+     */
+    @POST
+    @Path("/posts")
+    @Consumes(MediaType.APPLICATION_JSON)
+    public Map<String, Object> post(PostRequest request) {
+        PostChanges.Builder changes = PostChanges.builder();
+        if (request.type() != null) {
+            changes.type(request.type());
+        }
+        if (request.status() != null) {
+            changes.status(request.status());
+        }
+        if (request.title() != null) {
+            changes.title(request.title());
+        }
+        if (request.fields() != null) {
+            request.fields().fieldNames().forEachRemaining(name -> {
+                if (!name.equals("content")) {
+                    throw new WebApplicationException(Response.status(409)
+                            .entity(Map.of("error", "the theme application's post setup takes no field " + name))
+                            .build());
+                }
+            });
+            if (request.fields().has("content")) {
+                changes.content(request.fields().get("content").asText());
+            }
+        }
+        return Map.of("id", posts.create(changes.build()).id().value());
+    }
+
+    /**
+     * Sets each post's modification date to {@code at} (UTC) and, when {@code date} is true, its publication date too
+     * (unless it has none), written to the rows directly; for a caller with {@code manage_options}. Answers how many
+     * posts changed.
+     */
+    @PUT
+    @Path("/backdate")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Transactional
+    public Map<String, Object> backdate(BackdateRequest request) {
+        requireManageOptions();
+        int changed = 0;
+        for (Backdate post : request.posts()) {
+            Instant at = LocalDateTime.parse(post.at()).toInstant(ZoneOffset.UTC);
+            changed += postRows.getEntityManager()
+                    .createQuery("update PostEntity p set p.modifiedAt = :at where p.siteId = :site and p.id = :id")
+                    .setParameter("at", at)
+                    .setParameter("site", TenantIds.param(site.siteId()))
+                    .setParameter("id", post.id())
+                    .executeUpdate();
+            if (post.date()) {
+                postRows.getEntityManager()
+                        .createQuery("update PostEntity p set p.publishedAt = :at where p.siteId = :site"
+                                + " and p.id = :id and p.publishedAt is not null")
+                        .setParameter("at", at)
+                        .setParameter("site", TenantIds.param(site.siteId()))
+                        .setParameter("id", post.id())
+                        .executeUpdate();
+            }
+        }
+        return Map.of("changed", changed);
     }
 
     /** Updates the post's title and content as the caller; answers the id of the revision the update made. */

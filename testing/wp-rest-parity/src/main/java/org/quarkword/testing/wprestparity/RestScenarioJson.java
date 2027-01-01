@@ -47,7 +47,8 @@ import org.quarkword.testing.wprestparity.RestScenario.SetupStep;
  *                "headerLines": {"Content-Disposition": ["attachment; filename=a.jpg"]},
  *                "raw": {"fixture": {"fixture": "jpeg", "args": [16, 16]}}},
  *               {"as": "alice", "method": "GET", "target": "/wp-json/wp/v2/media/{m:photo}", "https": true},
- *               {"as": "bob", "preload": {"type": "post", "post": "{p:draft}"}}]}
+ *               {"as": "bob", "preload": {"type": "post", "post": "{p:draft}"}},
+ *               {"as": "alice", "editorSettings": {"type": "post", "post": "{p:draft}", "keys": ["styles"]}}]}
  * }</pre>
  *
  * A front-end scenario ({@code "front": true}, {@link RestScenario#front}) may also update a post
@@ -58,7 +59,9 @@ import org.quarkword.testing.wprestparity.RestScenario.SetupStep;
  * {@code "editor": true} marks a scenario that needs an image editor on WordPress's side ({@link
  * RestScenario#editor}). Targets are relative to the scenario's site. A request with {@code preload} instead of a
  * method and target is a preload comparison ({@link RestScenario.Preload}): the editor route's GET for that post,
- * whose preload map both sides answer. Unknown keys are refused, so a typo never silently drops a step.
+ * whose preload map both sides answer. A request with {@code editorSettings} is an editor settings comparison
+ * ({@link RestScenario.EditorSettings}): the editor route's GET for that post, of whose settings both sides answer the
+ * named keys. Unknown keys are refused, so a typo never silently drops a step.
  */
 public final class RestScenarioJson {
 
@@ -105,9 +108,12 @@ public final class RestScenarioJson {
             "raw",
             "https",
             "preload",
+            "editorSettings",
             "session");
     private static final Set<String> PRELOAD_REQUEST_KEYS = Set.of("as", "preload", "https");
     private static final Set<String> PRELOAD_KEYS = Set.of("type", "post");
+    private static final Set<String> SETTINGS_REQUEST_KEYS = Set.of("as", "editorSettings");
+    private static final Set<String> SETTINGS_KEYS = Set.of("type", "post", "keys");
     private static final Set<String> UPLOAD_KEYS = Set.of("fixture", "name", "type", "fields");
     private static final Set<String> RAW_KEYS = Set.of("fixture");
 
@@ -261,6 +267,15 @@ public final class RestScenarioJson {
             RestScenario.Form form = scenario.forms().get(i);
             ObjectNode node = requests.addObject();
             node.put("as", call.as());
+            Optional<RestScenario.EditorSettings> settings = RestScenario.EditorSettings.of(call);
+            if (settings.isPresent()) {
+                ObjectNode compared = node.putObject("editorSettings")
+                        .put("type", settings.get().type())
+                        .put("post", settings.get().post());
+                ArrayNode keys = compared.putArray("keys");
+                settings.get().keys().forEach(keys::add);
+                continue;
+            }
             if (form.preload().isPresent()) {
                 RestScenario.Preload preload = form.preload().get();
                 node.putObject("preload").put("type", preload.type()).put("post", preload.post());
@@ -493,6 +508,9 @@ public final class RestScenarioJson {
         if (request.has("preload")) {
             return preload(id, request);
         }
+        if (request.has("editorSettings")) {
+            return editorSettings(id, request);
+        }
         Map<String, String> headers = new LinkedHashMap<>();
         if (request.has("headers")) {
             JsonNode node = request.get("headers");
@@ -617,6 +635,40 @@ public final class RestScenarioJson {
                 RestCall.get(text(request, "as"), EditorPreloadPaths.editorTarget(preload.type(), preload.post()));
         return new Request(
                 call, new RestScenario.Form(Optional.empty(), Optional.empty(), https, Optional.of(preload)));
+    }
+
+    /**
+     * An editor settings comparison: {@code as} and {@code editorSettings} ({@code type}, {@code post}, {@code keys})
+     * only; the call is the editor route's GET for that post, naming the keys.
+     */
+    private static Request editorSettings(String id, JsonNode request) {
+        for (Iterator<String> it = request.fieldNames(); it.hasNext(); ) {
+            String key = it.next();
+            if (!SETTINGS_REQUEST_KEYS.contains(key)) {
+                throw new IllegalArgumentException(
+                        id + " request: an editor settings comparison names only as and editorSettings, not " + key);
+            }
+        }
+        JsonNode node = request.get("editorSettings");
+        if (!node.isObject()) {
+            throw new IllegalArgumentException(
+                    id + ": editorSettings is an object {\"type\": ..., \"post\": ..., \"keys\": [...]}");
+        }
+        keys(node, SETTINGS_KEYS, id + " editorSettings");
+        JsonNode keys = node.get("keys");
+        if (keys == null || !keys.isArray()) {
+            throw new IllegalArgumentException(id + ": editorSettings keys is a list of texts");
+        }
+        List<String> names = new ArrayList<>();
+        for (JsonNode key : keys) {
+            if (!key.isTextual() || key.textValue().contains(",")) {
+                throw new IllegalArgumentException(id + ": editorSettings keys is a list of settings keys");
+            }
+            names.add(key.textValue());
+        }
+        RestScenario.EditorSettings settings =
+                new RestScenario.EditorSettings(text(node, "type"), text(node, "post"), names);
+        return new Request(settings.call(text(request, "as")), RestScenario.Form.PLAIN);
     }
 
     private static void keys(JsonNode node, Set<String> allowed, String what) {

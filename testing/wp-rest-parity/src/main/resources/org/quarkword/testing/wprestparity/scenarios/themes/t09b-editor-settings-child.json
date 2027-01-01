@@ -1,0 +1,87 @@
+{
+  "id": "t09b",
+  "rule": "the editor route's settings as in t09 on the child theme qwrestkid, whose palette replaces its parent's and whose editor style file is its parent's, for alice and carol",
+  "setup": [
+    {
+      "theme": "qwrestkid"
+    },
+    {
+      "post": "p:alices",
+      "as": "alice",
+      "type": "post",
+      "status": "publish",
+      "title": "t09b Alice's post",
+      "fields": {
+        "content": "<!-- wp:paragraph --><p>Settings.</p><!-- /wp:paragraph -->"
+      }
+    },
+    {
+      "post": "p:carols",
+      "as": "carol",
+      "type": "post",
+      "status": "publish",
+      "title": "t09b Carol's post",
+      "fields": {
+        "content": "<!-- wp:paragraph --><p>Hers.</p><!-- /wp:paragraph -->"
+      }
+    }
+  ],
+  "requests": [
+    {
+      "as": "alice",
+      "editorSettings": {
+        "type": "post",
+        "post": "{p:alices}",
+        "keys": [
+          "alignWide",
+          "disableCustomColors",
+          "disableCustomFontSizes",
+          "disableCustomGradients",
+          "disableLayoutStyles",
+          "enableCustomLineHeight",
+          "enableCustomSpacing",
+          "enableCustomUnits",
+          "supportsLayout",
+          "supportsTemplateMode",
+          "defaultTemplatePartAreas",
+          "styles",
+          "__experimentalFeatures",
+          "colors",
+          "gradients",
+          "fontSizes",
+          "disableCustomSpacingSizes",
+          "spacingSizes",
+          "__unstableIsBlockBasedTheme"
+        ]
+      }
+    },
+    {
+      "as": "carol",
+      "editorSettings": {
+        "type": "post",
+        "post": "{p:carols}",
+        "keys": [
+          "alignWide",
+          "disableCustomColors",
+          "disableCustomFontSizes",
+          "disableCustomGradients",
+          "disableLayoutStyles",
+          "enableCustomLineHeight",
+          "enableCustomSpacing",
+          "enableCustomUnits",
+          "supportsLayout",
+          "supportsTemplateMode",
+          "defaultTemplatePartAreas",
+          "styles",
+          "__experimentalFeatures",
+          "colors",
+          "gradients",
+          "fontSizes",
+          "disableCustomSpacingSizes",
+          "spacingSizes",
+          "__unstableIsBlockBasedTheme"
+        ]
+      }
+    }
+  ]
+}

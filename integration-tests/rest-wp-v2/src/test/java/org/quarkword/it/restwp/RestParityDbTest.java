@@ -65,10 +65,10 @@ import org.quarkword.testing.wpscenario.WordPressTree;
 class RestParityDbTest {
 
     /**
-     * The comparisons of the run that added the template revisions routes (34997 over 213 scenarios, without GD's
+     * The comparisons of the run that added the editor settings scenario (35057 over 214 scenarios, without GD's
      * editor scenarios), less one.
      */
-    static final int MIN_COMPARISONS = 34996;
+    static final int MIN_COMPARISONS = 35056;
 
     static final String EDITOR_SKIP =
             "SKIPPED (needs an image editor): php8.4-gd is not installed on this host; the CI parity cell installs it";

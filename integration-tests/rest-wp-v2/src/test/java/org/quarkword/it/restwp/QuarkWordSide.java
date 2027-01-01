@@ -35,7 +35,8 @@ import org.quarkword.testing.wprestparity.WordPressRestSite;
  * ({@link Side#HTTPS_MARKER}) is sent with {@code X-Forwarded-Proto: https} instead, which the application honours from
  * the loopback proxy. A preload comparison (the editor route's target,
  * {@link EditorPreloadPaths}) is answered with the route's {@code preload} map alone, so it compares with the map
- * WordPress's side builds from its live answers. A post's update goes through the REST API as the user. A request in a
+ * WordPress's side builds from its live answers; an editor settings comparison with the named keys of its
+ * {@code settings}. A post's update goes through the REST API as the user. A request in a
  * login session is sent with the {@code quarkword_preview} cookie of a session the user opens through
  * {@code POST /wp-json/quarkword/v1/preview/session} (the front end's logged-in visitor), after its preview
  * placeholders are replaced by the query part of the post's preview link read as that user from the autosaves route.
@@ -388,6 +389,15 @@ final class QuarkWordSide implements Side {
             return sendAsIs(sitePath, inSession(sitePath, call));
         }
         Exchange exchange = sendAsIs(sitePath, call);
+        Optional<RestScenario.EditorSettings> settings = RestScenario.EditorSettings.of(call);
+        if (settings.isPresent() && exchange.status() == 200) {
+            // the editor route's answer reduced to the named keys of its settings, as WordPress's side answers them
+            byte[] picked = RestScenario.EditorSettings.pick(
+                            exchange.json().path("settings"), settings.get().keys())
+                    .toString()
+                    .getBytes(StandardCharsets.UTF_8);
+            return new Exchange(call, 200, Map.of(), picked, exchange.sentAt());
+        }
         if (EditorPreloadPaths.isEditorTarget(call.target()) && exchange.status() == 200) {
             // the editor route's answer reduced to its preload map, as WordPress's side answers a preload comparison
             byte[] preload = exchange.json().path("preload").toString().getBytes(StandardCharsets.UTF_8);

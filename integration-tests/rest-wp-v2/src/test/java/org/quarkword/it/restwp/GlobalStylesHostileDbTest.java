@@ -4,29 +4,45 @@ import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import io.agroal.api.AgroalDataSource;
+import io.quarkus.agroal.DataSource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.keycloak.client.KeycloakTestClient;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
+import jakarta.inject.Inject;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.time.Duration;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.quarkword.persistence.SiteScopedNativeSql;
 
 /**
  * A user global styles post holding hostile values, read through the global styles item with the global styles
  * module's real data on the main site (the synthetic classic theme): the item answers the stored data after
  * WordPress's theme.json reading, byte for byte as WordPress serves it (php run of the same content on the harness's
- * classic theme), within its bound; a post past the module's caps reads as no user data.
+ * classic theme), within its bound; a post past the module's caps reads as no user data. The editor route on a site
+ * whose user post holds hostile values writes nothing for any caller, and its settings carry the user data as the
+ * module's user-origin guard leaves it (the README's global styles difference D1: WordPress prints the values raw).
  */
 @QuarkusTest
+@SiteScopedNativeSql
 class GlobalStylesHostileDbTest {
 
     static final ObjectMapper MAPPER = new ObjectMapper();
@@ -35,6 +51,10 @@ class GlobalStylesHostileDbTest {
     static final long BOUND_SECONDS = 11;
 
     KeycloakTestClient keycloak = new KeycloakTestClient();
+
+    @Inject
+    @DataSource("quarkword")
+    AgroalDataSource data;
 
     private RequestSpecification as(String user) {
         RequestSpecification request = given().header("Host", "localhost");
@@ -64,6 +84,132 @@ class GlobalStylesHostileDbTest {
         long past = stylesPost(content(1001));
         String big = as("alice").get("/wp-json/wp/v2/global-styles/" + past).asString();
         assertThat(big).contains("\"settings\":{},\"styles\":{}");
+    }
+
+    /**
+     * The editor route as an administrator, an editor and an author, on a new site whose newest user post holds a
+     * palette colour that closes its rule, a custom CSS closing its element and a {@code javascript:} background:
+     * the post, option, term, term assignment, revision and lock counts stay as they were; the settings hold the eight
+     * kinds of entries in WordPress's order with the custom CSS entry emptied and the closing colour left out of
+     * {@code colors} and the variables (the guard), the CSS capability for the super admin only.
+     */
+    @Test
+    void editorSettingsOfAHostileUserPostWriteNothingAndKeepTheGuard() throws Exception {
+        String path = "/hostile-" + Long.toHexString(System.nanoTime()) + "/";
+        long site = as("alice")
+                .contentType(ContentType.JSON)
+                .body(Map.of("path", path, "title", "Hostile"))
+                .post("/it/sites")
+                .then()
+                .statusCode(200)
+                .extract()
+                .jsonPath()
+                .getLong("id");
+        for (String[] member : new String[][] {{"bob", "editor"}, {"carol", "author"}}) {
+            as("alice")
+                    .contentType(ContentType.JSON)
+                    .body(Map.of("user", userId(member[0]), "role", member[1]))
+                    .post(path + "it/memberships")
+                    .then()
+                    .statusCode(200);
+        }
+        // the site's seeded post first, so the hostile post below is the newest
+        as("alice").get(path + "it/global-styles/user").then().statusCode(200);
+        Thread.sleep(1100);
+        String content = "{\"version\":3,\"isGlobalStylesUserThemeJSON\":true,\"settings\":{\"color\":{\"palette\":"
+                + "{\"custom\":[{\"slug\":\"bad\",\"color\":\"red;}body{background:red\",\"name\":\"Bad\"},{\"slug\":"
+                + "\"ok\",\"color\":\"#00ff00\",\"name\":\"Ok\"}]}}},\"styles\":{\"color\":{\"background\":"
+                + "\"url(javascript:alert(1))\",\"text\":\"#0000ff\"},\"css\":\"body{color:red}</style><script>"
+                + "alert(1)</script>\"}}";
+        long hostile = as("alice")
+                .contentType(ContentType.JSON)
+                .body(Map.of(
+                        "theme",
+                        "quarkword",
+                        "status",
+                        "publish",
+                        "content",
+                        content,
+                        "author",
+                        userId("alice"),
+                        "date_gmt",
+                        LocalDateTime.now(ZoneOffset.UTC)
+                                .truncatedTo(ChronoUnit.SECONDS)
+                                .toString()))
+                .post(path + "it/global-styles")
+                .then()
+                .statusCode(200)
+                .extract()
+                .jsonPath()
+                .getLong("id");
+        assertThat(as("alice").get(path + "it/global-styles/user").jsonPath().getLong("id"))
+                .isEqualTo(hostile);
+        long post = as("carol")
+                .contentType(ContentType.JSON)
+                .body(Map.of("title", "Hostile", "content", "<p>x</p>", "status", "draft"))
+                .post(path + "wp-json/wp/v2/posts")
+                .then()
+                .statusCode(201)
+                .extract()
+                .jsonPath()
+                .getLong("id");
+        for (String user : List.of("alice", "bob", "carol")) {
+            List<Long> before = counts(site);
+            String raw = as(user).get(path + "wp-json/quarkword/v1/editor/post/" + post)
+                    .then()
+                    .statusCode(200)
+                    .extract()
+                    .asString();
+            assertThat(counts(site)).as(user).isEqualTo(before);
+            JsonNode settings = MAPPER.readTree(raw).get("settings");
+            StringBuilder kinds = new StringBuilder();
+            for (JsonNode entry : settings.get("styles")) {
+                kinds.append(entry.get("__unstableType").asText())
+                        .append('/')
+                        .append(entry.get("isGlobalStyles").asBoolean())
+                        .append(' ');
+            }
+            assertThat(kinds.toString().strip())
+                    .as(user)
+                    .isEqualTo("presets/true presets/true theme/true user/false user/true svgs/false presets/false");
+            assertThat(settings.at("/styles/4").toString())
+                    .isEqualTo("{\"css\":\"\",\"__unstableType\":\"user\",\"isGlobalStyles\":true}");
+            assertThat(settings.get("colors").toString())
+                    .isEqualTo("[{\"slug\":\"ok\",\"color\":\"#00ff00\",\"name\":\"Ok\"}]");
+            assertThat(settings.at("/styles/0/css").asText())
+                    .contains("--wp--preset--color--ok: #00ff00;")
+                    .doesNotContain("--wp--preset--color--bad");
+            assertThat(settings.toString()).doesNotContain("</style>");
+            assertThat(settings.get("canEditCSS").asBoolean()).as(user).isEqualTo(user.equals("alice"));
+        }
+    }
+
+    /** The rows of the site a read must leave alone. */
+    private List<Long> counts(long site) throws Exception {
+        List<Long> counts = new ArrayList<>();
+        try (Connection connection = data.getConnection()) {
+            for (String table :
+                    List.of("qw_post", "qw_option", "qw_term", "qw_term_assignment", "qw_revision", "qw_post_lock")) {
+                try (PreparedStatement statement =
+                        connection.prepareStatement("select count(*) from " + table + " where site_id = ?")) {
+                    statement.setLong(1, site);
+                    try (ResultSet rows = statement.executeQuery()) {
+                        rows.next();
+                        counts.add(rows.getLong(1));
+                    }
+                }
+            }
+        }
+        return counts;
+    }
+
+    private long userId(String user) {
+        return as(user).get("/it/me")
+                .then()
+                .statusCode(200)
+                .extract()
+                .jsonPath()
+                .getLong("user");
     }
 
     /** A flagged user content with a palette of {@code colours} own colours and hostile style values. */

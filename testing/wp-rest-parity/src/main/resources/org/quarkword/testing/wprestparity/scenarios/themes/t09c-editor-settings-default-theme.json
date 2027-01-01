@@ -1,0 +1,87 @@
+{
+  "id": "t09c",
+  "rule": "the editor route's settings as in t09 on WordPress's default theme, compared live, for alice and carol",
+  "setup": [
+    {
+      "theme": "twentytwentyfive"
+    },
+    {
+      "post": "p:alices",
+      "as": "alice",
+      "type": "post",
+      "status": "publish",
+      "title": "t09c Alice's post",
+      "fields": {
+        "content": "<!-- wp:paragraph --><p>Settings.</p><!-- /wp:paragraph -->"
+      }
+    },
+    {
+      "post": "p:carols",
+      "as": "carol",
+      "type": "post",
+      "status": "publish",
+      "title": "t09c Carol's post",
+      "fields": {
+        "content": "<!-- wp:paragraph --><p>Hers.</p><!-- /wp:paragraph -->"
+      }
+    }
+  ],
+  "requests": [
+    {
+      "as": "alice",
+      "editorSettings": {
+        "type": "post",
+        "post": "{p:alices}",
+        "keys": [
+          "alignWide",
+          "disableCustomColors",
+          "disableCustomFontSizes",
+          "disableCustomGradients",
+          "disableLayoutStyles",
+          "enableCustomLineHeight",
+          "enableCustomSpacing",
+          "enableCustomUnits",
+          "supportsLayout",
+          "supportsTemplateMode",
+          "defaultTemplatePartAreas",
+          "styles",
+          "__experimentalFeatures",
+          "colors",
+          "gradients",
+          "fontSizes",
+          "disableCustomSpacingSizes",
+          "spacingSizes",
+          "__unstableIsBlockBasedTheme"
+        ]
+      }
+    },
+    {
+      "as": "carol",
+      "editorSettings": {
+        "type": "post",
+        "post": "{p:carols}",
+        "keys": [
+          "alignWide",
+          "disableCustomColors",
+          "disableCustomFontSizes",
+          "disableCustomGradients",
+          "disableLayoutStyles",
+          "enableCustomLineHeight",
+          "enableCustomSpacing",
+          "enableCustomUnits",
+          "supportsLayout",
+          "supportsTemplateMode",
+          "defaultTemplatePartAreas",
+          "styles",
+          "__experimentalFeatures",
+          "colors",
+          "gradients",
+          "fontSizes",
+          "disableCustomSpacingSizes",
+          "spacingSizes",
+          "__unstableIsBlockBasedTheme"
+        ]
+      }
+    }
+  ]
+}

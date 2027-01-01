@@ -569,11 +569,17 @@ public interface Side extends AutoCloseable {
 
         /**
          * Sends the call; a preload comparison (the editor route's target, {@link EditorPreloadPaths}) is answered
-         * with the preload map WordPress's edit screen would build for that post and caller ({@link #preload}).
+         * with the preload map WordPress's edit screen would build for that post and caller ({@link #preload}), an
+         * editor settings comparison ({@link RestScenario.EditorSettings}) with the named keys of the settings that
+         * screen builds ({@link #editorSettings}).
          */
         @Override
         public Exchange send(String sitePath, RestCall call) throws Exception {
             Optional<EditorPreloadPaths.Target> target = EditorPreloadPaths.parse(call.target());
+            Optional<RestScenario.EditorSettings> settings = RestScenario.EditorSettings.of(call);
+            if (target.isPresent() && settings.isPresent()) {
+                return editorSettings(sitePath, call, target.get(), settings.get());
+            }
             if (target.isPresent()) {
                 return preload(sitePath, call, target.get());
             }
@@ -665,6 +671,25 @@ public interface Side extends AutoCloseable {
                 }
             }
             return new Exchange(call, 200, Map.of(), map.toString().getBytes(StandardCharsets.UTF_8), sentAt);
+        }
+
+        /**
+         * The named keys of the settings WordPress's edit screen builds for the post as the caller (the setup
+         * operation {@code editor_settings}), picked as both sides pick them; a 200 without headers of its own.
+         */
+        private Exchange editorSettings(
+                String sitePath, RestCall call, EditorPreloadPaths.Target target, RestScenario.EditorSettings compared)
+                throws IOException, InterruptedException {
+            Instant sentAt = Instant.now();
+            JsonNode answer = site.operation(
+                    "editor_settings",
+                    OracleJson.MAPPER
+                            .createObjectNode()
+                            .put("site", sitePath)
+                            .put("as", call.as())
+                            .put("post", target.id()));
+            ObjectNode picked = RestScenario.EditorSettings.pick(answer.path("settings"), compared.keys());
+            return new Exchange(call, 200, Map.of(), picked.toString().getBytes(StandardCharsets.UTF_8), sentAt);
         }
 
         /**

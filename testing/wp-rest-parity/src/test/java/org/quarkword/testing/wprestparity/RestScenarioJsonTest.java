@@ -3,13 +3,18 @@ package org.quarkword.testing.wprestparity;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.quarkword.testing.wporacle.OracleJson;
 import org.quarkword.testing.wprestparity.RestScenario.SetupStep;
 
-/** The front-end scenario format: the {@code front} flag, {@code update} steps and requests in a login session. */
+/**
+ * The scenario format's request kinds beyond plain calls: the front-end scenarios' {@code front} flag, {@code update}
+ * steps and requests in a login session, and the editor settings comparison.
+ */
 class RestScenarioJsonTest {
 
     static RestScenario scenario(String id) {
@@ -208,5 +213,52 @@ class RestScenarioJsonTest {
 
     static String session(String target, String user) {
         return "{\"as\":\"anonymous\",\"method\":\"GET\",\"target\":\"" + target + "\",\"session\":\"" + user + "\"}";
+    }
+
+    /**
+     * An editor settings comparison is the editor route's GET naming its keys, written back as such; the keys are
+     * picked in the settings' order, listed first; a malformed one is refused, naming the scenario.
+     */
+    @Test
+    void anEditorSettingsComparisonRoundTripsAndPicksItsKeys() {
+        String setup = "{\"post\":\"p:x\",\"as\":\"bob\",\"type\":\"post\",\"status\":\"publish\",\"title\":\"t\"}";
+        String request = "{\"as\":\"bob\",\"editorSettings\":{\"type\":\"post\",\"post\":\"{p:x}\","
+                + "\"keys\":[\"styles\",\"colors\",\"alignWide\"]}}";
+        RestScenario read = RestScenarioJson.read(RestScenarioFormatTest.scenario(setup, request));
+        RestCall call = read.requests().get(0);
+        assertThat(call.method()).isEqualTo("GET");
+        assertThat(call.target()).isEqualTo("/wp-json/quarkword/v1/editor/post/{p:x}");
+        assertThat(call.headers()).isEqualTo(Map.of(RestScenario.EditorSettings.HEADER, "styles,colors,alignWide"));
+        assertThat(RestScenario.EditorSettings.of(read.call(0, Map.of("p:x", 7L))))
+                .hasValue(new RestScenario.EditorSettings("post", "7", List.of("styles", "colors", "alignWide")));
+        String written = RestScenarioJson.write(read);
+        assertThat(written).contains("\"editorSettings\" : {").doesNotContain("\"target\"");
+        assertThat(RestScenarioJson.read(written)).usingRecursiveComparison().isEqualTo(read);
+        // the named keys the settings hold, in the settings' order, after the list of them
+        JsonNode settings = OracleJson.MAPPER
+                .createObjectNode()
+                .put("alignWide", false)
+                .put("other", 1)
+                .put("colors", "c")
+                .put("styles", "s");
+        assertThat(RestScenario.EditorSettings.pick(settings, List.of("styles", "colors", "alignWide", "absent"))
+                        .toString())
+                .isEqualTo("{\"(keys)\":[\"alignWide\",\"colors\",\"styles\"],\"alignWide\":false,\"colors\":\"c\","
+                        + "\"styles\":\"s\"}");
+        // refused: another key beside it, no keys, a key named twice or not a settings key, a post that is no ref
+        for (String bad : List.of(
+                "{\"as\":\"bob\",\"method\":\"GET\",\"editorSettings\":{\"type\":\"post\",\"post\":\"{p:x}\","
+                        + "\"keys\":[\"styles\"]}}",
+                "{\"as\":\"bob\",\"editorSettings\":{\"type\":\"post\",\"post\":\"{p:x}\",\"keys\":[]}}",
+                "{\"as\":\"bob\",\"editorSettings\":{\"type\":\"post\",\"post\":\"{p:x}\",\"keys\":[\"a\",\"a\"]}}",
+                "{\"as\":\"bob\",\"editorSettings\":{\"type\":\"post\",\"post\":\"{p:x}\",\"keys\":[\"a,b\"]}}",
+                "{\"as\":\"bob\",\"editorSettings\":{\"type\":\"post\",\"post\":\"{p:x}\",\"keys\":[\"a b\"]}}",
+                "{\"as\":\"bob\",\"editorSettings\":{\"type\":\"post\",\"post\":\"7\",\"keys\":[\"a\"]}}",
+                "{\"as\":\"bob\",\"editorSettings\":{\"type\":\"post\",\"post\":\"{p:x}\",\"keys\":\"a\"}}")) {
+            assertThatThrownBy(() -> RestScenarioJson.read(RestScenarioFormatTest.scenario(setup, bad)))
+                    .as(bad)
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("x1");
+        }
     }
 }

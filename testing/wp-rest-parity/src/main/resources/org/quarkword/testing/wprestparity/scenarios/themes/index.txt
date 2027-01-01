@@ -10,3 +10,6 @@ t05-template-parts.json
 t06-templates-child.json
 t07-templates-default-theme.json
 t08-template-revisions.json
+t09-editor-settings.json
+t09b-editor-settings-child.json
+t09c-editor-settings-default-theme.json

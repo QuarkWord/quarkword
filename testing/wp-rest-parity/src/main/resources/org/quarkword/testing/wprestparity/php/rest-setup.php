@@ -122,6 +122,12 @@
  *                                  as given; answers {id}
  *   user_global_styles {site}      the active theme's user global styles post, created by alice when missing (as the
  *                                  editor's first read creates it); answers {id}
+ *   editor_settings {site, as, post}  the block editor settings WordPress's edit screen (wp-admin/edit-form-blocks.php)
+ *                                  hands initializeEditor for the post as the user "as", taken at the last priority of
+ *                                  the block_editor_settings_all filter; the request is one for
+ *                                  <site>wp-admin/post.php?post=<post>&action=edit (WP_ADMIN), the screen stops before
+ *                                  any script or style is enqueued, and everything it writes is rolled back. Answers
+ *                                  {settings}
  * The script calls WordPress functions; every rule it applies itself is marked "Harness rule" where it happens.
  */
 
@@ -1595,6 +1601,80 @@ function qw_import_request(array $input): void
     }
 }
 
+/**
+ * Harness rule: what the web server would tell WordPress for the post edit screen of the site at path "site", so the
+ * site, its active theme and the theme's functions load as they load for that screen.
+ */
+function qw_editor_request(array $input): void
+{
+    $path = (string) $input['site'];
+    if (1 !== preg_match('#^/[a-z0-9-]+/$#', $path)) {
+        throw new InvalidArgumentException("not a subdirectory site path: $path");
+    }
+    $post = (int) $input['post'];
+    $_SERVER['REQUEST_URI'] = $path . 'wp-admin/post.php?post=' . $post . '&action=edit';
+    $_SERVER['SCRIPT_NAME'] = $path . 'wp-admin/post.php';
+    $_SERVER['PHP_SELF'] = $path . 'wp-admin/post.php';
+    $_GET = ['post' => (string) $post, 'action' => 'edit'];
+    $_REQUEST = $_GET;
+    define('WP_ADMIN', true);
+}
+
+/**
+ * The block editor settings of the post's edit screen as the user sees them: WordPress's edit-form-blocks.php run for
+ * the post (harness rule: the globals post.php sets before it, the screen stopped at its first admin_enqueue_scripts
+ * callback, which runs after the settings are built), the settings taken at the block_editor_settings_all filter's last
+ * priority; every write of the screen (the user global styles post it may create) rolled back (harness rule).
+ */
+function qw_editor_settings(array $input): array
+{
+    global $wpdb, $post, $post_type, $post_type_object, $title, $pagenow, $hook_suffix, $typenow;
+    $site = qw_site_id((string) $input['site']);
+    if (get_current_blog_id() !== $site) {
+        throw new RuntimeException('the request did not load the site ' . $input['site']);
+    }
+    require_once ABSPATH . 'wp-admin/includes/admin.php';
+    wp_set_current_user(qw_user_id($input, 'as'));
+    $post = get_post((int) $input['post']);
+    if (null === $post) {
+        throw new InvalidArgumentException('no such post: ' . $input['post']);
+    }
+    if (!current_user_can('edit_post', $post->ID)) {
+        throw new InvalidArgumentException('the user may not edit the post ' . $post->ID);
+    }
+    $post_type = $post->post_type;
+    $typenow = $post_type;
+    $post_type_object = get_post_type_object($post_type);
+    $title = 'Edit';
+    $pagenow = 'post.php';
+    $hook_suffix = 'post.php';
+    set_current_screen('post');
+    $captured = null;
+    add_filter('block_editor_settings_all', static function ($settings) use (&$captured) {
+        $captured = $settings;
+        return $settings;
+    }, PHP_INT_MAX);
+    add_action('admin_enqueue_scripts', static function (): void {
+        throw new RuntimeException('qw-editor-settings-stop');
+    }, -999);
+    $wpdb->query('START TRANSACTION');
+    ob_start();
+    try {
+        require ABSPATH . 'wp-admin/edit-form-blocks.php';
+    } catch (RuntimeException $stop) {
+        if ('qw-editor-settings-stop' !== $stop->getMessage()) {
+            throw $stop;
+        }
+    } finally {
+        ob_end_clean();
+        $wpdb->query('ROLLBACK');
+    }
+    if (null === $captured) {
+        throw new RuntimeException('the edit screen built no editor settings');
+    }
+    return ['settings' => $captured];
+}
+
 function qw_import_wxr(array $input): array
 {
     $site = qw_site_id((string) $input['site']);
@@ -1676,6 +1756,9 @@ try {
     if ('import_wxr' === $qw_mode) {
         qw_import_request($qw_input);
     }
+    if ('editor_settings' === $qw_mode) {
+        qw_editor_request($qw_input);
+    }
     require qw_env('QW_REST_CONFIG');
     if ('import_wxr' === $qw_mode) {
         // Harness rule: no mail leaves the site; the import's downloads do (to the test's file server).
@@ -1735,6 +1818,7 @@ try {
         'template' => qw_template($qw_input),
         'global_styles' => qw_global_styles($qw_input),
         'user_global_styles' => qw_user_global_styles($qw_input),
+        'editor_settings' => qw_editor_settings($qw_input),
         default => throw new InvalidArgumentException("unknown operation $qw_mode"),
     };
     qw_write($qw_output_file, ['out' => $qw_out]);

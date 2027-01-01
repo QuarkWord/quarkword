@@ -1,0 +1,153 @@
+{
+  "id": "t09",
+  "rule": "the editor route's settings built from the site's global styles on QuarkWord's own block theme qwrest, against the settings WordPress's edit screen builds for the same post and caller: the theme flags, the template part areas, the styles entries in order (the global styles CSS, the Customizer's and the custom CSS entries, the theme's editor style file with its URL, the duotone filter's SVG filters and variables), the merged settings without the keys moved out of them, the preset lists and the moved flags, and their relative order; for alice on her post and a page, bob on alice's post and carol on her own post",
+  "setup": [
+    {
+      "theme": "qwrest"
+    },
+    {
+      "post": "p:alices",
+      "as": "alice",
+      "type": "post",
+      "status": "publish",
+      "title": "t09 Alice's post",
+      "fields": {
+        "content": "<!-- wp:paragraph --><p>Settings.</p><!-- /wp:paragraph -->"
+      }
+    },
+    {
+      "post": "p:carols",
+      "as": "carol",
+      "type": "post",
+      "status": "publish",
+      "title": "t09 Carol's post",
+      "fields": {
+        "content": "<!-- wp:paragraph --><p>Hers.</p><!-- /wp:paragraph -->"
+      }
+    },
+    {
+      "post": "p:page",
+      "as": "alice",
+      "type": "page",
+      "status": "publish",
+      "title": "t09 Page",
+      "fields": {
+        "content": "<!-- wp:paragraph --><p>A page.</p><!-- /wp:paragraph -->"
+      }
+    }
+  ],
+  "requests": [
+    {
+      "as": "alice",
+      "editorSettings": {
+        "type": "post",
+        "post": "{p:alices}",
+        "keys": [
+          "alignWide",
+          "disableCustomColors",
+          "disableCustomFontSizes",
+          "disableCustomGradients",
+          "disableLayoutStyles",
+          "enableCustomLineHeight",
+          "enableCustomSpacing",
+          "enableCustomUnits",
+          "supportsLayout",
+          "supportsTemplateMode",
+          "defaultTemplatePartAreas",
+          "styles",
+          "__experimentalFeatures",
+          "colors",
+          "gradients",
+          "fontSizes",
+          "disableCustomSpacingSizes",
+          "spacingSizes",
+          "__unstableIsBlockBasedTheme"
+        ]
+      }
+    },
+    {
+      "as": "bob",
+      "editorSettings": {
+        "type": "post",
+        "post": "{p:alices}",
+        "keys": [
+          "alignWide",
+          "disableCustomColors",
+          "disableCustomFontSizes",
+          "disableCustomGradients",
+          "disableLayoutStyles",
+          "enableCustomLineHeight",
+          "enableCustomSpacing",
+          "enableCustomUnits",
+          "supportsLayout",
+          "supportsTemplateMode",
+          "defaultTemplatePartAreas",
+          "styles",
+          "__experimentalFeatures",
+          "colors",
+          "gradients",
+          "fontSizes",
+          "disableCustomSpacingSizes",
+          "spacingSizes",
+          "__unstableIsBlockBasedTheme"
+        ]
+      }
+    },
+    {
+      "as": "carol",
+      "editorSettings": {
+        "type": "post",
+        "post": "{p:carols}",
+        "keys": [
+          "alignWide",
+          "disableCustomColors",
+          "disableCustomFontSizes",
+          "disableCustomGradients",
+          "disableLayoutStyles",
+          "enableCustomLineHeight",
+          "enableCustomSpacing",
+          "enableCustomUnits",
+          "supportsLayout",
+          "supportsTemplateMode",
+          "defaultTemplatePartAreas",
+          "styles",
+          "__experimentalFeatures",
+          "colors",
+          "gradients",
+          "fontSizes",
+          "disableCustomSpacingSizes",
+          "spacingSizes",
+          "__unstableIsBlockBasedTheme"
+        ]
+      }
+    },
+    {
+      "as": "alice",
+      "editorSettings": {
+        "type": "page",
+        "post": "{p:page}",
+        "keys": [
+          "alignWide",
+          "disableCustomColors",
+          "disableCustomFontSizes",
+          "disableCustomGradients",
+          "disableLayoutStyles",
+          "enableCustomLineHeight",
+          "enableCustomSpacing",
+          "enableCustomUnits",
+          "supportsLayout",
+          "supportsTemplateMode",
+          "defaultTemplatePartAreas",
+          "styles",
+          "__experimentalFeatures",
+          "colors",
+          "gradients",
+          "fontSizes",
+          "disableCustomSpacingSizes",
+          "spacingSizes",
+          "__unstableIsBlockBasedTheme"
+        ]
+      }
+    }
+  ]
+}

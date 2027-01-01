@@ -31,8 +31,10 @@ import org.quarkword.testing.wprestparity.WordPressRestSite;
  * seeds the theme's user post, which a user global styles step waits for. Stored templates, global styles posts and
  * revisions go through the setup resource on that site; an option step through it too, except the switches of
  * WordPress's must-use plugin whose QuarkWord counterpart is this application's own make-up. A preload comparison (the
- * editor route's target, {@link EditorPreloadPaths}) is answered with the route's {@code preload} map alone. Steps this
- * application cannot set up yet (posts, terms, media, locks, own sites, login sessions) are refused.
+ * editor route's target, {@link EditorPreloadPaths}) is answered with the route's {@code preload} map alone, an editor
+ * settings comparison with the named keys of its {@code settings}. Steps this
+ * application cannot set up yet (terms, media, locks, own sites, login sessions, drafts, autosaves) are refused; a
+ * post step takes its {@code content} field only.
  */
 final class ThemeRestSide implements Side {
 
@@ -161,6 +163,19 @@ final class ThemeRestSide implements Side {
                             expect(send(sitePath, RestCall.get("alice", "/it/global-styles/user")), 200, "" + user);
                     created.put(user.ref(), answer.json().get("id").longValue());
                 }
+                case SetupStep.Post post -> {
+                    ObjectNode body = OracleJson.MAPPER
+                            .createObjectNode()
+                            .put("type", post.type())
+                            .put("status", post.status())
+                            .put("title", post.title());
+                    body.set("fields", Side.resolvedFields(post, known));
+                    Exchange answer = expect(
+                            send(sitePath, RestCall.json(post.as(), "POST", "/it/posts", body.toString())),
+                            200,
+                            "post " + post);
+                    created.put(post.ref(), answer.json().get("id").longValue());
+                }
                 case SetupStep.Revision revision -> {
                     ObjectNode body = OracleJson.MAPPER
                             .createObjectNode()
@@ -201,6 +216,19 @@ final class ThemeRestSide implements Side {
                             + " yet: add it to its setup resource and to this side");
             }
             known.putAll(created);
+        }
+        List<Side.Backdate> backdates = Side.backdates(steps, created);
+        if (!backdates.isEmpty()) {
+            expect(
+                    send(
+                            sitePath,
+                            RestCall.json(
+                                    "alice",
+                                    "PUT",
+                                    "/it/backdate",
+                                    Side.backdateBody(backdates).toString())),
+                    200,
+                    "backdate " + backdates);
         }
         return created;
     }
@@ -263,6 +291,15 @@ final class ThemeRestSide implements Side {
             throw new IllegalArgumentException("the theme application opens no login session yet: " + call);
         }
         Exchange exchange = sendAsIs(sitePath, call);
+        Optional<RestScenario.EditorSettings> settings = RestScenario.EditorSettings.of(call);
+        if (settings.isPresent() && exchange.status() == 200) {
+            // the editor route's answer reduced to the named keys of its settings, as WordPress's side answers them
+            byte[] picked = RestScenario.EditorSettings.pick(
+                            exchange.json().path("settings"), settings.get().keys())
+                    .toString()
+                    .getBytes(StandardCharsets.UTF_8);
+            return new Exchange(call, 200, Map.of(), picked, exchange.sentAt());
+        }
         if (EditorPreloadPaths.isEditorTarget(call.target()) && exchange.status() == 200) {
             // the editor route's answer reduced to its preload map, as WordPress's side answers a preload comparison
             byte[] preload = exchange.json().path("preload").toString().getBytes(StandardCharsets.UTF_8);

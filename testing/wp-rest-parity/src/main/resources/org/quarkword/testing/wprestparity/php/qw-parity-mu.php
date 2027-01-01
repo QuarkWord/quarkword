@@ -74,6 +74,9 @@
  *     first PUT /wp/v2/posts/<id> after the switch was set by 403 rest_cookie_invalid_nonce "Cookie check failed"
  *     (the option qw_parity_nonce_403_done records that it happened; "always": every such PUT);
  *     qw_parity_block_styles adds the theme support wp-block-styles at after_setup_theme (priority 100).
+ *   - theme declarations (always): the editorStyles of the active theme's quarkword-theme.json, then of its parent's,
+ *     are added with add_editor_style at after_setup_theme, as the theme's functions.php would add them; QuarkWord's
+ *     own themes are copied byte for byte and carry no PHP.
  *   - import switches (ImportParityDbTest): qw_parity_import_hosts, a site option holding "host:port" entries
  *     separated by spaces (the test's file server), makes http_request_host_is_external answer true for those hosts
  *     and http_allowed_safe_ports allow their ports, so the importer's downloads from that server pass WordPress's
@@ -647,6 +650,24 @@ add_action('after_setup_theme', static function (): void {
         add_theme_support('wp-block-styles');
     }
 }, 100);
+
+/**
+ * Harness rule, not WordPress behaviour: a theme's quarkword-theme.json stands for the calls its functions.php would
+ * make; its editorStyles are add_editor_style calls, the active theme's before its parent's (WordPress runs a child's
+ * functions.php first). Nothing for a theme without the file.
+ */
+add_action('after_setup_theme', static function (): void {
+    foreach (array_unique([get_stylesheet_directory(), get_template_directory()]) as $directory) {
+        $file = $directory . '/quarkword-theme.json';
+        if (!is_file($file)) {
+            continue;
+        }
+        $declared = json_decode((string) file_get_contents($file), true);
+        if (is_array($declared) && isset($declared['editorStyles']) && is_array($declared['editorStyles'])) {
+            add_editor_style($declared['editorStyles']);
+        }
+    }
+});
 
 /**
  * Harness rule, not WordPress behaviour: php -S listens on a free port, while WordPress addresses its own host as

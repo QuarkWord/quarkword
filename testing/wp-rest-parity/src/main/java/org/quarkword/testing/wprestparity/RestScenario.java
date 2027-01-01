@@ -1,6 +1,7 @@
 package org.quarkword.testing.wprestparity;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.nio.charset.StandardCharsets;
@@ -115,6 +116,72 @@ public record RestScenario(
         public Preload {
             Objects.requireNonNull(type, "type");
             Objects.requireNonNull(post, "post");
+        }
+    }
+
+    /**
+     * An editor settings comparison: the editor route's GET for the post of {@code type} named by {@code post} (a
+     * {@code p:} ref in braces), of whose {@code settings} both sides answer the named {@code keys}
+     * ({@link #pick}); WordPress's side takes the settings its edit screen builds for that post and caller. The call
+     * carries the keys in the header {@link #HEADER}, which neither side compares and QuarkWord's route ignores.
+     */
+    public record EditorSettings(String type, String post, List<String> keys) {
+
+        /** The header naming the compared keys, comma-separated. */
+        public static final String HEADER = "X-QW-Parity-Editor-Settings";
+
+        /** The key of the picked object listing the named keys in the order the settings hold them. */
+        public static final String ORDER = "(keys)";
+
+        public EditorSettings {
+            Objects.requireNonNull(type, "type");
+            Objects.requireNonNull(post, "post");
+            keys = List.copyOf(keys);
+        }
+
+        /** The comparison's call as {@code as}: the editor route's GET with the keys in {@link #HEADER}. */
+        public RestCall call(String as) {
+            return RestCall.get(as, EditorPreloadPaths.editorTarget(type, post))
+                    .withHeader(HEADER, String.join(",", keys));
+        }
+
+        /** The comparison a call makes, when it carries {@link #HEADER} on the editor route. */
+        public static Optional<EditorSettings> of(RestCall call) {
+            String header = null;
+            for (Map.Entry<String, String> entry : call.headers().entrySet()) {
+                if (entry.getKey().equalsIgnoreCase(HEADER)) {
+                    header = entry.getValue();
+                }
+            }
+            if (header == null || !EditorPreloadPaths.isEditorTarget(call.target())) {
+                return Optional.empty();
+            }
+            String rest = call.target().substring(EditorPreloadPaths.EDITOR_ROUTE.length());
+            int slash = rest.indexOf('/');
+            if (slash <= 0) {
+                return Optional.empty();
+            }
+            return Optional.of(new EditorSettings(
+                    rest.substring(0, slash), rest.substring(slash + 1), List.of(header.split(",", -1))));
+        }
+
+        /**
+         * The named keys of {@code settings}: first {@link #ORDER}, the named keys the settings hold in the settings'
+         * order, then each of them with its value; a named key the settings lack is left out.
+         */
+        public static ObjectNode pick(JsonNode settings, List<String> keys) {
+            ObjectNode picked = JsonNodeFactory.instance.objectNode();
+            ArrayNode order = picked.putArray(ORDER);
+            List<String> present = new ArrayList<>();
+            for (Iterator<String> it = settings.fieldNames(); it.hasNext(); ) {
+                String key = it.next();
+                if (keys.contains(key)) {
+                    order.add(key);
+                    present.add(key);
+                }
+            }
+            present.forEach(key -> picked.set(key, settings.get(key).deepCopy()));
+            return picked;
         }
     }
 
@@ -750,6 +817,34 @@ public record RestScenario(
                     throw new IllegalArgumentException(id + ": an upload's content type is the multipart one");
                 }
             }
+            Optional<EditorSettings> settings = EditorSettings.of(call);
+            if (settings.isPresent()) {
+                EditorSettings compared = settings.get();
+                if (form.preload().isPresent()
+                        || form.upload().isPresent()
+                        || form.raw().isPresent()
+                        || !call.method().equals("GET")
+                        || call.headers().size() != 1
+                        || !call.target().equals(EditorPreloadPaths.editorTarget(compared.type(), compared.post()))) {
+                    throw new IllegalArgumentException(
+                            id + ": an editor settings comparison is the editor route's GET");
+                }
+                if (compared.type().isEmpty()
+                        || !compared.post().startsWith("{")
+                        || !compared.post().endsWith("}")
+                        || !isRef(compared.post().substring(1, compared.post().length() - 1))
+                        || compared.post().charAt(1) != 'p') {
+                    throw new IllegalArgumentException(
+                            id + ": an editor settings comparison names a type and a p: ref in braces");
+                }
+                if (compared.keys().isEmpty()
+                        || new HashSet<>(compared.keys()).size()
+                                != compared.keys().size()
+                        || compared.keys().stream().anyMatch(key -> !settingsKey(key))) {
+                    throw new IllegalArgumentException(
+                            id + ": an editor settings comparison names distinct settings keys: " + compared.keys());
+                }
+            }
             if (form.preload().isPresent()) {
                 Preload preload = form.preload().get();
                 if (preload.type().isEmpty()) {
@@ -779,6 +874,20 @@ public record RestScenario(
                 }
             }
         }
+    }
+
+    /** A settings key: letters, digits and underscores, starting with a letter or an underscore. */
+    private static boolean settingsKey(String key) {
+        if (key.isEmpty() || Character.isDigit(key.charAt(0))) {
+            return false;
+        }
+        for (int i = 0; i < key.length(); i++) {
+            char c = key.charAt(i);
+            if (!(c == '_' || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9'))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static void caller(String id, String as, boolean invalidAllowed) {

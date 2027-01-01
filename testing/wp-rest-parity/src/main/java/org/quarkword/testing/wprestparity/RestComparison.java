@@ -199,7 +199,8 @@ public final class RestComparison {
         }
         JsonNode wpBody;
         JsonNode qpBody;
-        if (EditorPreloadPaths.isEditorTarget(wp.call().target())) {
+        if (EditorPreloadPaths.isEditorTarget(wp.call().target())
+                && RestScenario.EditorSettings.of(wp.call()).isEmpty()) {
             wpBody = preloadMap(wpJson.get(), wordpressRefs, wp.sentAt());
             qpBody = preloadMap(qpJson.get(), quarkwordRefs, qp.sentAt());
         } else if (isTemplateCollection(wp.call().target())) {
