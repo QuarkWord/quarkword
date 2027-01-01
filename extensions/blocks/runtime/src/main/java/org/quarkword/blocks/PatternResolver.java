@@ -2,10 +2,12 @@ package org.quarkword.blocks;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.IntNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.databind.node.TextNode;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -18,6 +20,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import org.jboss.logging.Logger;
 import org.quarkword.blocks.runtime.BlocksConfig;
+import org.quarkword.lib.phpserialize.PhpFloat;
 import org.quarkword.lib.wpblocks.Block;
 import org.quarkword.lib.wpblocks.BlockParseException;
 import org.quarkword.lib.wpblocks.ParseOptions;
@@ -158,7 +161,7 @@ public final class PatternResolver {
             }
             inserted += blocks.size();
             chain.add(slug);
-            List<Block> resolvedBlocks = list(withMetadata(blocks.blocks(), pattern.get()), depth);
+            List<Block> resolvedBlocks = list(withMetadata(readBack(blocks.blocks()), pattern.get()), depth);
             chain.remove(slug);
             return resolvedBlocks;
         }
@@ -237,6 +240,69 @@ public final class PatternResolver {
         }
         String text = slug.textValue();
         return text.isEmpty() || text.equals("0") ? null : text;
+    }
+
+    /**
+     * The inserted blocks as WordPress reads back the markup it wrote for them: a negative zero in an attribute is
+     * written {@code -0} and read as the integer {@code 0}. Blocks without one are kept as they are.
+     */
+    private static List<Block> readBack(List<Block> blocks) {
+        List<Block> out = new ArrayList<>(blocks.size());
+        boolean changed = false;
+        for (Block block : blocks) {
+            Block read = readBack(block);
+            changed |= read != block;
+            out.add(read);
+        }
+        return changed ? out : blocks;
+    }
+
+    private static Block readBack(Block block) {
+        if (block.isFreeform()) {
+            return block;
+        }
+        Block read = block;
+        ObjectNode attributes = block.attributes();
+        if (withoutNegativeZero(attributes)) {
+            read = read.withAttributes(attributes);
+        }
+        List<Block> inner = readBack(block.innerBlocks());
+        return inner == block.innerBlocks() ? read : read.withInnerContent(inner, block.innerContent());
+    }
+
+    /** Replaces every negative zero inside {@code node} by the integer 0; whether one was found. */
+    private static boolean withoutNegativeZero(JsonNode node) {
+        boolean found = false;
+        List<JsonNode> pending = new ArrayList<>(List.of(node));
+        while (!pending.isEmpty()) {
+            JsonNode next = pending.remove(pending.size() - 1);
+            if (next instanceof ObjectNode object) {
+                for (Map.Entry<String, JsonNode> field : object.properties()) {
+                    if (negativeZero(field.getValue())) {
+                        field.setValue(IntNode.valueOf(0));
+                        found = true;
+                    } else {
+                        pending.add(field.getValue());
+                    }
+                }
+            } else if (next instanceof ArrayNode array) {
+                for (int i = 0; i < array.size(); i++) {
+                    if (negativeZero(array.get(i))) {
+                        array.set(i, IntNode.valueOf(0));
+                        found = true;
+                    } else {
+                        pending.add(array.get(i));
+                    }
+                }
+            }
+        }
+        return found;
+    }
+
+    private static boolean negativeZero(JsonNode node) {
+        return node.isFloatingPointNumber()
+                && node.doubleValue() == 0
+                && Double.doubleToRawLongBits(node.doubleValue()) != 0;
     }
 
     /** The pattern's blocks, the single top-level one given the pattern's metadata. */
@@ -322,7 +388,14 @@ public final class PatternResolver {
         }
     }
 
-    /** A JSON value as PHP casts it to a string: text as is, numbers and booleans as PHP prints them. */
+    /**
+     * A JSON value as PHP casts it to a string: text as is, booleans as PHP prints them, integers in decimal, and any
+     * other number as WordPress reads it back from the markup it wrote before the cast: a whole number below 1e17 is
+     * then an integer of its shortest digits ({@code 1.0} is {@code "1"}, {@code 1e15} is {@code "1000000000000000"},
+     * {@code 99999999999999984.0} is {@code "99999999999999980"}, {@code -0.0} is {@code "0"}), anything else a float
+     * cast with PHP's 14 significant digits ({@code 1e20} is {@code "1.0E+20"}, {@code 0.30000000000000004} is
+     * {@code "0.3"}).
+     */
     private static String phpString(JsonNode node) {
         if (node.isTextual()) {
             return node.textValue();
@@ -332,6 +405,14 @@ public final class PatternResolver {
         }
         if (node.isNull()) {
             return "";
+        }
+        if (node.isFloatingPointNumber() || node.isBigInteger()) {
+            double value = node.doubleValue();
+            if (Double.isFinite(value) && value == Math.rint(value) && Math.abs(value) < 1e17) {
+                // PHP writes the shortest digits that read back as the same double, then reads an integer
+                return new BigDecimal(Double.toString(value)).toBigInteger().toString();
+            }
+            return PhpFloat.castToString(value);
         }
         return node.asText();
     }

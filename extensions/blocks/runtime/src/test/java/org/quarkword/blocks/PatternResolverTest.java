@@ -153,6 +153,71 @@ class PatternResolverTest {
     }
 
     @Test
+    void blocksOwnNumberCategoriesAreTheTextWordPressReadsBack() {
+        // WordPress reads the inserted pattern's markup back before the cast: a whole number below 1e17 is then an
+        // integer, any other number a float cast as PHP casts one (14 significant digits)
+        String[][] pairs = {
+            {"1.0", "\"1\""},
+            {"5.0", "\"5\""},
+            {"1e20", "\"1.0E+20\""},
+            {"1E-7", "\"1.0E-7\""},
+            {"0.1", "\"0.1\""},
+            {"-2.50", "\"-2.5\""},
+            {"100000000000000000000", "\"1.0E+20\""},
+            {"123456789012345.0", "\"123456789012345\""},
+            {"1234567890123456.0", "\"1234567890123456\""},
+            {"1e15", "\"1000000000000000\""},
+            {"0.30000000000000004", "\"0.3\""},
+            {"12345678901234.5", "\"12345678901234\""},
+            {"1.23456789012345678", "\"1.2345678901235\""},
+            {"99999999999999.9", "\"1.0E+14\""},
+            {"123456789012345678.0", "\"1.2345678901235E+17\""},
+            {"0.00001234", "\"1.234E-5\""},
+            {"0.0001234", "\"0.0001234\""},
+            {"1e17", "\"1.0E+17\""},
+            {"99999999999999984.0", "\"99999999999999980\""},
+            {"{\"1\":1.0,\"3\":2.50}", "{\"1\":\"1\",\"3\":\"2.5\"}"},
+            {
+                "[1e15,-0.0,1234567890123456.0,9007199254740993.0,-5.0]",
+                "[\"1000000000000000\",\"0\",\"1234567890123456\",\"9007199254740992\",\"-5\"]"
+            }
+        };
+        for (int i = 0; i < pairs.length; i++) {
+            String name = "qwfl/inner-" + i;
+            register(
+                    name,
+                    "Inner",
+                    "<!-- wp:paragraph {\"metadata\":{\"categories\":" + pairs[i][0]
+                            + "}} --><p>o</p><!-- /wp:paragraph -->");
+            BlockPattern outer = register("qwfl/outer-" + i, "Outer", ref(name));
+            assertThat(resolver(10000).content(outer))
+                    .as(pairs[i][0])
+                    .isEqualTo("<!-- wp:paragraph {\"metadata\":{\"categories\":" + pairs[i][1]
+                            + ",\"patternName\":\"" + name + "\",\"name\":\"Inner\"}} --><p>o</p>"
+                            + "<!-- /wp:paragraph -->");
+        }
+    }
+
+    @Test
+    void anInsertedBlocksNegativeZeroIsReadBackAsZero() {
+        // php run: WordPress reads the inserted markup back, so -0.0 is the integer 0 there; other numbers print as
+        // its JSON encoder prints them
+        register(
+                "qwfl/inner-attrs",
+                "Inner",
+                "<!-- wp:paragraph {\"k\":1.0,\"z\":1e15,\"n\":-0.0,\"big\":1e20,\"f\":0.5,"
+                        + "\"i\":1234567890123456.0,\"j\":123456789012345678.0,\"metadata\":{\"categories\":"
+                        + "[1e15,-0.0,1234567890123456.0,9007199254740993.0,-5.0]}} --><p>o</p><!-- /wp:paragraph -->");
+        BlockPattern outer = register("qwfl/outer-attrs", "Outer", ref("qwfl/inner-attrs"));
+        assertThat(resolver(10000).content(outer))
+                .isEqualTo("<!-- wp:paragraph {\"k\":1,\"z\":1000000000000000,\"n\":0,\"big\":1.0e+20,\"f\":0.5,"
+                        + "\"i\":1234567890123456,\"j\":1.2345678901234568e+17,\"metadata\":{\"categories\":"
+                        + "[\"1000000000000000\",\"0\",\"1234567890123456\",\"9007199254740992\",\"-5\"],"
+                        + "\"patternName\":\"qwfl/inner-attrs\",\"name\":\"Inner\"}} --><p>o</p>"
+                        + "<!-- /wp:paragraph -->");
+    }
+
+    @Test
     void nestedContentIsTrimmedAndTheTopLevelIsNot() {
         register("p/two", "Two", "\n<!-- wp:a /-->\n<!-- wp:b /-->\n");
         BlockPattern top = register("p/top", "Top", " \n" + ref("p/two") + "\n" + ref("p/two") + "\t\n");
