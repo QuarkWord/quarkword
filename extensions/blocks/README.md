@@ -176,7 +176,10 @@ name like the type providers, once, at start-up. A pattern or category registere
 **replaces** the earlier one where it stood, as WordPress's pattern and category registries do (types refuse
 duplicates instead). A pattern's markup may be given as a supplier (`BlockPattern.builder(name, title, supplier)`),
 asked each time the markup is read, as WordPress produces a theme pattern's markup when it is read; its viewport width
-is any 64-bit integer, as PHP's are.
+is any 64-bit integer, as PHP's are. The list properties (`categories`, `keywords`, `blockTypes`, `postTypes`,
+`templateTypes`) are `HeaderList`s, the values with the keys of WordPress's PHP arrays, so a list with a gap prints
+as an object keyed by the kept places (`{"0":"a","2":"b"}`); the builder takes a list (keys 0 to n-1) or a
+`HeaderList`.
 
 Patterns and categories that depend on the current site, such as its active theme's, come from `SitePatternSource`
 beans (`patterns()`, `categories()`, `order()`: the core patterns 0, a theme's 100), which the registries ask on every
@@ -241,7 +244,12 @@ the reference inside the inserted copy is removed; A → B → A likewise insert
 inserted pattern has exactly one top-level block, that block's `metadata` gains `patternName` (the slug), `name` (the
 title) and, when the pattern has them, `description` and `categories` (as registered), each sanitized as a text field
 (a falsy `"0"` title or description skipped); the block's own metadata keeps its place and what the pattern does not
-set.
+set. Without categories of the pattern's, the block's own `metadata.categories` is sanitized the same way, value by
+value with its keys kept (a list or an object), a number or `true` as one text; a number reads as WordPress reads it
+back from the markup it wrote: a whole number below 1e17 as an integer of its shortest digits (`1.0` is `"1"`, `1e15`
+is `"1000000000000000"`), any other as PHP casts a float, with 14 significant digits (`1e17` is `"1.0E+17"`,
+`0.30000000000000004` is `"0.3"`). For the same reason a negative zero in an inserted block's attributes is written
+`0`.
 
 Unlike WordPress, the work is bounded, in two ways, each logged once at WARN naming the pattern:
 
