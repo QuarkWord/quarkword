@@ -89,7 +89,7 @@ class GlobalStylesHostileDbTest {
     /**
      * The editor route as an administrator, an editor and an author, on a new site whose newest user post holds a
      * palette colour that closes its rule, a custom CSS closing its element and a {@code javascript:} background:
-     * the post, option, term, term assignment, revision and lock counts stay as they were; the settings hold the eight
+     * the post, option, term, term assignment, revision and lock counts stay as they were; the settings hold the seven
      * kinds of entries in WordPress's order with the custom CSS entry emptied and the closing colour left out of
      * {@code colors} and the variables (the guard), the CSS capability for the super admin only.
      */
