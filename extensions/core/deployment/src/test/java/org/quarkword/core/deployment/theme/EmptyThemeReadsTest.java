@@ -15,16 +15,18 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.quarkword.core.PostId;
 import org.quarkword.core.runtime.EmptyBlockTemplatesView;
+import org.quarkword.core.runtime.EmptyEditorThemeAssets;
 import org.quarkword.core.runtime.EmptyGlobalStylesData;
 import org.quarkword.core.theme.BlockTemplatesView;
 import org.quarkword.core.theme.BlockTemplatesView.TemplateQuery;
 import org.quarkword.core.theme.BlockTemplatesView.TemplateRevision;
+import org.quarkword.core.theme.EditorThemeAssets;
 import org.quarkword.core.theme.GlobalStylesData;
 
 /**
- * An application with core alone answers the global styles and block templates read interfaces with core's empty
- * defaults: a site without theme data and without block templates. They are looked up through the container, so the
- * build keeps them although nothing injects them.
+ * An application with core alone answers the global styles, block templates and editor theme assets read interfaces
+ * with core's empty defaults: a site without theme data, without block templates and without editor styles. They are
+ * looked up through the container, so the build keeps them although nothing injects them.
  */
 class EmptyThemeReadsTest {
 
@@ -63,6 +65,16 @@ class EmptyThemeReadsTest {
         assertThatNullPointerException().isThrownBy(() -> data.themeFileLinks(file, null));
         assertThatNullPointerException().isThrownBy(() -> data.editorGlobalStyles(null));
         assertThatNullPointerException().isThrownBy(() -> data.iframeFontElements(null));
+    }
+
+    @Test
+    void editorThemeAssetsAreCoresEmptyDefault() {
+        InstanceHandle<EditorThemeAssets> handle = Arc.container().instance(EditorThemeAssets.class);
+        assertThat(handle.isAvailable()).isTrue();
+        assertThat(handle.getBean().getBeanClass()).isEqualTo(EmptyEditorThemeAssets.class);
+        EditorThemeAssets assets = handle.get();
+        assertThat(assets.editorStyles("http://example.org")).isEmpty();
+        assertThatNullPointerException().isThrownBy(() -> assets.editorStyles(null));
     }
 
     @Test

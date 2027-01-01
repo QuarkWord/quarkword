@@ -38,6 +38,7 @@ import org.quarkword.core.runtime.SiteBinding;
 import org.quarkword.core.runtime.SiteResolution;
 import org.quarkword.core.runtime.SyntheticThemeConfig;
 import org.quarkword.core.theme.BlockTemplatesView;
+import org.quarkword.core.theme.EditorThemeAssets;
 import org.quarkword.core.theme.GlobalStylesData;
 import org.quarkword.core.theme.TemplateNames;
 import org.quarkword.core.theme.ThemeMods;
@@ -82,6 +83,7 @@ class CoreProcessor {
                 ThemeMods.class,
                 GlobalStylesData.class,
                 BlockTemplatesView.class,
+                EditorThemeAssets.class,
                 SiteBinding.class,
                 SiteResolution.class,
                 SiteContext.class,
