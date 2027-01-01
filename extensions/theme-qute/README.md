@@ -213,6 +213,18 @@ earlier one; for `custom-header` and `custom-background` the first value of each
 are filled in; `custom-header-uploads` is `custom-header` with `uploads` true. Any other feature stores its arguments
 as given, or `true` without arguments.
 
+The block editor gets the editor style sheets of the active theme's `editorStyles`, then of its parent's, when the
+theme supports `editor-styles` (a block theme always does; a classic theme declares it besides `editorStyles`, which
+adds only `editor-style`): each sheet is looked up as WordPress's `get_theme_file_path` looks it up, the theme's own
+file first, then its parent's, so a parent's declared sheet that the child also has is the child's file, at the
+child's URL, and one whose name is a directory of the child is left out; a sheet declared twice is given twice
+(`ThemeEditorAssets`). A declared sheet must be a file of the declaring theme (the build refuses it otherwise, where
+WordPress skips a missing sheet silently). In the editor's canvas the declared block styles' inline CSS goes into the
+block library's inline element (`wp-block-library-inline-css`), in the registry's order, whatever block types have
+their own style handles, as WordPress's editor does (it loads the block library as one sheet). A theme supporting
+`wp-block-styles` gets the link to WordPress's block library theme sheet there (the core file, not served by QuarkWord
+yet). The editor registers the declared styles, then the styles of the theme's style partials, each with its label.
+
 The build fails on a declaration it cannot read, naming the file and the JSON pointer of the value at fault
 (`<root>/my-theme/quarkword-theme.json: /supports/3/1: ...`):
 - text that is not one JSON object, a key that appears twice, or a NUL character in any key or text;
@@ -446,8 +458,8 @@ are never used.
   specific one, whose file (if any) then stands in.
 - Ids are `{stylesheet}//{slug}` and `theme` is the active stylesheet, for the parent's files and for rows stored
   under the compatible name alike. A row under two `wp_theme` terms gets the same id here; WordPress builds its id from
-  the first of its terms, so a row also stored under another theme can carry that theme's name there. This is an open
-  gap, closed with the templates routes.
+  the first of its terms, so a row also stored under another theme can carry that theme's name there; the block
+  templates view the REST routes read (below) builds them from the first term, as WordPress does.
 - Titles, flags and post types follow WordPress: a file's title is the default template type's title for the default
   types (`Pages`, `Page: 404`, `Post Format: Aside`), else its `customTemplates` title when PHP takes it as true
   (neither empty nor `0`, `0.0` or `-0.0`), else the slug; a row's title is the post's title. `isCustom` is false for
@@ -489,6 +501,29 @@ are never used.
   term name and the stored slug (`QWHybrid`, `SINGLE`); that collation gap is open.
 - Each installed theme's file index is made once when the application starts; rows are read per call, on the current
   site only.
+
+The block templates view (`ThemeBlockTemplatesView`, core's `BlockTemplatesView`) gives the REST routes WordPress's
+lists, items and lookups:
+- A list holds the site's published rows of the type under the active stylesheet's term (or the name it declares
+  itself compatible with), the newest first, then the theme's files and its parent's for slugs it has not, without the
+  slugs of the listed rows. Theme files are listed in the theme's index order (D25).
+- `wp_id` lists that one row whatever its theme (and whatever `area`); a `wp_id` of zero or less lists the active
+  theme's rows in `publish`, `draft` and `auto-draft`, and no file, the other filters applied as usual. `area` filters
+  parts by any of their area terms. `post_type` keeps a file its `customTemplates` entry offers for the type (or,
+  without an entry, one of no default type) and a stored custom template its entry does not exclude; a `post_type`
+  PHP reads as false (`""`, `"0"`) filters no stored template and still filters the theme files, as WordPress's lists
+  do.
+- An item `theme//slug` is the newest row of that theme term and slug in any of the statuses `auto-draft`, `draft`,
+  `publish`, `trash`, else the file of that name when `theme` is the active stylesheet (resolved inside the theme's
+  templates or parts folder). A row takes its id and `theme` from its first `wp_theme` term in WordPress's order (the
+  taxonomy module's term order). Rows of a classic theme are listed too, as WordPress lists them.
+- The lookup resolves `get_template_hierarchy` of the slug (`TemplateHierarchy.forSlug`), each entry without a final
+  `.php` or `.html`, as the front's resolution does, dropping the first entry while the template found is empty.
+- A revision or autosave is shown as its stored template with the revision's status `inherit`, author, dates, title,
+  excerpt and content (through the same block-hooks pass) and the revision's id as `wp_id`; its id and theme follow
+  the template's first `wp_theme` term by name, so a revision of a row under `qwrest` and `aaa` is `aaa//<slug>`.
+- Rows stored under the name the theme declares compatible are listed and served with their term's name (rest-wp-v2
+  D67).
 
 ### Choosing the template
 
@@ -849,8 +884,10 @@ the name in any case, the first such line only), with WordPress's rules:
 - `Description` is always set, `""` without one. `Keywords`, `Categories`, `Block Types`, `Post Types` and
   `Template Types` are lists, split on commas and white space, the empty pieces and the pieces `0` dropped and
   duplicates kept (`call to-action, text` is `call`, `to-action`, `text`; a value of separators only is an empty list).
-  WordPress keeps the other pieces' positions when it drops a `0` piece, so its REST answer prints such a list as an
-  object (`{"0":"a","2":"b"}`); QuarkWord keeps a list (`["a","b"]`).
+  Each piece keeps its place among the non-empty pieces as its key, as WordPress keeps it, so a dropped `0` piece
+  leaves a gap and the REST answer prints such a list as an object (`a, 0, b` is `{"0":"a","2":"b"}`, `0, x` is
+  `{"1":"x"}`). A header whose pieces are all dropped (`, ,`, `0, 0`) is an empty list (`[]`); only a header that is
+  empty or `0` is left out.
 - `Viewport Width` is the integer PHP reads at the start of the text: `1200px` is 1200, `abc` 0, `12.7` 12, `1e3` 1000,
   beyond 64-bit integers the largest or smallest one (an overflowing exponent such as `1e999` is 0). `Inserter` is
   true only for `yes` or `true` in any case. These and the lists are left out when empty or `0` (`00` is a width
@@ -1407,3 +1444,4 @@ These are read when the application starts:
 | D23 | (no longer a difference: reserved and never used) |
 | D24 | (no longer a difference: reserved and never used) |
 | D25 | The theme files in a list of block templates or template parts (the block templates view the REST routes read: `get_block_templates`) come in the order of the theme's file index, folder by folder by the bytes of each name, so `page-wide.html` comes before `page.html`; WordPress lists them in the order its directory iterator gives, which depends on the file system. The stored rows still come first and a theme's files before its parent's, as in WordPress. |
+| D26 | (no longer a difference: reserved and never used) |
