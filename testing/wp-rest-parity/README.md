@@ -254,6 +254,15 @@ WordPress's public registration functions and filters only):
 
 The last three serve the content facts run.
 
+Block themes run on WordPress's side too. `WordPressRestSite.withThemes(themes)` copies theme folders (QuarkWord's own
+test themes, byte for byte, data files only) into the tree's `wp-content/themes/`, removed with the site. A site option
+`qw_parity_theme` holding a stylesheet (a copied folder, or one of the tree's own, such as the default theme) makes
+that theme the site's active theme: the must-use plugin answers it for the option `stylesheet` and its parent (the
+`Template` header of its `style.css`, or itself) for `template`. Two harness rules stand for the calls a theme's
+`functions.php` makes, since QuarkWord's themes carry no PHP: the `editorStyles` of the active theme's
+`quarkword-theme.json`, then of its parent's, are added with `add_editor_style` at `after_setup_theme`, and its
+`blockStyles`, then its parent's, are registered with `register_block_style` at `init` (name, label, inline CSS).
+
 The router serves WordPress's front controller and its PHP files. A PHP file of the root asked for under a
 subdirectory site's path (`/fr11/wp-login.php`) runs that file with the request URI kept, as the subdirectory
 network's `.htaccess` rule `^([_0-9a-zA-Z-]+/)?(.*\.php)$ $2` does, so WordPress serves it for that site; a
@@ -283,6 +292,14 @@ subdirectory site `/<id>/` on each side, with the five users and their roles the
   names a ref (`t:` terms, `p:` posts, `r:` revisions and autosaves) that later steps and requests use in braces; each
   side puts its own id there. Every site starts with the refs `t:uncategorized` (its default category) and `u:<user>`
   for the five users.
+- Theme setup steps: `theme` (one plain folder name, 1 to 64 of `a-z`, `0-9`, `-`, `_`) makes a theme the site's
+  active theme (WordPress's side through the `qw_parity_theme` option, QuarkWord's through its theme switch);
+  `template` stores a template or template part row (`w:` refs, with its type, status, slug, title, excerpt, content,
+  theme terms, area, origin and dates; a `w:` ref is also looked up as a post, and a `revision` step may name one);
+  `global_styles` stores a global styles post and `user_global_styles` names the site's user global styles post (`g:`
+  refs, used by the `global-styles` routes): WordPress's side creates it as its editor's first read would, QuarkWord's
+  answers the post its global styles module seeded. On WordPress's side these are rest-setup.php's `template`,
+  `global_styles` and `user_global_styles` operations.
 - `media` setup steps upload an attachment (`{"media": "m:photo", "as": "carol", "fixture": {"fixture": "jpeg",
   "args": [64, 48]}, "name": "photo.jpg", "type": "image/jpeg", "fields": {"post": "p:draft", "alt_text": "…"}}`):
   `fixture` names a `MediaFixtures` file and its arguments; `fields` are text fields (`post`, a `p:` or `m:` ref,
@@ -306,12 +323,27 @@ subdirectory site `/<id>/` on each side, with the five users and their roles the
   instead.
 - A request with `"preload": {"type": "post", "post": "{p:x}"}` (and no body) compares the editor route's preload map:
   QuarkWord's side sends `GET /wp-json/quarkword/v1/editor/<type>/<id>` and takes its `preload`; WordPress's side
-  builds the same map by sending each request of `EditorPreloadPaths.forPost` (WordPress's edit-screen preload list
-  minus the routes QuarkWord does not serve, keyed as the screen prints them) to WordPress as the caller and keeping
-  the 200s, with the headers the screen prints (`X-WP-Total` and `X-WP-TotalPages` as numbers, an empty set as `[]`).
+  takes the list of requests its own edit screen builds for the post and the caller (the setup operation
+  `editor_settings` answers it beside the settings: the `block_editor_rest_api_preload_paths` filter's list at its
+  last priority, read by `EditorPreloadPaths.fromWordPress`), sends each to WordPress as the caller and keeps the
+  200s, with the headers the screen prints (`X-WP-Total` and `X-WP-TotalPages` as numbers, an empty set as `[]`). The
+  edit screen's run is rolled back, so a scenario names the user global styles post with a `user_global_styles` step,
+  which both sides then preload.
   Both maps go through the normaliser (each entry's ids by its own kind) and the usual comparison, one aspect path
   `/<key>/body/…` per entry. The order of the map's keys and of each entry's headers is not compared here (bodies
   compare parsed); `EditorPreloadDbTest` pins them against the recorded page instead.
+- A request `{"as": ..., "editorSettings": {"type", "post", "keys": [...]}}` is an editor settings comparison: the
+  editor route's GET for that post, of whose `settings` both sides answer the named keys
+  (`RestScenario.EditorSettings.pick`: a list `(keys)` of the named keys in the settings' order, then each with its
+  value). WordPress's side takes the settings its edit screen builds (`rest-setup.php` operation `editor_settings`: the
+  request for `<site>wp-admin/post.php?post=<id>&action=edit`, `edit-form-blocks.php` stopped at its first
+  `admin_enqueue_scripts` callback, the settings taken at `block_editor_settings_all`'s last priority, every write
+  rolled back); QuarkWord's side reduces the route's answer the same way. The call carries the keys in the header
+  `X-QW-Parity-Editor-Settings`, which is not compared. On WordPress's side the canvas's assets
+  (`__unstableResolvedAssets`) lose WordPress's core files: every `<link>` and `<script>` element whose address is in
+  the site's `wp-includes/` or `wp-admin/` folder, with its line feed, except the block library's theme sheet
+  (`wp-block-library-theme-css`), which QuarkWord names (harness rule,
+  `RestScenario.EditorSettings.withoutCoreAssets`); the theme's elements are compared byte for byte.
 - A setup `option` step may name a switch of the must-use plugin only when the test application has its counterpart
   built in; QuarkWord's side then sets nothing, and any other `qw_parity_*` switch fails the scenario there. The
   pairs (`QuarkWordSide.BUILT_IN_SWITCHES`) are: `qw_parity_hidden_type` ↔ `ItHiddenType` (the same public type
@@ -353,7 +385,9 @@ subdirectory site `/<id>/` on each side, with the five users and their roles the
   `f06` the themes routes on the harness theme, `f07` the oEmbed proxy's offline answers (`*.invalid` hosts, embed
   handlers, the site's own URL), `f08` URL-mode upload refusals, `f09` the editor route's preload map, `f10`
   navigation menus (`/wp/v2/navigation`) and the navigation fallback (`/wp-block-editor/v1/navigation-fallback`) on a
-  site with menus, `f10n` the fallback creating its "Navigation" menu on a site without a published one. The front-end
+  site with menus, `f10n` the fallback creating its "Navigation" menu on a site without a published one, `f11` the
+  global styles routes, `f12` and `f12b` the template routes and their revisions on the harness's classic theme, `f13`
+  the editor settings of the synthetic theme for alice, bob and carol, on posts and a page. The front-end
   scenarios follow: `fr01` plain mode, `fr02` the default structure's singles, pages and archives, `fr03` the plain to
   pretty canonical redirects, `fr04` date archives, `fr05` paging and nextpage with a static front page, `fr06` old
   slugs, old dates and the 404 guess, `fr07` and `fr07p` attachments with attachment pages off and on, `fr08` author
@@ -363,6 +397,13 @@ subdirectory site `/<id>/` on each side, with the five users and their roles the
   generated scenarios for each of the seeds `rest-a` and `rest-b`, the same on every run: random callers, routes, methods and query
   parameters drawn from each route's declared arguments, keeping clear of requests whose answers differ as a whole (see
   `RestScenarios`).
+
+The block themes' scenarios (`scenarios/themes/`, listed in their own `index.txt`, read by `RestScenarios.themes()`)
+run in `integration-tests/theme` (`ThemeRestParityDbTest`), each site starting with a theme step: `t01` the themes
+routes, `t02` the types, `t03` to `t03c` the global styles routes on `qwrest`, its child `qwrestkid` and the default
+theme, `t04` to `t07` the templates and template parts (their lists, filters, items, lookups and refused writes) on
+the three themes, `t08` the template revisions and autosaves, `t09` to `t09c` the editor settings with the canvas's
+theme elements, `t10` to `t10c` the whole editor preload map for alice, bob and carol.
 
 ## Normalisation and comparison
 
@@ -388,6 +429,9 @@ ignored), anything else as text; one aspect per differing JSON leaf. For the sce
 order of keys (`d14`, `d21`), a body equal once parsed is also compared byte for byte (`body:raw`), each value the
 normalisation changed written as its normalised JSON and every other byte kept. The namespaces, routes and index links
 QuarkWord does not serve yet are a fixed, named list: each one WordPress lists is recorded as a `wp-only` aspect.
+A list of block templates or template parts compares its theme files as a set: WordPress lists them in its
+directory iterator's order, QuarkWord in its file index's order, so both sides' file items (source `theme`, or a
+`wp_id` of 0 without a source) are sorted by id after the stored rows before the comparison.
 Front-end links (`link`, `permalink_template`, `preview_link`, a search item's `url`, the `rel="alternate"` entry
 of a `Link` header) are compared as they are: QuarkWord's follow the site's permalink structure as WordPress's do. A
 front-end scenario's answers are compared by status and the headers `Location`, `Cache-Control`, `Expires`,
