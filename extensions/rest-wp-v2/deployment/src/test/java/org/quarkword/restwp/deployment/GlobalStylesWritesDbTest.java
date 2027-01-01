@@ -124,12 +124,19 @@ class GlobalStylesWritesDbTest {
 
     @Test
     void writesToAnIdThatIsNotPlainDigitsAreRefusedToo() {
-        // WordPress's handler fails such a write with 400 invalid_post after the checks; QuarkWord refuses it
+        // php run: the write route takes any digits and slashes and reads the id as an integer, so the checks pass on
+        // the post and WordPress's handler then fails the write with 400 invalid_post; QuarkWord refuses it
         PostId post = GlobalStylesRoutesDbTest.stylesPost("publish", "Custom Styles", GlobalStylesRoutesDbTest.OWN);
         String content = content(post);
         String counts = GlobalStylesRoutesDbTest.counts();
-        GlobalStylesRoutesDbTest.assertAnswer(
-                write(alice, "PUT", post.value() + "/", "{\"styles\":{}}"), 501, READ_ONLY, "GET, POST, PUT, PATCH");
+        for (String id : List.of(post.value() + "/0", post.value() + "//0")) {
+            GlobalStylesRoutesDbTest.assertAnswer(
+                    write(0, "PUT", id, "{\"styles\":{}}"), 401, String.format(CANNOT_EDIT, 401), null);
+            GlobalStylesRoutesDbTest.assertAnswer(
+                    write(erin, "PUT", id, "{\"styles\":{}}"), 403, String.format(CANNOT_EDIT, 403), null);
+            GlobalStylesRoutesDbTest.assertAnswer(
+                    write(alice, "PUT", id, "{\"styles\":{}}"), 501, READ_ONLY, "GET, POST, PUT, PATCH");
+        }
         assertThat(content(post)).isEqualTo(content);
         assertThat(GlobalStylesRoutesDbTest.counts()).isEqualTo(counts);
     }
