@@ -213,6 +213,16 @@ accents, so a term named `QWHybrid` or `qwhýbrid`, or a stored slug `SINGLE`, `
 template of `qwhybrid`'s `single` there and nothing here (a longer name such as `qwhybridé` finds nothing in either).
 This is an open gap of the collation, not a chosen difference.
 
+`templateRows(type, statuses, themes, slug)` and `templateRow(post)` read stored templates whole for the block
+templates the REST routes show (the routes check their own capabilities first): the rows of a type in the asked
+statuses under one of the theme names (exactly, as above), optionally of one stored slug, the newest first and the
+lower id first among equal dates; or one post by id, of any type and status. Each comes with all its `wp_theme` and
+`wp_template_part_area` term names in the order WordPress's term table gives them: MariaDB's
+`utf8mb4_unicode_520_ci`, computed in Java whatever the database collates by (case ignored, `_` before `-` before
+digits before letters, character by character, so `a10` before `a9`; a character past ASCII after every ASCII
+character, by code point). WordPress builds a template with the first of its theme names: a row under `qwrest` and
+`aaa-theme` is `aaa-theme//index`.
+
 `ThemeTemplateSlugScope` is the posts module's `TemplateSlugScope`: the per-theme slug check of templates and template
 parts. A slug is taken when another post of the type has exactly that slug under a `wp_theme` term named exactly as
 the theme, and is published, or private and readable by the caller (with the type's `read_private_posts`, else the
