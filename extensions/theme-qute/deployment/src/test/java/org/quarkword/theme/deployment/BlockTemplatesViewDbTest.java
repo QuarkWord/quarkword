@@ -481,6 +481,28 @@ class BlockTemplatesViewDbTest {
     }
 
     @Test
+    void hc29WpIdOfZeroListsTheStoredRowsAlone() throws Exception {
+        // php run: a wp_id of zero or less lists the stylesheet's rows in publish, draft and auto-draft, newest first,
+        // and no file; the post type and area filters still apply
+        Fixture f = fixture("qwrest");
+        assertThat(ids(f.site, TEMPLATE, storedOnly(null, null)))
+                .containsExactly(
+                        "aaa-theme//index",
+                        "qwrest//search",
+                        "qwrest//archive",
+                        "qwrest//page-sample-page",
+                        "qwrest//my-landing",
+                        "qwrest//single");
+        assertThat(ids(f.site, TEMPLATE, storedOnly(null, "page"))).containsExactly("qwrest//my-landing");
+        assertThat(ids(f.site, PART, storedOnly(null, null)))
+                .containsExactly("qwrest//no-area", "qwrest//my-part", "qwrest//header");
+        assertThat(ids(f.site, PART, storedOnly("header", null))).containsExactly("qwrest//header");
+        // a wp_id given with the flag wins over it
+        assertThat(ids(f.site, TEMPLATE, new TemplateQuery(Optional.of(f.archive), null, null, true)))
+                .containsExactly("qwrest//archive");
+    }
+
+    @Test
     void hc29EmptyPostTypeFiltersTheFilesAlone() throws Exception {
         // php run: an empty or "0" post type lists every published row, and only the files offered for it
         Fixture f = fixture("qwrest");
@@ -1211,6 +1233,10 @@ class BlockTemplatesViewDbTest {
 
     private static TemplateQuery byWpId(PostId id) {
         return new TemplateQuery(Optional.of(id), null, null);
+    }
+
+    private static TemplateQuery storedOnly(String area, String type) {
+        return new TemplateQuery(null, Optional.ofNullable(area), Optional.ofNullable(type), true);
     }
 
     private static TemplateQuery postType(String type) {

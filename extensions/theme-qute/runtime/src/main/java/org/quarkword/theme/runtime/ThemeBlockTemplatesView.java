@@ -129,7 +129,9 @@ public class ThemeBlockTemplatesView implements BlockTemplatesView {
             return List.copyOf(out);
         }
         Set<String> taken = new HashSet<>();
-        for (TemplateRow row : themePosts.templateRows(type, LISTED, themeNames(view), Optional.empty())) {
+        // a wp_id of zero or less lists the stored rows a wp_id may show, and no file
+        List<String> statuses = query.storedOnly() ? BY_ID : LISTED;
+        for (TemplateRow row : themePosts.templateRows(type, statuses, themeNames(view), Optional.empty())) {
             Optional<TemplateView> found = fromRow(view, type, row, row);
             boolean fits = PART.equals(type)
                     ? query.area().map(area -> row.areas().contains(area)).orElse(true)
@@ -138,6 +140,9 @@ public class ThemeBlockTemplatesView implements BlockTemplatesView {
                 out.add(found.get());
                 taken.add(found.get().slug());
             }
+        }
+        if (query.storedOnly()) {
+            return List.copyOf(out);
         }
         if (TEMPLATE.equals(type)) {
             for (BlockTemplate file : templates.files(view, taken)) {
