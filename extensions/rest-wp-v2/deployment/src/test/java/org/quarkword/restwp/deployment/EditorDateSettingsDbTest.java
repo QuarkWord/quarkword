@@ -74,7 +74,8 @@ class EditorDateSettingsDbTest {
         Response answer = as(bob).get(EDITOR + "post/" + draftOf(bob).value());
         answer.then().statusCode(200);
         JsonNode body = json(answer);
-        assertThat(names(body)).containsExactly("settings", "preload", "blockDefinitions", "dateSettings");
+        assertThat(names(body))
+                .containsExactly("settings", "preload", "blockDefinitions", "blockStyles", "dateSettings");
         assertThat(body.get("dateSettings").toString())
                 .isEqualTo("{\"formats\":{\"date\":\"F j, Y\",\"time\":\"g:i a\"},\"startOfWeek\":1,"
                         + "\"timezone\":{\"offset\":0,\"string\":\"\",\"abbr\":\"\"}}");

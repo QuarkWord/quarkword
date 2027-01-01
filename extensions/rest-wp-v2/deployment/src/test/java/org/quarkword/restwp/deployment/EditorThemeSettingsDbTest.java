@@ -45,7 +45,7 @@ class EditorThemeSettingsDbTest {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
-    /** The keys of the block theme's settings, in WordPress's order, without the four QuarkWord does not serve. */
+    /** The keys of the block theme's settings, in WordPress's order, without the three QuarkWord does not serve. */
     static final List<String> BLOCK_THEME_KEYS = List.of(
             "alignWide",
             "allowedBlockTypes",
@@ -87,6 +87,7 @@ class EditorThemeSettingsDbTest {
             "fontSizes",
             "disableCustomSpacingSizes",
             "spacingSizes",
+            "__unstableResolvedAssets",
             "__unstableIsBlockBasedTheme",
             "localAutosaveInterval",
             "__experimentalDiscussionSettings",
@@ -137,6 +138,7 @@ class EditorThemeSettingsDbTest {
             "gradients",
             "disableCustomSpacingSizes",
             "spacingSizes",
+            "__unstableResolvedAssets",
             "__unstableIsBlockBasedTheme",
             "localAutosaveInterval",
             "__experimentalDiscussionSettings",

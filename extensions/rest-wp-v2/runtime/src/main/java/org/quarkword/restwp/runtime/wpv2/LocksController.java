@@ -12,6 +12,7 @@ import jakarta.inject.Inject;
 import java.util.Optional;
 import java.util.function.Function;
 import org.quarkword.core.PostId;
+import org.quarkword.core.PostTypeDefinition;
 import org.quarkword.core.SiteContext;
 import org.quarkword.core.UserId;
 import org.quarkword.posts.LockReleaseTokens;
@@ -49,7 +50,8 @@ import org.quarkword.security.UserProfiles;
  * false when the stored value no longer matches.
  *
  * <p>Every route needs {@code edit_post} on a post of this site whose type is shown in REST; a missing post is
- * {@code rest_post_invalid_id}. The {@code release_token} of every take, refresh and takeover answer stands in for
+ * {@code rest_post_invalid_id}, and a post of a type without an admin screen is refused first as the editor route
+ * refuses it. The {@code release_token} of every take, refresh and takeover answer stands in for
  * the caller on the release the editor sends when the page is left: a browser's {@code sendBeacon} cannot send
  * {@code DELETE} nor an {@code Authorization} header, so the shell posts a JSON blob to {@code ...?_method=DELETE}
  * with {@code active_post_lock} and {@code release_token}, and a token valid for that post, the user of the lock value
@@ -149,15 +151,21 @@ public class LocksController implements RestRouteProvider {
 
     private PermissionResult mayEdit(RestRequest request, SecurityIdentity identity) {
         return requested(request)
-                .map(id -> mayEdit(id, identity, cannotEdit(request)))
+                .map(id -> mayEdit(id, identity, cannotEdit(request), EditorController.noScreen(request)))
                 .orElseGet(() -> PermissionResult.denied(invalidId()));
     }
 
-    /** {@code edit_post} on the post for {@code identity}; {@code refusal} is the answer when it lacks it. */
-    private PermissionResult mayEdit(PostId id, SecurityIdentity identity, RestError refusal) {
+    /**
+     * {@code edit_post} on the post for {@code identity}; {@code refusal} is the answer when it lacks it, and
+     * {@code noScreen} for a post of a type without an admin screen, which the editor refuses to open.
+     */
+    private PermissionResult mayEdit(PostId id, SecurityIdentity identity, RestError refusal, RestError noScreen) {
         Optional<PostSnapshot> post = existing(id);
         if (post.isEmpty()) {
             return PermissionResult.denied(invalidId());
+        }
+        if (!types.find(post.get().type()).map(PostTypeDefinition::showUi).orElse(false)) {
+            return PermissionResult.denied(noScreen);
         }
         if (!permissions.can(identity, "edit_post", post.get())) {
             return PermissionResult.denied(refusal);
@@ -210,7 +218,8 @@ public class LocksController implements RestRouteProvider {
             if (!tokens.consume(post, user.get().id(), token, value)) {
                 throw new RestException(refusal);
             }
-            if (mayEdit(post, identity, refusal) instanceof PermissionResult.Denied denied) {
+            if (mayEdit(post, identity, refusal, EditorController.noScreen(request))
+                    instanceof PermissionResult.Denied denied) {
                 throw new RestException(denied.error());
             }
             return released(locks.release(post, value));

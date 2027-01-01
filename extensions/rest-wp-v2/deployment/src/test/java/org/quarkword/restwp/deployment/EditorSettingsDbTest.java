@@ -169,7 +169,8 @@ class EditorSettingsDbTest {
         Response answer = as(bob).get(EDITOR + "post/" + post.value());
         answer.then().statusCode(200).header("Allow", "GET");
         JsonNode body = json(answer);
-        assertThat(names(body)).containsExactly("settings", "preload", "blockDefinitions", "dateSettings");
+        assertThat(names(body))
+                .containsExactly("settings", "preload", "blockDefinitions", "blockStyles", "dateSettings");
         // the preload map (its own test): an object
         assertThat(body.get("preload").isObject()).isTrue();
         JsonNode settings = body.get("settings");
@@ -456,6 +457,45 @@ class EditorSettingsDbTest {
         as(dave).get(EDITOR + "post/" + draftOf(dave).value()).then().statusCode(200);
         // only GET is served
         as(bob).post(EDITOR + "post/" + draft.value()).then().statusCode(404).body("code", equalTo("rest_no_route"));
+    }
+
+    /**
+     * A post of a type without an admin screen (templates, template parts, global styles) is refused as WordPress's
+     * post.php refuses it (php run of post.php on such posts: 403 "Sorry, you are not allowed to edit posts in this
+     * post type." for the administrator, the editor and the author alike): after the post lookup, before the capability
+     * check, 401 for an anonymous caller; the lock routes refuse it the same way and take nothing.
+     */
+    @Test
+    void typesWithoutAnAdminScreenAreRefusedAsPostPhpRefusesThem() {
+        String refused = "{\"code\":\"rest_cannot_edit\",\"message\":\"Sorry, you are not allowed to edit posts in"
+                + " this post type.\",\"data\":{\"status\":%d}}";
+        for (String type : List.of("wp_template", "wp_template_part", "wp_global_styles")) {
+            PostId post = PostFixtures.builder(site)
+                    .type(type)
+                    .author(alice)
+                    .title("No screen " + type)
+                    .insert(data);
+            for (Long user : List.of(alice, sam, bob, dave, erin)) {
+                as(user).get(EDITOR + type + "/" + post.value())
+                        .then()
+                        .statusCode(403)
+                        .body(equalTo(String.format(refused, 403)));
+                as(user).post(LOCKS + post.value()).then().statusCode(403).body(equalTo(String.format(refused, 403)));
+            }
+            as(null).get(EDITOR + type + "/" + post.value())
+                    .then()
+                    .statusCode(401)
+                    .body(equalTo(String.format(refused, 401)));
+            as(null).post(LOCKS + post.value()).then().statusCode(401).body(equalTo(String.format(refused, 401)));
+            // nothing was taken
+            assertThat(storedLock(post)).isNull();
+            // an unknown id is still the lookup's refusal, the type route a post of another type
+            as(alice)
+                    .get(EDITOR + type + "/999999999")
+                    .then()
+                    .statusCode(404)
+                    .body("code", equalTo("rest_post_invalid_id"));
+        }
     }
 
     @Test

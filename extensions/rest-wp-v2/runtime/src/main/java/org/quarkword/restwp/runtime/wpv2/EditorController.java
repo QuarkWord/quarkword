@@ -29,15 +29,21 @@ import org.quarkword.taxonomy.Taxonomies;
 
 /**
  * What the block editor gets from WordPress's edit screen before its first request, over REST:
- * {@code GET /quarkword/v1/editor/<type>/<id>} answers {@code {settings, preload, blockDefinitions, dateSettings}}
- * for a post of that type on this site: the settings object, the apiFetch preload map ({@link EditorPreload}, each
- * entry the caller's own answer of the routes of this server), the server block definitions and the site's date
- * settings the screen prints as {@code wp.date} settings ({@link EditorDateSettings}). The route reads and writes
+ * {@code GET /quarkword/v1/editor/<type>/<id>} answers
+ * {@code {settings, preload, blockDefinitions, blockStyles, dateSettings}} for a post of that type on this site: the
+ * settings object, the apiFetch preload map ({@link EditorPreload}, each entry the caller's own answer of the routes of
+ * this server), the server block definitions, the block style registrations WordPress's screen makes with
+ * {@code wp.blocks.registerBlockStyle} (as data, {@link EditorIframeAssets#blockStyles}) and the site's date settings
+ * the screen prints as {@code wp.date} settings ({@link EditorDateSettings}). The route reads and writes
  * nothing else: no lock is taken (the admin shell takes it through the locks route when it opens the post), and an
  * older autosave is left as it is, where WordPress's screen takes the lock and deletes the autosave.
  *
- * <p>An id that is not a post of {@code type} on this site, or a type not shown in REST, is {@code rest_post_invalid_id};
- * the caller needs {@code edit_post} on the post, else {@code rest_cannot_edit}.
+ * <p>An id that is not a post of {@code type} on this site, or a type not shown in REST, is
+ * {@code rest_post_invalid_id}. A post of a type without an admin screen ({@code show_ui} false: templates, template
+ * parts, global styles) is refused as WordPress's {@code post.php} refuses it, before any capability check and for
+ * every caller: {@code rest_cannot_edit} with its sentence "Sorry, you are not allowed to edit posts in this post
+ * type.", 401 for an anonymous caller and 403 otherwise. The caller then needs {@code edit_post} on the post, else
+ * {@code rest_cannot_edit}.
  */
 @ApplicationScoped
 public class EditorController implements RestRouteProvider {
@@ -54,6 +60,9 @@ public class EditorController implements RestRouteProvider {
 
     @Inject
     EditorDateSettings dateSettings;
+
+    @Inject
+    EditorIframeAssets iframeAssets;
 
     @Inject
     PostsController postsController;
@@ -109,6 +118,9 @@ public class EditorController implements RestRouteProvider {
         if (edited.isEmpty()) {
             return PermissionResult.denied(invalidId());
         }
+        if (!edited.get().type().showUi()) {
+            return PermissionResult.denied(noScreen(request));
+        }
         if (!permissions.can(request.identity(), "edit_post", edited.get().post())) {
             return PermissionResult.denied(RestError.of(
                     "rest_cannot_edit", "Sorry, you are not allowed to edit this post.", request.authCode()));
@@ -122,6 +134,7 @@ public class EditorController implements RestRouteProvider {
         body.set("settings", settings.of(request, edited.post(), edited.type()));
         body.set("preload", preload.of(routesOf(edited.type()), edited.post(), request));
         body.set("blockDefinitions", settings.blockDefinitions());
+        body.set("blockStyles", iframeAssets.blockStyles());
         body.set("dateSettings", dateSettings.of());
         return RestResponse.ok(body);
     }
@@ -162,6 +175,12 @@ public class EditorController implements RestRouteProvider {
                 .map(PostEntity::toSnapshot)
                 .filter(post -> post.type().equals(key))
                 .map(post -> new Edited(post, type.get()));
+    }
+
+    /** WordPress's {@code post.php} refusal of a type without an admin screen. */
+    static RestError noScreen(RestRequest request) {
+        return RestError.of(
+                "rest_cannot_edit", "Sorry, you are not allowed to edit posts in this post type.", request.authCode());
     }
 
     private static RestError invalidId() {

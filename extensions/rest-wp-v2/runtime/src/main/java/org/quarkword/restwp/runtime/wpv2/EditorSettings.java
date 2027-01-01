@@ -51,9 +51,11 @@ import org.quarkword.security.UserProfiles;
  * <p>With the global styles module, the theme.json-derived keys come from the site's resolved global styles
  * ({@link GlobalStylesData}) and the theme's editor style files ({@link EditorThemeAssets}), as
  * {@link EditorThemeSettings} builds them: {@code styles}, {@code __experimentalFeatures}, the preset lists and the
- * flags moved out of the settings. Without it, they are the defaults recorded from WordPress's core data for a classic
- * theme without a theme.json (a resource file), and there is no {@code styles}. WordPress's default editor styles,
- * resolved assets and admin-ajax lock utilities are not served: the admin shell adds its own.
+ * flags moved out of the settings, and {@code __unstableResolvedAssets} with the canvas elements that depend on the
+ * theme ({@link EditorIframeAssets}). Without it, they are the defaults recorded from WordPress's core data for a
+ * classic theme without a theme.json (a resource file), and there is neither {@code styles} nor
+ * {@code __unstableResolvedAssets}. WordPress's default editor styles, its core canvas style sheets and script and its
+ * admin-ajax lock utilities are not served: the admin shell adds its own.
  *
  * <p>The server block definitions WordPress bootstraps beside the settings come from the blocks module's registry, each
  * with the properties WordPress's block type always holds and those it has set.
@@ -145,6 +147,10 @@ public class EditorSettings {
     /** The active theme's editor style files: the theme module's, else core's empty default. */
     @Inject
     EditorThemeAssets themeAssets;
+
+    /** The canvas's theme elements. */
+    @Inject
+    EditorIframeAssets iframeAssets;
 
     /**
      * The admin screens' path below each site, the admin module's setting: present only when a module that declares
@@ -267,6 +273,7 @@ public class EditorSettings {
                             themeAssets.editorStyles(siteUrl),
                             globalStyles.editorDuotone()));
             EditorThemeSettings.fromGlobalSettings(settings, globalStyles.globalSettings());
+            settings.set("__unstableResolvedAssets", iframeAssets.resolvedAssets());
         } else {
             settings.set("__experimentalFeatures", recorded("__experimentalFeatures"));
             settings.set("colors", recorded("colors"));
