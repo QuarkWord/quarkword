@@ -33,8 +33,8 @@ import org.quarkword.core.theme.Themes;
  * for them (the child's own background from its own folder, the others from the parent's), and a post's content read
  * as user data when it is flagged as such; for the editor settings' tests, each theme's merged settings (own lists
  * standing for the default origin's, the theme's and a user's palette over them, the flags as WordPress merges them),
- * its editor entries and the duotone entries, of own CSS. The active theme is the site's {@code stylesheet} option,
- * through {@link Installed}.
+ * its editor entries and the duotone entries, of own CSS; the user post is the one a site option names. The active
+ * theme is the site's {@code stylesheet} option, through {@link Installed}.
  */
 @Alternative
 @Priority(1)
@@ -53,6 +53,9 @@ public class FakeGlobalStylesData implements GlobalStylesData {
 
     /** The site option that gives the active theme's merged settings a user palette, as a user post's would. */
     static final String USER_PALETTE = "qw_test_user_palette";
+
+    /** The site option naming the site's user global styles post, as the global styles module seeds one. */
+    static final String USER_POST = "qw_test_user_post";
 
     /** The own lists standing for the default origin's presets (no core data). */
     static final String DEFAULT_PALETTE = "[{\"name\":\"Own Grey\",\"slug\":\"own-grey\",\"color\":\"#888888\"}]";
@@ -154,9 +157,18 @@ public class FakeGlobalStylesData implements GlobalStylesData {
         return variations;
     }
 
+    /** The site's user global styles post: the id the site option {@link #USER_POST} holds, else none. */
     @Override
     public Optional<PostId> userPostId() {
-        return Optional.empty();
+        try {
+            if (!site.isResolved()) {
+                return Optional.empty();
+            }
+            long id = site.options().get(USER_POST).map(JsonNode::asLong).orElse(0L);
+            return id > 0 ? Optional.of(PostId.of(id)) : Optional.empty();
+        } catch (ContextNotActiveException outside) {
+            return Optional.empty();
+        }
     }
 
     /** The content's settings and styles when it decodes to an object flagged as user data; two empty objects else. */

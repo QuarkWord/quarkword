@@ -37,8 +37,10 @@ import org.quarkword.taxonomy.ThemeTermPosts;
  *   <li>Every URL is under the site URL the caller passes, in the request's scheme; the stylesheet is encoded in the
  *       directory URLs and left as it is in the links, as WordPress writes them.
  *   <li>The links: the theme itself and the collection; its user global styles when a published global-styles post of
- *       the theme exists on the site (never created on a read); the export of the active block theme, whose target
- *       hints allow GET to a caller who may export and nothing to anyone else.
+ *       the theme exists on the site (never created on a read: the global styles module seeds the active theme's post
+ *       when the theme is activated, which the editor's preload map names too, where WordPress creates it on the first
+ *       read); the export of the active block theme, whose target hints allow GET to a caller who may export and
+ *       nothing to anyone else.
  * </ul>
  */
 @ApplicationScoped
