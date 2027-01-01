@@ -43,6 +43,19 @@ public record ActiveThemeView(
     }
 
     /**
+     * The file WordPress's {@code get_theme_file_path(path)} names, when it is an indexed file: every leading {@code /}
+     * dropped, the theme's own path when the theme has the name (a file or a directory, so a directory gives none),
+     * else the parent's.
+     */
+    public Optional<ThemeFile> themeFilePath(String path) {
+        String name = path == null ? "" : InstalledTheme.withoutLeadingSlashes(path);
+        if (parent.isEmpty() || theme.exists(name)) {
+            return theme.file(name);
+        }
+        return parent.get().file(name);
+    }
+
+    /**
      * WordPress's {@code get_theme_file_uri(path)} under {@code siteUrl}: every leading {@code /} is dropped; a name
      * that is then empty or {@code 0} gives the theme's directory URL; a name the theme has (a file or a directory)
      * gives the theme's URL, any other the parent's, whether the parent has it or not. The name is not normalised.
