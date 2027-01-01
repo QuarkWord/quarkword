@@ -139,6 +139,13 @@ the core data's rules.
   rendered blocks used, and `Variables.resolveStyles` the `resolve-variables` view of the styles. `merged` is always
   the merged data of every origin with `ThemeFileUris.resolve` applied (`Variables.resolveStyles` reads it
   unresolved, as WordPress does).
+- **Theme file links and the editor's duotone entries.** `ThemeFileUris.links(data, themeFileUri)` is
+  `get_resolved_theme_uris`: the `name`, `target` and `href` of each theme file reference `resolve` resolves, in its
+  order (the root's, then each block's in the data's order); every `file:./` is removed before the theme file is
+  asked for and the URL is escaped as `esc_url_raw` escapes it. `DuotoneRoot.allPresetsCss(merged)` and
+  `allPresetFilters(merged)` give the block editor's duotone entries, which cover every preset of every origin, in
+  table order (a later preset of the same filter id in the earlier one's place); the variable keeps the slug as
+  written, the filter id is its kebab case, and colours that are not a list give no colour.
 - **Block style variation instances.** `VariationInstanceCss.css` writes the stylesheet of one instance
   (`is-style-<name>--<n>`) that WordPress adds to `block-style-variation-styles`: the variation rebuilt as a document
   of the `blocks` origin, the instance registered for the block type for that call only, written for the `styles`
@@ -202,6 +209,7 @@ called as WordPress calls its own and may throw.
 | `UserContent.read(environment, postContent)`, `Read` | `WP_Theme_JSON_Resolver::get_user_data()` for a post with that content |
 | `UserContent.SEEDED_CONTENT` | the content of the user's global styles post WordPress creates |
 | `ThemeFileUris.resolve(merged, themeFileUri)` | `WP_Theme_JSON_Resolver::resolve_theme_file_uris()` |
+| `ThemeFileUris.links(data, themeFileUri)`, `Link` | `WP_Theme_JSON_Resolver::get_resolved_theme_uris()` |
 | `StyleVariations.list(environment, child, parent, childPrefix, parentPrefix)`, `StyleVariation`, `VariationFile` | `WP_Theme_JSON_Resolver::get_style_variations()` for both scopes |
 | `Partials.registrations(variations, alreadyRegistered)`, `Registrations`, `PartialStyle` | `wp_register_block_style_variations_from_theme_json_partials()` |
 | `GlobalStylesheet.of(merged, types, facts)`, `Css` | `wp_get_global_stylesheet($types)` |
@@ -210,6 +218,7 @@ called as WordPress calls its own and may throw.
 | `GlobalStylesheet.editorEntries(merged, facts)`, `EditorEntries`, `EditorStyle` | the `isGlobalStyles` entries of the block editor settings' `styles` |
 | `CallerFacts(blockTheme, hasThemeJson, disableLayoutStyles)` | `wp_is_block_theme()`, `wp_theme_has_theme_json()`, `current_theme_supports('disable-layout-styles')` |
 | `DuotoneRoot.css(merged, usedSlugsInOrder)` | `WP_Duotone::output_global_styles()` |
+| `DuotoneRoot.allPresetsCss(merged)`, `allPresetFilters(merged)`, `PresetFilter` | the duotone entries of the block editor settings' `styles` |
 | `Variables.resolveStyles(merged)` | the `styles` of `wp_get_global_styles()` with the `resolve-variables` transform |
 | `FluidTypography.fontSizeValue(preset, nodeSettings, siteSettings)`, `Result` | `wp_get_typography_font_size_value()` |
 | `FluidTypography.valueAndUnit(raw, coerceTo, rootSize, units)` | `wp_get_typography_value_and_unit()` |
@@ -356,7 +365,10 @@ The shapes of D4, each read as absent (a list or object where WordPress reads te
   by nature (a selector list repeated in every rule, a large spacing scale) is linear in the output. The one
   exception is `Variables.resolveStyles`: like WordPress, it replaces each reference over the whole value, so a value
   holding many distinct references to defined variables costs one pass per reference; references that change
-  nothing, unknown ones included, and repeats of one reference cost nothing more.
+  nothing, unknown ones included, and repeats of one reference cost nothing more. A self-referencing custom value
+  grows with each repeat, as in WordPress, where it ends at PHP's memory limit: a caller bounds the input. WordPress
+  7.1.3's REST routes never ask for this view (its global styles routes take no `resolve` argument), so no QuarkWord
+  route calls it.
 - Hostile-input tests run within 10 seconds each, at least eight times the time measured on a development machine,
   and allocate less than 200 bytes per input character plus 10 MB (per input and output character where the output
   dwarfs the input): a 4 MiB theme.json with 3,000-entry palettes for 20 blocks, a `settings.custom` path of 511
