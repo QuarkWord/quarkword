@@ -75,6 +75,9 @@ class EmptyThemeReadsTest {
         EditorThemeAssets assets = handle.get();
         assertThat(assets.editorStyles("http://example.org")).isEmpty();
         assertThatNullPointerException().isThrownBy(() -> assets.editorStyles(null));
+        assertThat(assets.iframeStyles("http://example.org")).isEmpty();
+        assertThatNullPointerException().isThrownBy(() -> assets.iframeStyles(null));
+        assertThat(assets.declaredBlockStyles()).isEmpty();
     }
 
     @Test
