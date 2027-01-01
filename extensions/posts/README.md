@@ -352,7 +352,9 @@ there is no write for it.
 The built-in types are `post`, `page`, `attachment`, `wp_block`, the four types that store what the site editor
 writes: `wp_template`, `wp_template_part`, `wp_global_styles` and `wp_navigation`, and `oembed_cache`, with
 WordPress's labels, flags, supports and capabilities (all but `wp_global_styles`'s reading need `edit_theme_options`).
-`wp_navigation` is shown in REST at `navigation`, as in WordPress; the other three are not yet (D43). `oembed_cache`
+All four are shown in REST, as in WordPress: `/wp/v2/types` lists them for every caller; `wp_navigation` is served
+by the posts routes at `navigation`, and the routes of the other three (`templates`, `template-parts`,
+`global-styles`) by their own controllers in the REST module. `oembed_cache`
 holds the oEmbed answers of embeds rendered without a post (`OEmbedCachePosts`, below); it is not public, has no UI and
 is never shown in REST, front queries or searches, as in WordPress. The built-in statuses are WordPress's twelve
 (`publish`, `future`, `draft`, `pending`, `private`, `trash`, `auto-draft`, `inherit` and the four `request-*`
