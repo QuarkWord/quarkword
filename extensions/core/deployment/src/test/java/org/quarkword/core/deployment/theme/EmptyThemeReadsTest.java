@@ -90,6 +90,8 @@ class EmptyThemeReadsTest {
             assertThat(view.templates(type, TemplateQuery.none())).isEmpty();
             assertThat(view.templates(type, new TemplateQuery(Optional.of(PostId.of(1)), Optional.of("header"), null)))
                     .isEmpty();
+            assertThat(view.templates(type, new TemplateQuery(null, null, null, true)))
+                    .isEmpty();
             assertThat(view.template("qw//index", type, false)).isEmpty();
             assertThat(view.template("qw//index", type, true)).isEmpty();
             assertThat(view.fromPost(PostId.of(1), type)).isEmpty();

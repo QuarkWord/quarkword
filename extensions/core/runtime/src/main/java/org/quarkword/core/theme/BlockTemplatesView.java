@@ -71,14 +71,22 @@ public interface BlockTemplatesView {
      * @param wpId one stored template by its post id, whatever its theme ({@code wp_id})
      * @param area the area of the listed parts ({@code area}; ignored for templates)
      * @param postType the post type a listed template is offered for ({@code post_type}; ignored for parts)
+     * @param storedOnly a {@code wp_id} of zero or less: the active theme's stored templates of every status a
+     *     {@code wp_id} lists ({@code auto-draft}, {@code draft}, {@code publish}) and no theme file, the other
+     *     filters applied as usual; ignored when {@code wpId} is given
      */
-    record TemplateQuery(Optional<PostId> wpId, Optional<String> area, Optional<String> postType) {
+    record TemplateQuery(Optional<PostId> wpId, Optional<String> area, Optional<String> postType, boolean storedOnly) {
 
         /** Absent filters become empty. */
         public TemplateQuery {
             wpId = wpId == null ? Optional.empty() : wpId;
             area = area == null ? Optional.empty() : area;
             postType = postType == null ? Optional.empty() : postType;
+        }
+
+        /** The filters without a {@code wp_id} of zero or less. */
+        public TemplateQuery(Optional<PostId> wpId, Optional<String> area, Optional<String> postType) {
+            this(wpId, area, postType, false);
         }
 
         /** No filter. */
