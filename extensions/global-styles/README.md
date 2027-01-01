@@ -44,6 +44,26 @@ ThemeJson upToTheme = styles.merged(Origin.THEME);            // get_merged_data
 `PageGlobalStyles.front(siteUrl)` gives the current site's `FrontStyles` for pages of `siteUrl`; a page calls
 `items(queued)` with its style queue to get the items of its `global-styles` inline style ("Global styles on pages").
 
+`ResolvedStyles` also gives the block editor what it reads: `editorEntries(siteUrl)` (the editor settings' global
+styles entries, kept per editor address beside the front styles, in a bound of four addresses of their own),
+`variationFontFaces(siteUrl)` (the iframe's second `wp-fonts-local` element, the theme style variations' faces),
+`blockStylePartials()` (the block styles the theme's style partials register, with their labels) and
+`hasBlockStyle(block, name)` (the registry, read without a copy). `ResolvedStyles` is an interface; the resolver's
+implementation and its factories live in `org.quarkword.globalstyles.runtime` (`ResolvedSiteStyles`).
+
+## REST and the editor
+
+Core's `GlobalStylesData` is answered from the resolver (`ResolvedGlobalStylesData`): the theme's merged data and its
+style variations, the user post and the merged settings for the global styles routes; the theme file links of
+theme, variation or user data against the active theme's files (`get_resolved_theme_uris`: the root's background
+image, then each block's, the child's file when it has one, else the parent's folder); the editor's global styles
+entries (the user origin guarded, D1); the duotone filter's two editor entries over every duotone preset of the
+merged settings, used or not (the front keeps printing the used presets only); and the iframe's two font elements.
+`styleVariations()` lists the theme scope only (the style files whose `blockTypes` WordPress does not see as set,
+decided on the file as read: a `null` one is a variation, a versionless partial is not), as WordPress's variations
+route lists them; the block style partials are registered as block styles instead. No read writes: the user post
+the routes and the editor name is the seeded one.
+
 ## Configuration
 
 Every key is checked with the other `quarkword.*` keys and read when the application starts.
@@ -237,7 +257,7 @@ resource when it is on the build class path.
 | `FrontStyles.allItems()` | the same items with block assets not loaded on demand |
 | `PageGlobalStyles.front(siteUrl)` (`ResolvedPageGlobalStyles`) | the current site's `wp_enqueue_global_styles()` at `wp_enqueue_scripts` |
 | `ResolvedGlobalSettings` (blocks-render's `GlobalSettings`) | `wp_get_global_settings()`, `wp_get_global_styles()`, `wp_theme_has_theme_json()` |
-| `ResolvedGlobalStylesData` (core's `GlobalStylesData`) | `get_merged_data('theme')`, `get_style_variations('theme')`, the user post id, a post's content read as user data, `wp_get_global_settings()` |
+| `ResolvedGlobalStylesData` (core's `GlobalStylesData`) | `get_merged_data('theme')`, `get_style_variations('theme')`, the user post id, a post's content read as user data, `wp_get_global_settings()`, `get_resolved_theme_uris()`, the editor settings' global styles and duotone entries, the iframe's font elements |
 | `UserStylesPosts.find` | `WP_Theme_JSON_Resolver::get_user_data_from_wp_global_styles($theme)` without creating |
 | `UserStylesPosts.seed`, `UserPostSeed` | the post `get_user_data_from_wp_global_styles($theme, true)` creates |
 | `GlobalStylesPostFilter` (posts' `GlobalStylesSaveFilter`) | `wp_filter_global_styles_post` on `content_save_pre` |
@@ -280,6 +300,7 @@ list the same rows. No parity session can show any of them, so each is a `none` 
 | D7 | (no longer a difference: reserved and never used) |
 | D8 | (no longer a difference: reserved and never used) |
 | D9 | (no longer a difference: reserved and never used) |
+| D10 | (no longer a difference: reserved and never used) |
 
 ## Notes
 
@@ -296,6 +317,15 @@ list the same rows. No parity session can show any of them, so each is a `none` 
   CSS only (no style handle or style data per block style), so those registrations are not offered.
 - Seeding needs the theme's `wp_theme` term to name the stylesheet exactly; a name no term can hold (empty, longer
   than 200 characters, with a NUL or a lone surrogate) seeds nothing.
+- The user post is read in a transaction of its own. No route of this module's data saves global styles (every REST
+  write answers 501), so no request saves the post and then reads its styles before committing; a cache miss briefly
+  uses a second pooled connection.
+- Nothing QuarkWord serves saves global styles as the system identity: every REST write answers 501. Code that saves
+  them as the system later must write presets keyed by origin, as the editor does: the save filter drops flat lists.
+- The user-origin guard (D1) leaves out a value but keeps the group it emptied (`"typography":[]`). The global styles
+  item reads the post as stored, without the guard, so it shows WordPress's bytes; the editor's entries are CSS, where
+  an empty group writes nothing; the merged settings show an emptied group only where WordPress shows the guarded
+  value, a difference D1 already names.
 
 ## Security notes
 
@@ -329,6 +359,8 @@ list the same rows. No parity session can show any of them, so each is a `none` 
   posts displace many other entries.
 - Each cache miss reads the user post in a transaction of its own, so it briefly takes a second pooled connection;
   concurrent misses of one entry wait for one read.
+- The editor entries a site's styles keep count toward its cache entry's weight as the front styles do, and the notices
+  of each build are logged once per site, theme, version and editor address.
 - A page address's front styles are written once per version of a site's styles (about 26,000 characters with
   WordPress's default theme: the first item 16,633, the block items the rest) and then read from memory: the first
   build took 15 ms in a fresh JVM on a development machine (3 ms warm), a kept read 0.3 to 16 microseconds; through a
