@@ -289,11 +289,31 @@ collects them and fails the build on a key registered twice.
 - `GlobalStylesData` is the global styles data of the current site's active theme as the block editor's REST routes
   read it: the theme's merged settings and raw styles without the user's (`get_merged_data('theme')`), its style
   variations, the id of the site's user global styles post, a global styles post's content read as user data, and
-  the site's `wp_get_global_settings()`. `BlockTemplatesView` lists the active theme's block templates and template
-  parts (`get_block_templates`, `get_block_template`) for those routes. Core's default beans answer as a site without
-  theme data: empty objects, no variation, no user post, no template. The global styles module
-  (`quarkword-global-styles`) answers `GlobalStylesData` with each site's resolved data; both are looked up through
-  the container, so the build keeps the defaults although nothing injects them.
+  the site's `wp_get_global_settings()`. It also answers whether a module resolves the data (`resolved()`), the theme
+  file links of any theme.json-shaped data, the editor's global styles entries, the duotone filter's two editor
+  entries and the iframe's two font elements. Core's default answers as a site without theme data: empty objects, no
+  variation, no user post, false, no link, no entry, two empty texts and two empty elements. The global styles module
+  (`quarkword-global-styles`) answers it with each site's resolved data.
+- `BlockTemplatesView` is WordPress's block templates as the REST routes read them: `templates(type, query)` is
+  `get_block_templates` with its `wp_id`, `area` and `post_type` filters (a `wp_id` of zero or less lists the active
+  theme's stored templates of every status a `wp_id` shows, and no file), `template(id, type, fileOnly)` is
+  `get_block_template` (or `get_block_file_template`), `lookup(slug, isCustom, prefix)` the template the REST lookup
+  resolves to, `fromPost(post, type)` the template object of a stored template or one of its revisions, and
+  `fromRevision(parent, type, revision)` a revision or autosave of a stored template (the revisions module's row handed
+  in as a `TemplateRevision`: id, author, title, excerpt, content, time) as WordPress's template object of the
+  revision. Each `TemplateView` holds the fields of WordPress's `WP_Block_Template` (`origin`, `status`,
+  `description`, `author`, `is_custom`, `area`, the stored dates in the site's time zone and the post types included);
+  the REST module computes `author_text` and `original_source`. Core's default answers no template, as a theme without
+  templates on a site without stored ones; the theme module (`quarkword-theme-qute`) answers with the site's rows and
+  the active theme's files.
+- `EditorThemeAssets` gives the block editor the active theme's editor style files (WordPress's
+  `get_block_editor_theme_styles`): each existing file with its text and its URL, in declaration order (the theme's,
+  then its parent's), none unless the theme supports `editor-styles`. It also gives the editor canvas's theme elements
+  (`iframeStyles`: the block library's inline CSS of the declared block styles, the block library's theme sheet for a
+  theme supporting `wp-block-styles`, the font elements) and the `wp.blocks.registerBlockStyle` registrations
+  (`declaredBlockStyles`, each `{block, style}`). Core's default (`EmptyEditorThemeAssets`) answers none of them; the
+  theme module replaces it.
+- The three are looked up through the container, so the build keeps their defaults although nothing injects them.
 
 Without a theme module, the default `Themes` bean is a synthetic classic theme named QuarkWord, active on every site.
 By default it declares nothing, so it has exactly what WordPress gives a classic theme without `add_theme_support`
