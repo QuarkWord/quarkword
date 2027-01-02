@@ -3,3 +3,8 @@
 # case can show. An entry whose comparisons all match WordPress fails the run: delete it.
 # the store and the client data
 none none D2 the library works on Java strings: invalid UTF-8 cannot reach it, and a lone surrogate in a state or config string is written into the client data as its JSON escape, where WordPress's encoder repairs invalid UTF-8 by writing "?" for each bad byte
+# directive processing
+none none D1 a directive value that decodes to a non-empty JSON array or object, and a data-wp-style value that is one, stop WordPress's whole render with a TypeError; the library reads the reference as missing (the style value as false) and adds a notice
+none none D2 a data-wp-text value holding an unpaired surrogate, which no UTF-8 text can hold, prints nothing, as WordPress prints nothing for a string that is not valid UTF-8
+none none D4 a derived value reached again while it is evaluated reads as null with a notice, and processing entered again from derived values runs with stacks of its own, at most 16 calls deep, where WordPress recurses until PHP runs out of memory or stops with a TypeError; a data-wp-interactive namespace member that is a non-empty array (a TypeError in WordPress) is read as missing with a notice
+none none D5 more than 16 entries of one directive whose suffixes or ids do not compare consistently as PHP compares strings (a cycle such as 9 < 10 < 1a < 9, or suffixes equal by value but written differently, such as 10 and 010, beside ids) are ordered by a stable merge sort, where WordPress's hybrid sort may order them otherwise; up to 16 entries, and any number that compare consistently, are ordered as WordPress orders them

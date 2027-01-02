@@ -1733,5 +1733,1872 @@
   "id": "self-link-uri-7",
   "fn": "self_link",
   "uri": "/p?\u00e9#f"
+ },
+ {
+  "id": "process-name-grammar",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "a": "A"
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><p data-wp-bind--title=\"state.a\" data-wp-bind--aria-label---u1=\"state.a\" data-wp-bind--data-x--y=\"state.a\" data-wp-bind--0=\"state.a\" data-wp-bind--=\"state.a\" data-wp-bind---=\"state.a\" data-wp-bind----z=\"state.a\">x</p></div>"
+ },
+ {
+  "id": "process-name-upper-case-beside-lower",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "a": "A"
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><p DATA-WP-BIND--TITLE=\"state.a\" Data-Wp-Text=\"state.a\">x</p></div>"
+ },
+ {
+  "id": "process-name-upper-case-only",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "a": "A"
+    }
+   ]
+  ],
+  "html": "<DIV DATA-WP-INTERACTIVE=\"qw\"><P DATA-WP-TEXT=\"state.a\">x</P></DIV>"
+ },
+ {
+  "id": "process-name-invalid-and-unknown",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "a": "A"
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><p data-wp--bind=\"state.a\" data-wp-bind.x--title=\"state.a\" data-wp-=\"state.a\" data-wp-b@d=\"state.a\" data-wp-on--click=\"actions.go\" data-wp-init=\"callbacks.i\" data-wp-watch=\"callbacks.w\" data-wp-bind-x=\"state.a\">x</p></div>"
+ },
+ {
+  "id": "process-name-class-order",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "t": true
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><p data-wp-class--zeta=\"state.t\" data-wp-class--isOpen=\"state.t\" data-wp-class--is-open---a=\"state.t\" data-wp-class--alpha=\"state.t\">x</p></div>"
+ },
+ {
+  "id": "process-name-text-entries",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "a": "A",
+     "b": "B"
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><p data-wp-text--x=\"state.a\" data-wp-text---u=\"state.a\" data-wp-text=\"state.b\">x</p></div>"
+ },
+ {
+  "id": "process-name-zero-suffixes",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "t": true,
+     "s": "S"
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><p data-wp-class--0=\"state.t\" data-wp-style--0=\"state.s\" data-wp-bind--0=\"state.s\">x</p></div>"
+ },
+ {
+  "id": "process-name-hyphen-runs",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "t": true
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><p data-wp-class--a----b---c=\"state.t\" data-wp-class--d---e---f=\"state.t\" data-wp-class--g---=\"state.t\" data-wp-class-----h=\"state.t\" data-wp-class------i=\"state.t\" data-wp-class--j--k=\"state.t\" data-wp-class--l----=\"state.t\" data-wp-class---=\"state.t\" data-wp-class--=\"state.t\" data-wp-class--m---0=\"state.t\">x</p></div>"
+ },
+ {
+  "id": "process-value-namespaced",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "a": "QW"
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><p data-wp-text=\"other::state.a\">1</p><p data-wp-text=\"core/x::state.a\">2</p><p data-wp-text=\"a::b::c\">3</p><p data-wp-text=\"qw::\">4</p><p data-wp-text=\"$x::state.a\">5</p><p data-wp-text=\"::state.a\">6</p></div>"
+ },
+ {
+  "id": "process-value-namespaced-states",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "other",
+    {
+     "a": "OTHER"
+    }
+   ],
+   [
+    "state",
+    "core/x",
+    {
+     "a": "COREX"
+    }
+   ],
+   [
+    "state",
+    "a",
+    {
+     "b::c": "weird"
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><p data-wp-text=\"other::state.a\">1</p><p data-wp-text=\"core/x::state.a\">2</p><p data-wp-text=\"a::state.b::c\">3</p></div>"
+ },
+ {
+  "id": "process-value-number-key",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "123": "num-key",
+     "1": "one"
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><p data-wp-text=\"123\">x</p></div>"
+ },
+ {
+  "id": "process-value-true-key",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "1": "one"
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><p data-wp-text=\"true\">x</p></div>"
+ },
+ {
+  "id": "process-value-json-scalars",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "a": "quoted-path"
+    }
+   ]
+  ],
+  "htmls": [
+   "<div data-wp-interactive=\"qw\"><p data-wp-text=\"null\">x</p></div>",
+   "<div data-wp-interactive=\"qw\"><p data-wp-text=\"&quot;state.a&quot;\">x</p></div>",
+   "<div data-wp-interactive=\"qw\"><p data-wp-bind--title=\"1.5\">x</p></div>",
+   "<div data-wp-interactive=\"qw\"><p data-wp-text=\"0\">x</p></div>",
+   "<div data-wp-interactive=\"qw\"><p data-wp-bind--title=\"-1\">x</p></div>"
+  ]
+ },
+ {
+  "id": "process-value-empty-and-boolean",
+  "fn": "process",
+  "html": "<div data-wp-interactive=\"qw\"><p data-wp-text=\"\">keep?</p><p hidden data-wp-bind--hidden>b</p><p data-wp-class--c>c</p></div>"
+ },
+ {
+  "id": "process-value-falsy-json",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "t": true
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><p data-wp-bind--data-a=\"false\" data-wp-bind--data-b=\"0.0\" data-wp-bind--data-c=\"-0.0\" data-wp-bind--data-d=\"!\" data-wp-bind--data-e=\"0\" data-wp-bind--data-f=\"[]\" data-wp-bind--data-g=\"{}\" data-wp-bind--data-h=\" null\" data-wp-bind--data-i=\"core/x::\" data-wp-bind--data-j=\"1e400\" data-wp-bind--data-k=\"&quot;&quot;\" data-wp-bind--data-l=\"&quot;\\u00e9/&quot;\">x</p></div>"
+ },
+ {
+  "id": "process-value-falsy-json-namespace",
+  "fn": "process",
+  "html": "<div data-wp-interactive=\"core/x\"><p data-wp-bind--data-a=\"false\" data-wp-text=\"0.0\">x</p><p data-wp-text=\"false\">y</p><p data-wp-text=\"[]\">z</p><p data-wp-class--c=\"{}\">w</p></div>"
+ },
+ {
+  "id": "process-value-split",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "x": "X"
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><i data-wp-text=\"qw::\nstate.x\">1</i><i data-wp-text=\"\u00e9::state.x\">2</i><i data-wp-text=\"q.w::state.x\">3</i><i data-wp-text=\"qw:::state.x\">4</i><i data-wp-text=\"qw::::state.x\">5</i><i data-wp-text=\"_-/::state.x\">6</i><i data-wp-text=\"qw::&quot;state.x&quot;\">7</i><i data-wp-text=\"qw ::state.x\">8</i></div>"
+ },
+ {
+  "id": "process-namespace-stack",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "a",
+    {
+     "x": "A"
+    }
+   ],
+   [
+    "state",
+    "b",
+    {
+     "x": "B"
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive='{\"namespace\":\"a\"}'><div data-wp-interactive=\"b\"><p data-wp-text=\"state.x\">1</p></div><p data-wp-text=\"state.x\">2</p></div><p data-wp-text=\"state.x\">3</p>"
+ },
+ {
+  "id": "process-namespace-invalid",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "a",
+    {
+     "x": "A"
+    }
+   ],
+   [
+    "state",
+    "a b",
+    {
+     "x": "AB"
+    }
+   ],
+   [
+    "state",
+    "a.b",
+    {
+     "x": "ADOTB"
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"a\"><div data-wp-interactive=\"$bad\"><p data-wp-text=\"state.x\">1</p></div><div data-wp-interactive='{\"x\":1}'><p data-wp-text=\"state.x\">2</p></div><div data-wp-interactive=\"\"><p data-wp-text=\"state.x\">3</p></div><div data-wp-interactive><p data-wp-text=\"state.x\">4</p></div></div><div data-wp-interactive=\"$bad\"><p data-wp-text=\"state.x\">5</p></div><div data-wp-interactive=\"a b\"><p data-wp-text=\"state.x\">6</p></div><div data-wp-interactive=\"a.b\"><p data-wp-text=\"state.x\">7</p></div><div data-wp-interactive='{\"namespace\":7}'><p data-wp-text=\"state.x\">8</p></div>"
+ },
+ {
+  "id": "process-namespace-none",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "x": "X"
+    }
+   ]
+  ],
+  "html": "<p data-wp-text=\"state.x\">keep</p><p title=\"t\" data-wp-bind--title=\"state.x\">b</p>"
+ },
+ {
+  "id": "process-namespace-explicit-only",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "x": "X"
+    }
+   ]
+  ],
+  "html": "<p data-wp-text=\"qw::state.x\">keep</p><p data-wp-context='qw::{\"k\":\"K\"}'><i data-wp-text=\"qw::context.k\">.</i></p>"
+ },
+ {
+  "id": "process-namespace-member-0",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "x": "X"
+    }
+   ],
+   [
+    "state",
+    "1",
+    {
+     "x": "ONE"
+    }
+   ],
+   [
+    "state",
+    "7",
+    {
+     "x": "SEVEN"
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive='{\"namespace\":true}'><p data-wp-text=\"state.x\">t</p><p data-wp-bind--title=\"state.x\">b</p><p data-wp-text=\"qw::state.x\">q</p><svg data-wp-text=\"a\"></svg></div>"
+ },
+ {
+  "id": "process-namespace-member-1",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "x": "X"
+    }
+   ],
+   [
+    "state",
+    "1",
+    {
+     "x": "ONE"
+    }
+   ],
+   [
+    "state",
+    "7",
+    {
+     "x": "SEVEN"
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive='{\"namespace\":1.5}'><p data-wp-text=\"state.x\">t</p><p data-wp-bind--title=\"state.x\">b</p><p data-wp-text=\"qw::state.x\">q</p><svg data-wp-text=\"a\"></svg></div>"
+ },
+ {
+  "id": "process-namespace-member-2",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "x": "X"
+    }
+   ],
+   [
+    "state",
+    "1",
+    {
+     "x": "ONE"
+    }
+   ],
+   [
+    "state",
+    "7",
+    {
+     "x": "SEVEN"
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive='{\"namespace\":7}'><p data-wp-text=\"state.x\">t</p><p data-wp-bind--title=\"state.x\">b</p><p data-wp-text=\"qw::state.x\">q</p><svg data-wp-text=\"a\"></svg></div>"
+ },
+ {
+  "id": "process-namespace-member-3",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "x": "X"
+    }
+   ],
+   [
+    "state",
+    "1",
+    {
+     "x": "ONE"
+    }
+   ],
+   [
+    "state",
+    "7",
+    {
+     "x": "SEVEN"
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive='{\"namespace\":false}'><p data-wp-text=\"state.x\">t</p><p data-wp-bind--title=\"state.x\">b</p><p data-wp-text=\"qw::state.x\">q</p><svg data-wp-text=\"a\"></svg></div>"
+ },
+ {
+  "id": "process-namespace-member-4",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "x": "X"
+    }
+   ],
+   [
+    "state",
+    "1",
+    {
+     "x": "ONE"
+    }
+   ],
+   [
+    "state",
+    "7",
+    {
+     "x": "SEVEN"
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive='{\"namespace\":0}'><p data-wp-text=\"state.x\">t</p><p data-wp-bind--title=\"state.x\">b</p><p data-wp-text=\"qw::state.x\">q</p><svg data-wp-text=\"a\"></svg></div>"
+ },
+ {
+  "id": "process-namespace-member-5",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "x": "X"
+    }
+   ],
+   [
+    "state",
+    "1",
+    {
+     "x": "ONE"
+    }
+   ],
+   [
+    "state",
+    "7",
+    {
+     "x": "SEVEN"
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive='{\"namespace\":1}'><p data-wp-text=\"state.x\">t</p><p data-wp-bind--title=\"state.x\">b</p><p data-wp-text=\"qw::state.x\">q</p><svg data-wp-text=\"a\"></svg></div>"
+ },
+ {
+  "id": "process-namespace-member-6",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "x": "X"
+    }
+   ],
+   [
+    "state",
+    "1",
+    {
+     "x": "ONE"
+    }
+   ],
+   [
+    "state",
+    "7",
+    {
+     "x": "SEVEN"
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive='{\"namespace\":-1}'><p data-wp-text=\"state.x\">t</p><p data-wp-bind--title=\"state.x\">b</p><p data-wp-text=\"qw::state.x\">q</p><svg data-wp-text=\"a\"></svg></div>"
+ },
+ {
+  "id": "process-namespace-member-7",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "x": "X"
+    }
+   ],
+   [
+    "state",
+    "1",
+    {
+     "x": "ONE"
+    }
+   ],
+   [
+    "state",
+    "7",
+    {
+     "x": "SEVEN"
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive='{\"namespace\":\"7\"}'><p data-wp-text=\"state.x\">t</p><p data-wp-bind--title=\"state.x\">b</p><p data-wp-text=\"qw::state.x\">q</p><svg data-wp-text=\"a\"></svg></div>"
+ },
+ {
+  "id": "process-namespace-member-8",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "x": "X"
+    }
+   ],
+   [
+    "state",
+    "1",
+    {
+     "x": "ONE"
+    }
+   ],
+   [
+    "state",
+    "7",
+    {
+     "x": "SEVEN"
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive='{\"namespace\":0.0}'><p data-wp-text=\"state.x\">t</p><p data-wp-bind--title=\"state.x\">b</p><p data-wp-text=\"qw::state.x\">q</p><svg data-wp-text=\"a\"></svg></div>"
+ },
+ {
+  "id": "process-namespace-member-9",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "x": "X"
+    }
+   ],
+   [
+    "state",
+    "1",
+    {
+     "x": "ONE"
+    }
+   ],
+   [
+    "state",
+    "7",
+    {
+     "x": "SEVEN"
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive='{\"namespace\":1e400}'><p data-wp-text=\"state.x\">t</p><p data-wp-bind--title=\"state.x\">b</p><p data-wp-text=\"qw::state.x\">q</p><svg data-wp-text=\"a\"></svg></div>"
+ },
+ {
+  "id": "process-namespace-member-10",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "x": "X"
+    }
+   ],
+   [
+    "state",
+    "1",
+    {
+     "x": "ONE"
+    }
+   ],
+   [
+    "state",
+    "7",
+    {
+     "x": "SEVEN"
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive='{\"namespace\":12345678901234567890}'><p data-wp-text=\"state.x\">t</p><p data-wp-bind--title=\"state.x\">b</p><p data-wp-text=\"qw::state.x\">q</p><svg data-wp-text=\"a\"></svg></div>"
+ },
+ {
+  "id": "process-namespace-member-11",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "x": "X"
+    }
+   ],
+   [
+    "state",
+    "1",
+    {
+     "x": "ONE"
+    }
+   ],
+   [
+    "state",
+    "7",
+    {
+     "x": "SEVEN"
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive='{\"namespace\":\"a b\"}'><p data-wp-text=\"state.x\">t</p><p data-wp-bind--title=\"state.x\">b</p><p data-wp-text=\"qw::state.x\">q</p><svg data-wp-text=\"a\"></svg></div>"
+ },
+ {
+  "id": "process-namespace-member-12",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "x": "X"
+    }
+   ],
+   [
+    "state",
+    "1",
+    {
+     "x": "ONE"
+    }
+   ],
+   [
+    "state",
+    "7",
+    {
+     "x": "SEVEN"
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive='{\"namespace\":null}'><p data-wp-text=\"state.x\">t</p><p data-wp-bind--title=\"state.x\">b</p><p data-wp-text=\"qw::state.x\">q</p><svg data-wp-text=\"a\"></svg></div>"
+ },
+ {
+  "id": "process-namespace-attribute-forms",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "x": "X"
+    }
+   ],
+   [
+    "state",
+    "7",
+    {
+     "x": "SEVEN"
+    }
+   ]
+  ],
+  "htmls": [
+   "<div data-wp-interactive--x=\"qw\"><p data-wp-text=\"state.x\">5</p></div>",
+   "<div data-wp-interactive---u=\"qw\"><p data-wp-text=\"state.x\">6</p></div>",
+   "<div data-wp-interactive='\"qw\"'><p data-wp-text=\"state.x\">7</p></div>",
+   "<div data-wp-interactive=\"qw::x\"><p data-wp-text=\"state.x\">8</p></div>",
+   "<div data-wp-interactive=\" qw\"><p data-wp-text=\"state.x\">9</p></div>",
+   "<div data-wp-interactive=\"qw x\"><p data-wp-text=\"state.x\">10</p></div>",
+   "<div data-wp-interactive='{\"namespace\":\"qw\",\"x\":1}'><p data-wp-text=\"state.x\">11</p></div>",
+   "<div data-wp-interactive='{\"namespace\":\"\"}'><p data-wp-text=\"state.x\">12</p></div>",
+   "<div data-wp-interactive='{\"namespace\":\"0\"}'><p data-wp-text=\"state.x\">13</p></div>",
+   "<div data-wp-interactive=\"0\"><p data-wp-text=\"state.x\">14</p></div>",
+   "<div data-wp-interactive='[1]'><p data-wp-text=\"state.x\">15</p></div>",
+   "<div data-wp-interactive='{\"namespace\":[]}'><p data-wp-text=\"state.x\">16</p></div>",
+   "<div data-wp-interactive=' {\"namespace\":\"qw\"}'><p data-wp-text=\"state.x\">17</p></div>",
+   "<div data-wp-interactive=\"7\"><p data-wp-text=\"state.x\">18</p></div>"
+  ]
+ },
+ {
+  "id": "process-context-merge",
+  "fn": "process",
+  "html": "<div data-wp-interactive=\"qw\"><div data-wp-context='{\"a\":1,\"o\":{\"p\":1,\"q\":2}}'><div data-wp-context='{\"o\":{\"q\":3},\"b\":2}'><i data-wp-text=\"context.a\">.</i><i data-wp-text=\"context.o.p\">.</i><i data-wp-text=\"context.o.q\">.</i><i data-wp-text=\"context.b\">.</i></div><i data-wp-text=\"context.o.q\">.</i><i data-wp-text=\"context.b\">.</i></div></div>"
+ },
+ {
+  "id": "process-context-other-namespace-and-invalid",
+  "fn": "process",
+  "html": "<div data-wp-interactive=\"qw\"><div data-wp-context='{\"k\":\"outer\"}' data-wp-context--foo='{\"k\":\"suffix\"}'><div data-wp-context='other::{\"x\":\"X\"}'><i data-wp-text=\"other::context.x\">.</i><i data-wp-text=\"context.k\">.</i></div><div data-wp-context=\"{not json\"><i data-wp-text=\"context.k\">.</i></div><div data-wp-context='\"str\"'><i data-wp-text=\"context.k\">.</i></div></div></div>"
+ },
+ {
+  "id": "process-context-lists",
+  "fn": "process",
+  "html": "<div data-wp-interactive=\"qw\"><div data-wp-context='{\"l\":[1,2,3]}'><div data-wp-context='{\"l\":[9]}'><i data-wp-text=\"context.l.0\">.</i><i data-wp-text=\"context.l.2\">.</i><i data-wp-text=\"context.l.length\">.</i></div></div></div>"
+ },
+ {
+  "id": "process-context-unique-ids",
+  "fn": "process",
+  "html": "<div data-wp-interactive=\"qw\"><div data-wp-context---b='{\"k\":\"b\",\"kb\":1}' data-wp-context='{\"k\":\"plain\"}' data-wp-context---a='{\"k\":\"a\"}'><i data-wp-text=\"context.k\">.</i><i data-wp-text=\"context.kb\">.</i></div></div>"
+ },
+ {
+  "id": "process-context-shapes",
+  "fn": "process",
+  "html": "<div data-wp-interactive=\"qw\"><div data-wp-context='{\"l\":{\"0\":\"a\",\"2\":\"c\"}}'><div data-wp-context='{\"l\":[\"x\",\"y\",\"z\",\"w\"]}'><i data-wp-text=\"context.l.0\">.</i><i data-wp-text=\"context.l.1\">.</i><i data-wp-text=\"context.l.2\">.</i><i data-wp-text=\"context.l.length\">.</i></div><div data-wp-context='[1,2]'><i data-wp-text=\"context.1\">.</i><i data-wp-text=\"context.length\">.</i></div><div data-wp-context='{\"l\":\"s\"}'><i data-wp-text=\"context.l\">.</i></div><div data-wp-context='0::{\"z\":1}' data-wp-context--0='{\"z\":2}'><i data-wp-text=\"0::context.z\">.</i><i data-wp-text=\"context.z\">.</i></div><div data-wp-context><i data-wp-text=\"context.l.2\">.</i></div></div></div>"
+ },
+ {
+  "id": "process-context-infinity",
+  "fn": "process",
+  "html": "<div data-wp-interactive=\"qw\"><div data-wp-context='{\"a\":1e400,\"n\":-1e400}'><p data-wp-text=\"context.a\">1</p><p data-x=\"o\" data-wp-bind--data-x=\"context.n\">2</p><p data-wp-class--k=\"context.a\" data-wp-style--width=\"context.a\">3</p></div></div>"
+ },
+ {
+  "id": "process-evaluate-negation",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "t": true,
+     "zero": 0,
+     "e": "",
+     "s0": "0",
+     "ea": [],
+     "f": false,
+     "n": null,
+     "zf": 0.0
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><p data-wp-bind--data-t=\"!state.t\" data-wp-bind--data-m=\"!state.missing\" data-wp-bind--data-z=\"!state.zero\" data-wp-bind--data-e=\"!state.e\" data-wp-bind--data-s0=\"!state.s0\" data-wp-bind--data-ea=\"!state.ea\" data-wp-bind--data-f=\"!state.f\" data-wp-bind--data-n=\"!state.n\" data-wp-bind--data-zf=\"!state.zf\">x</p></div>"
+ },
+ {
+  "id": "process-evaluate-paths",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "a": {
+      "b": {
+       "c": "ABC"
+      }
+     },
+     "list": [
+      "x",
+      "y",
+      "z"
+     ],
+     "str": "h\u00e9llo",
+     "map": {
+      "k": 1
+     },
+     "withlen": {
+      "length": "own"
+     },
+     "nul": null,
+     "obj": {
+      "p": "objP",
+      "q": {
+       "r": "objQR"
+      }
+     },
+     "num": {
+      "0": "zero-key"
+     },
+     "emptylist": []
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><i data-wp-text=\"state.a.b.c\">1</i><i data-wp-text=\"state.list.1\">2</i><i data-wp-text=\"state.list.length\">3</i><i data-wp-text=\"state.str.length\">4</i><i data-wp-text=\"state.map.length\">5</i><i data-wp-text=\"state.withlen.length\">6</i><i data-wp-text=\"state.list.length.foo\">7</i><i data-wp-text=\"state.a..b\">8</i><i data-wp-text=\"state.\">9</i><i data-wp-text=\"state\">10</i><i data-wp-text=\"foo.x\">11</i><i data-wp-text=\"state.nul\">12</i><i data-wp-text=\"state.obj.p\">13</i><i data-wp-text=\"state.obj.q.r\">14</i><i data-wp-text=\"state.num.0\">15</i><i data-wp-text=\"state.list.-1\">16</i><i data-wp-text=\"state.list.01\">17</i><i data-wp-text=\"state.emptylist.length\">18</i><i data-wp-text=\"state.str.0\">19</i><i data-wp-text=\"context\">20</i></div>"
+ },
+ {
+  "id": "process-evaluate-length",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "n": 5,
+     "l": [
+      1,
+      2
+     ],
+     "m": {
+      "a": 1
+     },
+     "s": "h\u00e9",
+     "e": [],
+     "u": "\ud83d\ude00"
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><i data-wp-text=\"state.n.length\">1</i><i data-wp-text=\"!state.l.length\">2</i><i data-wp-text=\"state.m.length\">3</i><i data-wp-text=\"state.s.length.x\">4</i><i data-wp-bind--data-x=\"!state.e.length\">5</i><i data-wp-text=\"state.u.length\">6</i><i data-wp-text=\"length\">7</i><i data-wp-text=\"state.length\">8</i></div>"
+ },
+ {
+  "id": "process-evaluate-state-list-length",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "0": "a",
+     "1": "b"
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><i data-wp-text=\"state.length\">1</i><i data-wp-text=\"state.1\">2</i></div>"
+ },
+ {
+  "id": "process-evaluate-derived",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "d": {
+      "qw:derived": "state:plain"
+     },
+     "plain": "P",
+     "c": {
+      "qw:derived": "context:k"
+     },
+     "n": {
+      "inner": {
+       "qw:derived": "const:{\"deep\":\"DEEP\"}"
+      }
+     },
+     "b": {
+      "qw:derived": "const:false"
+     },
+     "boom": {
+      "qw:derived": "throw"
+     },
+     "el": {
+      "qw:derived": "element"
+     },
+     "unused": {
+      "qw:derived": "const:\"never\""
+     }
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><i data-wp-text=\"state.d\">1</i><i data-wp-context='{\"k\":\"K\"}' data-wp-text=\"state.c\">2</i><i data-wp-text=\"state.n.inner.deep\">3</i><i data-wp-text=\"state.d\">4</i><i data-wp-bind--hidden=\"!state.b\">5</i><i data-wp-text=\"state.boom\">6</i><i id=\"e\" data-wp-text=\"state.el\">7</i><i data-wp-text=\"state.c\">8</i></div>"
+ },
+ {
+  "id": "process-evaluate-derived-writes",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "w": {
+      "qw:derived": "write:later:\"written\""
+     }
+    }
+   ],
+   [
+    "state",
+    "o",
+    {
+     "c": {
+      "qw:derived": "state:x"
+     },
+     "x": "o-sees"
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><i data-wp-text=\"state.later\">1</i><i data-wp-text=\"state.w\">2</i><i data-wp-text=\"state.later\">3</i><i data-wp-text=\"o::state.c\">4</i></div>"
+ },
+ {
+  "id": "process-evaluate-derived-throwing",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "boom": {
+      "qw:derived": "throw"
+     }
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><p data-wp-bind--data-a=\"!state.boom\" data-wp-bind--data-b=\"state.boom.x\">x</p><p data-wp-text=\"state.boom\">y</p></div>"
+ },
+ {
+  "id": "process-evaluate-derived-values",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "d": {
+      "qw:derived": "const:[1]"
+     },
+     "e": {
+      "qw:derived": "const:[]"
+     },
+     "inf": {
+      "qw:derived": "const:1e400"
+     },
+     "cnt": {
+      "qw:derived": "count"
+     }
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><p data-wp-text=\"state.d\">1</p><p data-wp-bind--title=\"state.d\">2</p><p data-wp-class--k=\"state.d\" data-wp-style--color=\"state.e\">3</p><p data-wp-text=\"state.inf\">4</p><p data-wp-text=\"state.cnt\">5</p><p data-wp-text=\"state.cnt\">6</p></div>"
+ },
+ {
+  "id": "process-evaluate-derived-namespace",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "d": {
+      "qw:derived": "state:x"
+     },
+     "x": "QX",
+     "c": {
+      "qw:derived": "context:k"
+     }
+    }
+   ],
+   [
+    "state",
+    "o",
+    {
+     "x": "OX"
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"o\"><p data-wp-text=\"qw::state.d\">x</p><p data-wp-context='qw::{\"k\":\"K\"}' data-wp-text=\"qw::state.c\">y</p></div>"
+ },
+ {
+  "id": "process-evaluate-current-element",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "el": {
+      "qw:derived": "element"
+     }
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><i id=\"a\" Title=\"T\" hidden data-wp-bind--title=\"state.el\" data-wp-text=\"state.el\">x</i><br class=\"c\" data-wp-bind--data-x=\"state.el\"></div>"
+ },
+ {
+  "id": "process-evaluate-accordion-derived",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "core/accordion",
+    {
+     "isOpen": {
+      "qw:derived": "context:isOpen"
+     }
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"core/accordion\" data-wp-context='{\"isOpen\":true}'><button data-wp-bind--aria-expanded=\"state.isOpen\">t</button><div data-wp-class--is-open=\"state.isOpen\">p</div></div>"
+ },
+ {
+  "id": "process-evaluate-derived-unbalanced",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "d": {
+      "qw:derived": "const:\"D\""
+     }
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><p data-wp-text=\"state.d\">x</p><span></div>"
+ },
+ {
+  "id": "process-bind-strings",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "s": "he said \"hi\" <b> & 'q'\nline\ttab",
+     "amp": "&amp; &lt;",
+     "e": "",
+     "z": "0"
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><p title=\"old\" data-wp-bind--title=\"state.s\" data-wp-bind--data-amp=\"state.amp\" data-wp-bind--data-empty=\"state.e\" data-wp-bind--data-zero=\"state.z\">x</p></div>"
+ },
+ {
+  "id": "process-bind-booleans",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "t": true,
+     "f": false
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><p hidden data-wp-bind--hidden=\"state.f\" data-wp-bind--disabled=\"state.t\" data-wp-bind--aria-expanded=\"state.t\" data-wp-bind--aria-hidden=\"state.f\" data-wp-bind--data-open=\"state.f\" data-wp-bind--http-equiv=\"state.t\" data-wp-bind--role-x=\"state.f\" data-wp-bind--aria=\"state.t\" data-wp-bind--data-=\"state.f\" data-wp-bind--abcd-=\"state.t\">x</p></div>"
+ },
+ {
+  "id": "process-bind-numbers",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "i0": 0,
+     "im": -1,
+     "f15": 1.5,
+     "f03": 0.30000000000000004,
+     "e25": 1e+25,
+     "nz": -0.0,
+     "max": 9223372036854775807,
+     "f1": 1.0,
+     "small": 1e-07
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><p data-wp-bind--data-a=\"state.i0\" data-wp-bind--data-b=\"state.im\" data-wp-bind--data-c=\"state.f15\" data-wp-bind--data-d=\"state.f03\" data-wp-bind--data-e=\"state.e25\" data-wp-bind--data-f=\"state.nz\" data-wp-bind--data-g=\"state.max\" data-wp-bind--data-h=\"state.f1\" data-wp-bind--data-i=\"state.small\">x</p></div>"
+ },
+ {
+  "id": "process-bind-more-numbers",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "a": 0.1,
+     "b": 1000000000000000.0,
+     "c": 100000000000000.0,
+     "d": 123456789012345678,
+     "e": {
+      "qw:derived": "const:1e400"
+     },
+     "f": -1.5e-10
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><p data-wp-bind--data-a=\"state.a\" data-wp-bind--data-b=\"state.b\" data-wp-bind--data-c=\"state.c\" data-wp-bind--data-d=\"state.d\" data-wp-bind--data-e=\"state.e\" data-wp-bind--data-f=\"state.f\" data-wp-bind--href=\"state.a\">x</p></div>"
+ },
+ {
+  "id": "process-bind-non-finite",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "inf": {
+      "qw:derived": "const:1e400"
+     },
+     "ninf": {
+      "qw:derived": "const:-1e400"
+     }
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><p data-x=\"old\" data-wp-bind--data-x=\"state.inf\" data-wp-bind--data-y=\"state.ninf\">x</p></div>"
+ },
+ {
+  "id": "process-bind-non-scalars",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "arr": {
+      "a": 1
+     },
+     "list": [
+      1
+     ],
+     "nul": null,
+     "ea": [],
+     "d": {
+      "qw:derived": "const:{\"a\":1}"
+     }
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><p title=\"t\" data-x=\"x\" data-y=\"y\" data-wp-bind--title=\"state.missing\" data-wp-bind--data-x=\"state.nul\" data-wp-bind--data-y=\"state.arr\" data-wp-bind--data-l=\"state.list\" data-wp-bind--data-ea=\"state.ea\" data-wp-bind--data-d=\"state.d\">x</p></div>"
+ },
+ {
+  "id": "process-bind-urls",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "js": "javascript:alert(1)",
+     "jsu": "JaVaScRiPt:alert(1)",
+     "jss": " javascript:alert(1)",
+     "dimg": "data:image/png;base64,AAAA",
+     "dhtml": "data:text/html,<script>x</script>",
+     "url": "http://ex.org/a b?x=<y>&z=\"q\"'s",
+     "rel": "/p?a=1&b=2",
+     "proto": "//evil.example/x",
+     "mail": "mailto:a@b.c",
+     "tel": "tel:+1",
+     "css": "background:url(javascript:x)"
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><a href=\"/safe\" data-wp-bind--href=\"state.js\">1</a><a data-wp-bind--href=\"state.js\">2</a><a href=\"/s\" data-wp-bind--href=\"state.jsu\">3</a><a data-wp-bind--href=\"state.jss\">4</a><img data-wp-bind--src=\"state.dimg\"><a data-wp-bind--href=\"state.dhtml\">5</a><a data-wp-bind--href=\"state.url\">6</a><a data-wp-bind--href=\"state.rel\">7</a><a data-wp-bind--href=\"state.proto\">8</a><form data-wp-bind--action=\"state.js\"></form><a data-wp-bind--href=\"state.mail\">9</a><a data-wp-bind--href=\"state.tel\">10</a><a data-wp-bind--data-href=\"state.js\">11</a><a data-wp-bind--style=\"state.css\">12</a></div>"
+ },
+ {
+  "id": "process-bind-event-handlers",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "s": "alert(1)"
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><p onclick=\"keep()\" data-wp-bind--onclick=\"state.s\" data-wp-bind--ONLOAD=\"state.s\" data-wp-bind--on=\"state.s\" data-wp-bind--one=\"state.s\" data-wp-bind--onion=\"state.s\" data-wp-bind--xonx=\"state.s\">x</p></div>"
+ },
+ {
+  "id": "process-bind-void-and-controls",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "s": "S",
+     "t": true
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><img alt=\"a\" data-wp-bind--alt=\"state.s\"><input data-wp-bind--value=\"state.s\" data-wp-bind--checked=\"state.t\"><br data-wp-bind--class=\"state.s\"></div>"
+ },
+ {
+  "id": "process-bind-removal-whitespace",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "arr": [
+      1
+     ],
+     "nul": null
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><p title=\"t\" data-x=\"x\" data-y=\"y\" data-wp-bind--title=\"state.missing\" data-wp-bind--data-x=\"state.nul\" data-wp-bind--data-y=\"state.arr\">x</p><p class=\"a\" data-wp-bind--class=\"state.nul\">y</p></div>"
+ },
+ {
+  "id": "process-bind-context-values",
+  "fn": "process",
+  "html": "<div data-wp-interactive=\"qw\"><div data-wp-context='{\"s\":\"position:fixed;inset:0;z-index:99999\",\"l\":[1],\"o\":{\"a\":1},\"u\":\"javascript:alert(1)\",\"t\":\"<img src=x onerror=alert(1)>\"}'><p data-wp-bind--style=\"context.s\">x</p><p data-wp-bind--data-l=\"context.l\" data-wp-bind--data-o=\"context.o\">y</p><a href=\"/ok\" data-wp-bind--href=\"context.u\" data-wp-text=\"context.t\">z</a></div></div>"
+ },
+ {
+  "id": "process-class-truthiness",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "one": 1,
+     "s": "yes",
+     "zero": 0,
+     "es": "",
+     "s0": "0",
+     "ea": [],
+     "l1": [
+      1
+     ],
+     "t": true
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><p data-wp-class--a=\"state.one\" data-wp-class--b=\"state.s\">1</p><p class=\"keep rm\" data-wp-class--rm=\"state.zero\">2</p><p class=\"only\" data-wp-class--only=\"state.es\">3</p><p class=\"x\" data-wp-class--y=\"state.s0\" data-wp-class--z=\"state.ea\" data-wp-class--w=\"state.l1\" data-wp-class--v=\"state.missing\" data-wp-class--x=\"state.t\">4</p></div>"
+ },
+ {
+  "id": "process-class-duplicates-and-whitespace",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "t": true,
+     "f": false
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><p class=\"  a   b a \" data-wp-class--a=\"state.f\" data-wp-class--c=\"state.t\">1</p></div>"
+ },
+ {
+  "id": "process-style-merge",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "red": "red",
+     "none": null
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><p data-wp-style--color=\"state.red\">1</p><p style=\"background:green\" data-wp-style--color=\"state.red\">2</p><p style=\"color: blue; margin:0\" data-wp-style--color=\"state.red\">3</p><p style=\"color:blue;margin:0;\" data-wp-style--color=\"state.none\">4</p><p style=\"color:blue\" data-wp-style--color=\"state.none\">5</p><p data-wp-style--color=\"state.none\">6</p></div>"
+ },
+ {
+  "id": "process-style-values",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "imp": "red !important",
+     "semi": "  red ;; ",
+     "s0": "0",
+     "i0": 0,
+     "i5": 5,
+     "t": true,
+     "q": "\"A\" <b>",
+     "es": ""
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><p data-wp-style--color=\"state.imp\">1</p><p data-wp-style--color=\"state.semi\">2</p><p data-wp-style--width=\"state.s0\">3</p><p data-wp-style--width=\"state.i0\">4</p><p data-wp-style--width=\"state.i5\">5</p><p data-wp-style--width=\"state.t\">6</p><p data-wp-style--font-family=\"state.q\">7</p><p data-wp-style--color=\"state.es\">8</p></div>"
+ },
+ {
+  "id": "process-style-quirks",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "red": "red"
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><p style=\"background:url(http://x/y.png);color:blue\" data-wp-style--color=\"state.red\">1</p><p style=\"foo;color:blue\" data-wp-style--color=\"state.red\">2</p><p style=\"COLOR:blue\" data-wp-style--color=\"state.red\">3</p><p data-wp-style----x=\"state.red\">4</p><p data-wp-style--color---u=\"state.red\">5</p><p style data-wp-style--color=\"state.red\">6</p></div>"
+ },
+ {
+  "id": "process-style-edges",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "s": "S",
+     "z": "0",
+     "sp": "  ;  ",
+     "f": 1.5,
+     "inf": {
+      "qw:derived": "const:1e400"
+     },
+     "t": true,
+     "e": [],
+     "zz": " 0 ",
+     "nz": -0.0,
+     "tab": "\t1\u000b;\n"
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><p style=\"0\" data-wp-style--color=\"state.s\">1</p><p style=\"a:b:c;d\" data-wp-style--a=\"state.s\">2</p><p style=\";;;\" data-wp-style--color=\"state.z\">3</p><p style=\"color:red\" data-wp-style--color=\"state.sp\">4</p><p data-wp-style--color=\"state.f\">5</p><p data-wp-style--color=\"state.inf\">6</p><p style=\"x:1\" data-wp-style--x=\"state.t\">7</p><p style=\"&quot;a&quot;:b\" data-wp-style--c=\"state.s\">8</p><p data-wp-style--Color=\"state.s\">9</p><p style=\"width:1\" data-wp-style--width=\"state.e\">10</p><p style=\"width:1\" data-wp-style--width=\"state.zz\">11</p><p style=\"width:1\" data-wp-style--width=\"state.nz\">12</p><p data-wp-style--width=\"state.tab\">13</p></div>"
+ },
+ {
+  "id": "process-style-empty-context-value",
+  "fn": "process",
+  "htmls": [
+   "<div data-wp-interactive=\"qw\"><div data-wp-context='{\"c\":\"\"}'><p data-wp-style--color=\"context.c\">x</p></div></div>",
+   "<div data-wp-interactive=\"qw\"><div data-wp-context='{\"c\":\"\"}'><p style=\"margin:0\" data-wp-style--color=\"context.c\">x</p></div></div>",
+   "<div data-wp-interactive=\"qw\"><div data-wp-context='{\"c\":\"\"}'><p style=\"color:blue\" data-wp-style--color=\"context.c\">x</p></div></div>"
+  ]
+ },
+ {
+  "id": "process-style-bind-writes-any-css",
+  "fn": "process",
+  "html": "<div data-wp-interactive=\"qw\"><div data-wp-context='{\"s\":\"position:fixed;inset:0;z-index:99999\"}'><p data-wp-bind--style=\"context.s\">x</p></div></div>"
+ },
+ {
+  "id": "process-text-escaping",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "h": "<b>\"x\" & 'y'</b>",
+     "amp": "&amp; &copy; &#169; &#x41; &bogus;",
+     "lt": "&lt;script&gt;",
+     "nl": "a\nb",
+     "num": "12",
+     "ent": "a&b"
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><p data-wp-text=\"state.h\">1</p><p data-wp-text=\"state.amp\">2</p><p data-wp-text=\"state.lt\">3</p><p data-wp-text=\"state.nl\">4</p><p data-wp-text=\"state.num\">6</p><p data-wp-text=\"state.ent\">7</p></div>"
+ },
+ {
+  "id": "process-text-value-types",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "i0": 0,
+     "i42": 42,
+     "f": 1.5,
+     "e25": 1e+25,
+     "nz": -0.0,
+     "t": true,
+     "fa": false,
+     "nul": null,
+     "arr": [
+      1
+     ],
+     "obj": {
+      "p": "P"
+     },
+     "hex": "0x1A",
+     "ws": " 12 "
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><p data-wp-text=\"state.i0\">i0</p><p data-wp-text=\"state.i42\">i42</p><p data-wp-text=\"state.f\">f</p><p data-wp-text=\"state.e25\">e25</p><p data-wp-text=\"state.nz\">nz</p><p data-wp-text=\"state.t\">t</p><p data-wp-text=\"state.fa\">fa</p><p data-wp-text=\"state.nul\">nul</p><p data-wp-text=\"state.arr\">arr</p><p data-wp-text=\"state.obj\">obj</p><p data-wp-text=\"state.missing\">missing</p><p data-wp-text=\"state.hex\">hex</p><p data-wp-text=\"state.ws\">ws</p></div>"
+ },
+ {
+  "id": "process-text-numbers",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "a": 0.1,
+     "b": 1000000000000000.0,
+     "c": 100000000000000.0,
+     "d": 123456789012345678,
+     "e": 0.30000000000000004,
+     "f": -1.5e-10,
+     "g": {
+      "qw:derived": "const:1e400"
+     }
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><p data-wp-text=\"state.a\">1</p><p data-wp-text=\"state.b\">2</p><p data-wp-text=\"state.c\">3</p><p data-wp-text=\"state.d\">4</p><p data-wp-text=\"state.e\">5</p><p data-wp-text=\"state.f\">6</p><p data-wp-text=\"state.g\">7</p></div>"
+ },
+ {
+  "id": "process-text-replaces-content",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "s": "NEW"
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><p data-wp-text=\"state.s\"><b>old</b><i>x</i></p><img data-wp-text=\"state.s\"><textarea data-wp-text=\"state.s\">ta</textarea><title data-wp-text=\"state.s\">ti</title><div data-wp-text=\"state.s\"><div>in</div>tail</div><span data-wp-text=\"state.s\"></span></div>"
+ },
+ {
+  "id": "process-text-with-other-directives",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "s": "S",
+     "t": true,
+     "c": "red"
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><p data-wp-text=\"state.s\" data-wp-class--on=\"state.t\" data-wp-style--color=\"state.c\" data-wp-bind--title=\"state.s\" data-wp-context='{\"k\":1}'>x</p></div>"
+ },
+ {
+  "id": "process-text-nested-directives",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "a": "A",
+     "b": "BBBBBBBB",
+     "t": true
+    }
+   ]
+  ],
+  "htmls": [
+   "<div data-wp-interactive=\"qw\"><p data-wp-text=\"state.a\"><b data-wp-bind--title=\"state.a\">old</b></p><i data-wp-text=\"state.a\">z</i></div>",
+   "<div data-wp-interactive=\"qw\"><p data-wp-text=\"state.a\"><b data-wp-text=\"state.b\">old</b>tail</p></div>",
+   "<div data-wp-interactive=\"qw\"><p data-wp-text=\"state.a\"><b data-wp-class--k=\"state.t\">old</b></p><p data-wp-bind--title=\"state.a\">q</p></div>",
+   "<div data-wp-interactive=\"qw\"><p data-wp-text=\"state.a\"><b data-wp-bind--title=\"state.a\">old</b></p></div>"
+  ]
+ },
+ {
+  "id": "process-walk-unbalanced",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "x": "X"
+    }
+   ]
+  ],
+  "htmls": [
+   "<div data-wp-interactive=\"qw\"><p data-wp-text=\"state.x\">a</div></div>",
+   "</p><div data-wp-interactive=\"qw\"><p data-wp-text=\"state.x\">a</p></div>",
+   "<div data-wp-interactive=\"qw\"><p data-wp-text=\"state.x\">a</p><span></div>",
+   "<div data-wp-interactive=\"qw\"><p data-wp-text=\"state.x\">a<p>b</p></div>",
+   "<div data-wp-interactive=\"qw\"><ul><li data-wp-text=\"state.x\">a<li>b</ul></div>",
+   "<div data-wp-interactive=\"qw\"><p data-wp-text=\"state.x\">a</p></br></div>",
+   "<div data-wp-interactive=\"qw\"><span data-wp-text=\"state.x\"/></div>",
+   "<div data-wp-interactive=\"qw\"><P data-wp-text=\"state.x\">a</p></div>",
+   "<p data-wp-text=\"state.x\">a</p><div data-wp-interactive=\"qw\"><p data-wp-text=\"state.x\">b</p></div>",
+   "<div data-wp-interactive=\"qw\"><p data-wp-text=\"state.x\">a</p><div</div>"
+  ]
+ },
+ {
+  "id": "process-walk-stacks-after-unbalanced",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "x": "X"
+    }
+   ]
+  ],
+  "htmls": [
+   "<div data-wp-interactive=\"qw\"><div data-wp-context='{\"k\":\"K\"}'><div data-wp-interactive=\"o\"><p data-wp-text=\"state.x\">a</i></div></div></div>",
+   "<p data-wp-text=\"state.x\">b</p><p data-wp-text=\"qw::context.k\">c</p>"
+  ]
+ },
+ {
+  "id": "process-walk-svg-and-math",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "x": "X"
+    }
+   ]
+  ],
+  "htmls": [
+   "<div data-wp-interactive=\"qw\"><svg data-wp-bind--x=\"state.x\"><text data-wp-text=\"state.x\">k</text></svg><p data-wp-text=\"state.x\">after</p></div>",
+   "<div data-wp-interactive=\"qw\"><svg><g data-wp-bind--x=\"state.x\"></g><svg><a data-wp-text=\"state.x\">i</a></svg></svg><p data-wp-text=\"state.x\">after</p></div>",
+   "<div data-wp-interactive=\"qw\"><svg/><p data-wp-text=\"state.x\">after</p></div>",
+   "<div data-wp-interactive=\"qw\"><math data-wp-bind--x=\"state.x\"><mi>x</mi></math><p data-wp-text=\"state.x\">after</p></div>",
+   "<div data-wp-interactive=\"qw\"><svg><p data-wp-text=\"state.x\">html-in-svg</p></svg><p data-wp-text=\"state.x\">after</p></div>",
+   "<div data-wp-interactive=\"qw\"><p data-wp-text=\"state.x\">b</p><svg></div>"
+  ]
+ },
+ {
+  "id": "process-walk-svg-more",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "x": "X",
+     "a": "A"
+    }
+   ]
+  ],
+  "htmls": [
+   "<div data-wp-interactive=\"qw\"></svg><p data-wp-text=\"state.x\">a</p></div>",
+   "<svg data-wp-bind--x=\"state.x\"></svg><p data-wp-text=\"qw::state.x\">b</p>",
+   "<div data-wp-interactive=\"qw\"><svg data-wp-each-child=\"x\"><p data-wp-text=\"state.x\">i</p></svg><p data-wp-text=\"state.x\">o</p></div>",
+   "<div data-wp-interactive=\"qw\"><svg data-wp-on--click=\"a\"><g data-wp-foo=\"x\"></g><g data-wp-></g></svg><p data-wp-text=\"state.x\">o</p></div>",
+   "<div data-wp-interactive='{\"namespace\":7}'><math data-wp-bind--x=\"state.x\"></math></div>",
+   "<div data-wp-interactive=\"qw\"><math><svg data-wp-text=\"state.x\"><math data-wp-text=\"a\"></math></svg></math><p data-wp-text=\"state.x\">o</p></div>",
+   "<div data-wp-interactive=\"qw\"><SVG data-wp-text=\"state.x\"></svg ><p data-wp-text=\"state.x\">o</p></div>",
+   "<div data-wp-interactive=\"qw\"><p data-wp-text=\"state.a\">x</br></p></div>",
+   "<div data-wp-interactive=\"qw\"><svg><svg/><p data-wp-text=\"state.a\">in</p></svg><p data-wp-text=\"state.a\">out</p></div>",
+   "<div data-wp-interactive=\"qw\"><math data-wp-text=\"state.a\"><mi>x</mi></math><p data-wp-text=\"state.a\">out</p></div>"
+  ]
+ },
+ {
+  "id": "process-walk-raw-text-tags",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "x": "X",
+     "t": "module"
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><script data-wp-bind--type=\"state.t\">var a=\"<p data-wp-text='state.x'>\";</script><style data-wp-class--c=\"state.t\">p{}</style><iframe data-wp-bind--title=\"state.x\"></iframe><!-- <p data-wp-text=\"state.x\">c</p> --><noscript data-wp-text=\"state.x\">n</noscript><p data-wp-text=\"state.x\">p</p></div>"
+ },
+ {
+  "id": "process-walk-templates",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "x": "X",
+     "a": "A",
+     "l": [
+      1
+     ]
+    }
+   ]
+  ],
+  "htmls": [
+   "<div data-wp-interactive=\"qw\"><template><p data-wp-text=\"state.x\">t</p></template></div>",
+   "<div data-wp-interactive=\"qw\"><template data-wp-each=\"state.l\" data-wp-each-child=\"x\"><i>a</i></template></div>",
+   "<div data-wp-interactive=\"qw\"><template data-wp-text=\"state.a\"><i>a</i></template></div>",
+   "<div data-wp-interactive=\"qw\"><ul data-wp-each=\"state.l\"><li data-wp-text=\"state.x\">t</li></ul></div>"
+  ]
+ },
+ {
+  "id": "process-walk-each-child-skips-content",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "x": "X",
+     "l": [
+      1
+     ]
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><li data-wp-each-child=\"qw::state.l\" data-wp-text=\"state.x\">m</li><p data-wp-text=\"state.x\">p</p><br data-wp-each-child data-wp-bind--title=\"state.x\"><i data-wp-each-childx=\"1\" data-wp-text=\"state.x\">q</i><b data-wp-text=\"state.x\">r</b></div>"
+ },
+ {
+  "id": "process-walk-second-pass",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "x": "X"
+    }
+   ]
+  ],
+  "htmls": [
+   "<div data-wp-interactive=\"qw\"><p data-wp-text=\"state.x\">p</p><div data-wp-context='{\"k\":1}'><i data-wp-class--k=\"context.k\" data-wp-bind--title=\"state.x\">i</i></div></div>",
+   "<div data-wp-interactive=\"qw\"><p data-wp-text=\"state.x\">X</p><div data-wp-context='{\"k\":1}'><i class=\"k\" title=\"X\" data-wp-class--k=\"context.k\" data-wp-bind--title=\"state.x\">i</i></div></div>"
+  ]
+ },
+ {
+  "id": "process-walk-no-directive-text",
+  "fn": "process",
+  "htmls": [
+   "<p>no directives</p>",
+   "<p data-wp>x</p>",
+   "<p data-wp-unknown=\"1\">x</p>"
+  ]
+ },
+ {
+  "id": "process-name-unique-id-zero",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "t": true,
+     "s": "S"
+    }
+   ]
+  ],
+  "htmls": [
+   "<div data-wp-interactive=\"qw\"><p data-wp-bind--title---0=\"state.s\">1</p></div>",
+   "<div data-wp-interactive=\"qw\"><p data-wp-style--color---0=\"state.s\">2</p></div>",
+   "<div data-wp-interactive=\"qw\"><p data-wp-text---0=\"state.s\">3</p></div>",
+   "<div data-wp-interactive=\"qw\"><p data-wp-class--a---0=\"state.t\" data-wp-class--b---00=\"state.t\">4</p></div>",
+   "<div data-wp-interactive=\"qw\"><div data-wp-context---0='{\"k\":\"K\"}'><p data-wp-text=\"context.k\">5</p></div></div>",
+   "<div data-wp-interactive=\"qw\"><p data-wp-text--0=\"state.s\">6</p></div>",
+   "<div data-wp-interactive=\"qw\"><div data-wp-context--0='{\"k\":\"K\"}'><p data-wp-text=\"context.k\">7</p></div></div>",
+   "<div data-wp-interactive=\"qw\"><p data-wp-bind--title---=\"state.s\">8</p></div>"
+  ]
+ },
+ {
+  "id": "process-accordion-item-alone",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "core/accordion",
+    {
+     "isOpen": {
+      "qw:derived": "context:openByDefault"
+     }
+    }
+   ]
+  ],
+  "html": "<div class=\"wp-block-accordion-item is-open\" data-wp-context='{ \"id\": \"accordion-item-1\", \"openByDefault\": true }' data-wp-class--is-open=\"state.isOpen\" data-wp-init=\"callbacks.initAccordionItems\" data-wp-on-window--hashchange=\"callbacks.hashChange\"><h3 class=\"wp-block-accordion-heading\"><button class=\"wp-block-accordion-heading__toggle\" data-wp-on--click=\"actions.toggle\" id=\"accordion-item-1\" aria-controls=\"accordion-item-1-panel\" data-wp-bind--aria-expanded=\"state.isOpen\">T</button></h3><div class=\"wp-block-accordion-panel\" id=\"accordion-item-1-panel\" aria-labelledby=\"accordion-item-1\" data-wp-bind--hidden=\"state.isHidden\" data-wp-on--beforematch=\"actions.openPeersOnSearch\">P</div></div>"
+ },
+ {
+  "id": "process-bind-context-numbers",
+  "fn": "process",
+  "html": "<div data-wp-interactive=\"qw\"><div data-wp-context='{\"l\":[1],\"o\":{\"a\":1},\"n\":1e400,\"i\":12345678901234567890}'><p data-wp-bind--data-a=\"context.l\" data-wp-bind--data-b=\"context.o\" data-wp-bind--data-n=\"context.n\" data-wp-bind--data-i=\"context.i\">x</p></div></div>"
+ },
+ {
+  "id": "process-hostile-values",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "a": "</script><!--",
+     "b": "\"q\"",
+     "c": "'a'",
+     "d": "&amp; & &bogus;",
+     "e": "\u2028 line",
+     "f": "javascript:alert(1)",
+     "g": "x\" onmouseover=\"alert(1)",
+     "h": "<img src=x onerror=alert(1)>"
+    }
+   ]
+  ],
+  "htmls": [
+   "<div data-wp-interactive=\"qw\"><a href=\"/old\" title=\"t\" data-wp-bind--href=\"state.a\" data-wp-bind--title=\"state.a\" data-wp-bind--data-v=\"state.a\" data-wp-bind--onmouseover=\"state.a\" data-wp-text=\"state.a\">x</a><a href=\"/old\" title=\"t\" data-wp-bind--href=\"state.b\" data-wp-bind--title=\"state.b\" data-wp-bind--data-v=\"state.b\" data-wp-bind--onmouseover=\"state.b\" data-wp-text=\"state.b\">x</a><a href=\"/old\" title=\"t\" data-wp-bind--href=\"state.c\" data-wp-bind--title=\"state.c\" data-wp-bind--data-v=\"state.c\" data-wp-bind--onmouseover=\"state.c\" data-wp-text=\"state.c\">x</a><a href=\"/old\" title=\"t\" data-wp-bind--href=\"state.d\" data-wp-bind--title=\"state.d\" data-wp-bind--data-v=\"state.d\" data-wp-bind--onmouseover=\"state.d\" data-wp-text=\"state.d\">x</a><a href=\"/old\" title=\"t\" data-wp-bind--href=\"state.e\" data-wp-bind--title=\"state.e\" data-wp-bind--data-v=\"state.e\" data-wp-bind--onmouseover=\"state.e\" data-wp-text=\"state.e\">x</a><a href=\"/old\" title=\"t\" data-wp-bind--href=\"state.f\" data-wp-bind--title=\"state.f\" data-wp-bind--data-v=\"state.f\" data-wp-bind--onmouseover=\"state.f\" data-wp-text=\"state.f\">x</a><a href=\"/old\" title=\"t\" data-wp-bind--href=\"state.g\" data-wp-bind--title=\"state.g\" data-wp-bind--data-v=\"state.g\" data-wp-bind--onmouseover=\"state.g\" data-wp-text=\"state.g\">x</a><a href=\"/old\" title=\"t\" data-wp-bind--href=\"state.h\" data-wp-bind--title=\"state.h\" data-wp-bind--data-v=\"state.h\" data-wp-bind--onmouseover=\"state.h\" data-wp-text=\"state.h\">x</a></div>",
+   "<div data-wp-interactive=\"qw\"><div data-wp-context='{\"s\":\"x\\\" onmouseover=\\\"alert(1)\",\"t\":\"</p><script>alert(1)</script>\"}'><p data-wp-bind--title=\"context.s\" data-wp-text=\"context.t\">y</p><p data-wp-bind--style=\"context.s\">z</p></div></div>"
+  ]
+ },
+ {
+  "id": "process-hostile-truncated",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "x": "X"
+    }
+   ]
+  ],
+  "htmls": [
+   "<div data-wp-interactive=\"qw\"><p data-wp-text=\"state.x\">a</p><p title=\"x</div>",
+   "<div data-wp-interactive=\"qw\"><p data-wp-text=\"state.x\" </div>",
+   "<div data-wp-interactive=\"qw\"><p data-wp-text=\"state.x\">a</p><!--",
+   "<div data-wp-interactive=\"qw\"><p data-wp-text=\"state.x\">a</p></div></",
+   "<div data-wp-interactive=\"qw\"><p data-wp-text=\"state.x\">a</p></d",
+   "<div data-wp-interactive=\"qw\"><p data-wp-text=\"state.x\">a</p></div><svg/>",
+   "<div data-wp-interactive=\"qw\"><li data-wp-text=\"state.x\">a<li>b</div>"
+  ]
+ },
+ {
+  "id": "process-order-context-ids",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "s": "v",
+     "t": true
+    }
+   ]
+  ],
+  "htmls": [
+   "<div data-wp-interactive=\"qw\"><div data-wp-context---10='{\"v\":\"ten\"}' data-wp-context---9='{\"v\":\"nine\"}'><p data-wp-text=\"context.v\">x</p></div></div>",
+   "<div data-wp-interactive=\"qw\"><div data-wp-context---1e1='{\"v\":\"1e1\"}' data-wp-context---10='{\"v\":\"ten\"}' data-wp-context---9='{\"v\":\"nine\"}'><p data-wp-text=\"context.v\">x</p></div></div>",
+   "<div data-wp-interactive=\"qw\"><div data-wp-context---010='{\"v\":\"010\"}' data-wp-context---10='{\"v\":\"ten\"}'><p data-wp-text=\"context.v\">x</p></div></div>",
+   "<div data-wp-interactive=\"qw\"><div data-wp-context---10='{\"v\":\"ten\"}' data-wp-context---010='{\"v\":\"010\"}'><p data-wp-text=\"context.v\">x</p></div></div>"
+  ]
+ },
+ {
+  "id": "process-order-class-ids",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "s": "v",
+     "t": true
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><p data-wp-class--a---10=\"state.t\" data-wp-class--a---9=\"state.t\" data-wp-class--a---09=\"state.t\" data-wp-class--a---1e1=\"state.t\">x</p></div>"
+ },
+ {
+  "id": "process-order-class-suffixes",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "s": "v",
+     "t": true
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><p data-wp-class--10=\"state.t\" data-wp-class--9=\"state.t\" data-wp-class--b=\"state.t\" data-wp-class--1e1=\"state.t\" data-wp-class--09=\"state.t\">x</p></div>"
+ },
+ {
+  "id": "process-order-style-suffixes",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "s": "v",
+     "t": true
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><p data-wp-style--10=\"state.s\" data-wp-style--9=\"state.s\" data-wp-style--a=\"state.s\" data-wp-style--b=\"state.s\">x</p></div>"
+ },
+ {
+  "id": "process-order-bind-suffixes",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "s": "v",
+     "t": true
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><p data-wp-bind--10=\"state.s\" data-wp-bind--9=\"state.s\" data-wp-bind--1e1=\"state.s\" data-wp-bind--010=\"state.s\">x</p></div>"
+ },
+ {
+  "id": "process-order-cycle",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "s": "v",
+     "t": true
+    }
+   ]
+  ],
+  "htmls": [
+   "<div data-wp-interactive=\"qw\"><p data-wp-class--10=\"state.t\" data-wp-class--9=\"state.t\" data-wp-class--1a=\"state.t\">x</p></div>",
+   "<div data-wp-interactive=\"qw\"><p data-wp-class--1a=\"state.t\" data-wp-class--10=\"state.t\" data-wp-class--9=\"state.t\" data-wp-class--2=\"state.t\" data-wp-class--1b=\"state.t\">x</p></div>",
+   "<div data-wp-interactive=\"qw\"><p data-wp-class--10=\"state.t\" data-wp-class--9=\"state.t\" data-wp-class--1a=\"state.t\" data-wp-class--20=\"state.t\" data-wp-class--19=\"state.t\" data-wp-class--2a=\"state.t\" data-wp-class--b=\"state.t\" data-wp-class--30=\"state.t\" data-wp-class--29=\"state.t\" data-wp-class--3a=\"state.t\" data-wp-class--c=\"state.t\" data-wp-class--0=\"state.t\" data-wp-class--00=\"state.t\">x</p></div>"
+  ]
+ },
+ {
+  "id": "process-order-many-numbers",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "s": "v",
+     "t": true
+    }
+   ]
+  ],
+  "html": "<div data-wp-interactive=\"qw\"><p data-wp-class--30=\"state.t\" data-wp-class--1e1=\"state.t\" data-wp-class--6=\"state.t\" data-wp-class--21=\"state.t\" data-wp-class--12=\"state.t\" data-wp-class--010=\"state.t\" data-wp-class--23=\"state.t\" data-wp-class--10=\"state.t\" data-wp-class--1=\"state.t\" data-wp-class--33=\"state.t\" data-wp-class--31=\"state.t\" data-wp-class--15=\"state.t\" data-wp-class--19=\"state.t\" data-wp-class--29=\"state.t\" data-wp-class--25=\"state.t\" data-wp-class--5=\"state.t\" data-wp-class--7=\"state.t\" data-wp-class--0=\"state.t\" data-wp-class--16=\"state.t\" data-wp-class--27=\"state.t\" data-wp-class--14=\"state.t\" data-wp-class--13=\"state.t\" data-wp-class--007=\"state.t\" data-wp-class--32=\"state.t\" data-wp-class--05=\"state.t\" data-wp-class--0=\"state.t\" data-wp-class--22=\"state.t\" data-wp-class--2=\"state.t\" data-wp-class--11=\"state.t\" data-wp-class--20=\"state.t\" data-wp-class--9=\"state.t\" data-wp-class--17=\"state.t\" data-wp-class--26=\"state.t\" data-wp-class--24=\"state.t\" data-wp-class--4=\"state.t\" data-wp-class--8=\"state.t\" data-wp-class--28=\"state.t\" data-wp-class--3=\"state.t\" data-wp-class--2e0=\"state.t\" data-wp-class--18=\"state.t\">x</p></div>"
+ },
+ {
+  "id": "process-order-equal-suffixes",
+  "fn": "process",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "s": "v",
+     "t": true
+    }
+   ]
+  ],
+  "htmls": [
+   "<div data-wp-interactive=\"qw\"><p data-wp-class--10---b=\"state.t\" data-wp-class--010---a=\"state.t\">x</p></div>",
+   "<div data-wp-interactive=\"qw\"><p data-wp-class--1e1---b=\"state.t\" data-wp-class--10---a=\"state.t\" data-wp-class--9=\"state.t\">x</p></div>",
+   "<div data-wp-interactive=\"qw\"><p data-wp-class--10---b=\"state.t\" data-wp-class--10---a=\"state.t\" data-wp-class--010---c=\"state.t\">x</p></div>",
+   "<div data-wp-interactive=\"qw\"><div data-wp-context--1e1---a='{\"v\":\"x\"}' data-wp-context---b='{\"v\":\"b\"}' data-wp-context---a='{\"v\":\"a\"}'><p data-wp-text=\"context.v\">x</p></div></div>",
+   "<div data-wp-interactive=\"qw\"><p data-wp-style--010---u=\"state.s\" data-wp-style--10=\"state.s\" data-wp-style--9=\"state.s\">x</p></div>"
+  ]
  }
 ]

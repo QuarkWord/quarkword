@@ -32,7 +32,7 @@ class InteractivityParityTest {
     static final List<String> ASPECTS = List.of("out", "returns", "data", "dataJson", "notices");
 
     /** The least number of comparisons a complete run makes. */
-    static final int MIN_COMPARISONS = 1;
+    static final int MIN_COMPARISONS = 1000;
 
     private static final JsonNodeFactory NODES = JsonNodeFactory.instance;
 
@@ -97,7 +97,43 @@ class InteractivityParityTest {
                     c.deepCopy().put("id", "context-deep-ns-" + depth).put("namespace", "my/ns");
             cases.add(named);
         }
+        cases.addAll(processingCases());
         return cases;
+    }
+
+    /** Processing cases too large to write by hand: the seek limit, deep contexts, deep elements, deep JSON. */
+    static List<ObjectNode> processingCases() {
+        List<ObjectNode> cases = new ArrayList<>();
+        ObjectNode x = NODES.objectNode().put("x", "X");
+        ArrayNode seeks = processCase(cases, "process-text-seek-limit", x);
+        for (int n : new int[] {999, 1000, 1001, 1100}) {
+            seeks.add(Functions.wrap("<p data-wp-text=\"state.x\">.</p>".repeat(n)));
+        }
+        ArrayNode contexts = processCase(cases, "process-context-deep-512-5000", null);
+        for (int n : new int[] {512, 5000}) {
+            contexts.add(Functions.deepContexts(n));
+        }
+        ArrayNode json = processCase(cases, "process-context-json-depth", null);
+        for (int n : new int[] {511, 512, 513}) {
+            json.add(Functions.wrap("<div data-wp-context='" + Functions.deepJson(n)
+                    + "'><p data-wp-bind--data-ok=\"!context.a\">x</p></div>"));
+        }
+        processCase(cases, "process-walk-deep-divs", x).add(Functions.deepDivs(10_000));
+        processCase(cases, "process-hostile-deep-divs", x).add(Functions.deepDivs(100_000));
+        processCase(cases, "process-hostile-less-than-signs", x)
+                .add(Functions.wrap("<p data-wp-text=\"state.x\">x</p>" + "<".repeat(1_000_000)));
+        processCase(cases, "process-hostile-many-suffixes", NODES.objectNode().put("s", "S"))
+                .add(Functions.manySuffixes(10_000));
+        return cases;
+    }
+
+    private static ArrayNode processCase(List<ObjectNode> cases, String id, ObjectNode state) {
+        ObjectNode c = NODES.objectNode().put("id", id).put("fn", "process");
+        if (state != null) {
+            c.putArray("steps").addArray().add("state").add("qw").add(state);
+        }
+        cases.add(c);
+        return c.putArray("htmls");
     }
 
     /** {@code depth} lists nested around the string "x". */

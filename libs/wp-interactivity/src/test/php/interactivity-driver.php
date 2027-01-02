@@ -35,7 +35,9 @@
  *   merge         the steps only (out null);
  *   context_attr  {context, namespace?}: wp_interactivity_data_wp_context(context, namespace), the namespace
  *                 argument left out when the case has none;
- *   self_link     {home?}: get_self_link(), with home_url() answering home when the case has one.
+ *   self_link     {home?}: get_self_link(), with home_url() answering home when the case has one;
+ *   process       {html} or {htmls}: wp_interactivity_process_directives(html) after the steps, out its answer; with
+ *                 htmls each text in order on the same instance, out the list of answers.
  */
 error_reporting(E_ALL & ~E_DEPRECATED);
 if ($argc < 3) {
@@ -237,6 +239,16 @@ try {
                 );
             }
             $answer['out'] = get_self_link();
+            break;
+        case 'process':
+            if (array_key_exists('htmls', $qwCase)) {
+                $answer['out'] = array();
+                foreach ($qwCase['htmls'] as $html) {
+                    $answer['out'][] = wp_interactivity_process_directives($html);
+                }
+            } else {
+                $answer['out'] = wp_interactivity_process_directives($qwCase['html']);
+            }
             break;
         default:
             throw new InvalidArgumentException('unknown fn ' . $qwCase['fn']);
