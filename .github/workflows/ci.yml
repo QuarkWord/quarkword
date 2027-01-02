@@ -144,6 +144,7 @@ jobs:
             integration-tests/core-blocks/target/surefire-reports/TEST-org.quarkword.it.coreblocks.RenderParityDbTest.xml \
             integration-tests/core-blocks/target/surefire-reports/TEST-org.quarkword.it.coreblocks.SingularRenderParityDbTest.xml \
             integration-tests/core-blocks/target/surefire-reports/TEST-org.quarkword.it.coreblocks.PageParityDbTest.xml \
+            integration-tests/theme/target/surefire-reports/TEST-org.quarkword.it.theme.ThemeRestParityDbTest.xml \
             extensions/core-blocks/deployment/target/surefire-reports/TEST-org.quarkword.coreblocks.deployment.ClassicMarkupParityTest.xml \
             extensions/core-blocks/deployment/target/surefire-reports/TEST-org.quarkword.coreblocks.deployment.LbMarkupParityTest.xml \
             extensions/core-blocks/deployment/target/surefire-reports/TEST-org.quarkword.coreblocks.deployment.LbtopMarkupParityTest.xml
