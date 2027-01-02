@@ -17,6 +17,7 @@
 
   <modules>
     <module>php-date</module>
+    <module>php-json</module>
     <module>php-serialize</module>
     <module>php-url</module>
     <module>wp-blocks</module>
