@@ -8,14 +8,10 @@ import java.util.Set;
 
 /**
  * PHP's {@code json_encode($value, $flags)} for a value as {@code json_decode($text, true)} gives it: a PHP list as a
- * JSON list and every other array as an object (an empty array is {@code []}); {@code "} and backslash escaped,
- * {@code \b \f \n \r \t} and the other control characters escaped, every character outside ASCII as the six-character
- * escape of its code point with lower-case hex digits (a pair for a character outside the basic plane); {@code /} as
- * {@code \/} unless {@code JSON_UNESCAPED_SLASHES}; {@code <} and {@code >} as they are unless {@code JSON_HEX_TAG}
- * and {@code &} unless {@code JSON_HEX_AMP}, which write them as the escapes of their code points with upper-case hex
- * digits ({@code 003C}, {@code 003E}, {@code 0026}); integers in decimal (an integer beyond 64 bits as the float PHP
- * reads it as) and floats as the shortest text that reads back as the same float. PHP fails, and so does this writer,
- * on an infinite or NaN number and on more than 512 nested arrays.
+ * JSON list and every other array as an object (an empty array is {@code []}), {@link PhpJson#emptyObject()} as
+ * {@code {}}; strings as {@link PhpJsonText#appendString} writes them under the flags; integers in decimal (an integer
+ * beyond 64 bits as the float PHP reads it as) and floats as the shortest text that reads back as the same float. PHP
+ * fails, and so does this writer, on an infinite or NaN number and on more than 512 nested containers.
  */
 final class PhpJsonWriter {
 
@@ -27,7 +23,8 @@ final class PhpJsonWriter {
     /**
      * The JSON text, or empty where PHP's {@code json_encode} returns {@code false}.
      *
-     * @throws IllegalArgumentException for a node that is not a JSON value (a POJO or binary node)
+     * @throws IllegalArgumentException for a node that is not a JSON value (a POJO node other than
+     *     {@link PhpJson#emptyObject()}, or a binary node)
      */
     static Optional<String> encode(JsonNode value, Set<PhpJson.Flag> flags) {
         StringBuilder out = new StringBuilder();
@@ -67,6 +64,15 @@ final class PhpJsonWriter {
             }
             case BOOLEAN -> out.append(v.booleanValue());
             case NULL, MISSING -> out.append("null");
+            case POJO -> {
+                if (!PhpJson.isEmptyObject(v)) {
+                    throw new IllegalArgumentException("not a JSON value: " + v.getNodeType());
+                }
+                if (depth >= MAX_DEPTH) {
+                    return false;
+                }
+                out.append("{}");
+            }
             default -> throw new IllegalArgumentException("not a JSON value: " + v.getNodeType());
         }
         return true;

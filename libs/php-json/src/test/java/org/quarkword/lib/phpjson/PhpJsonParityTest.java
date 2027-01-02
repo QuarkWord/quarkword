@@ -27,7 +27,7 @@ import org.quarkword.testing.wporacle.WordPressSources;
 
 /**
  * Compares this library with PHP 8.4 (testing/wp-oracle, plain PHP through {@code src/test/php/json-driver.php}):
- * {@code json_encode} of every value of {@link PhpJsonTest} under every set of the three flags, and
+ * {@code json_encode} of every value of {@link PhpJsonTest} under every set of the seven flags, and
  * {@code json_decode($text, true)} with {@code json_last_error_msg()} on the texts of {@link PhpJsonDecodeTest}.
  * Active only with {@code -Pwp-parity}.
  */
@@ -38,8 +38,11 @@ class PhpJsonParityTest {
     static final Path SKIPS = Path.of("src/test/resources/wp-parity-skip.txt");
     static final Path FAILURES = Path.of("target/wp-parity-failures.json");
 
-    /** Every comparison of the run: 16 values under 8 flag sets, and a value and a message per decoded text. */
-    static final int MIN_COMPARISONS = 128 + 2 * 49;
+    /** The values encoded under each flag set. */
+    static final int VALUES = PhpJsonTest.VALUES.size() + PhpJsonTest.FLOATS.size() + PhpJsonTest.OBJECTS.size();
+
+    /** Every comparison of the run: 24 values under 128 flag sets, and a value and a message per decoded text. */
+    static final int MIN_COMPARISONS = 24 * 128 + 2 * 49;
 
     private static final JsonNodeFactory NODES = JsonNodeFactory.instance;
 
@@ -126,6 +129,16 @@ class PhpJsonParityTest {
                 values.put(id, NODES.numberNode(d));
                 caseFlags.put(id, flags);
             }
+            for (Map.Entry<String, String> e : PhpJsonTest.OBJECTS.entrySet()) {
+                String id = "encode/" + e.getKey() + "/" + tag;
+                ObjectNode in = NODES.objectNode().put("fn", "json_encode");
+                in.set("value", PhpJsonTest.withObjects(e.getValue(), NODES.textNode(PhpJsonTest.EMPTY_OBJECT_MARK)));
+                in.put("empty_object", PhpJsonTest.EMPTY_OBJECT_MARK);
+                in.set("flags", flagNames(flags));
+                batch.add(new PhpOracle.Case(id, in));
+                values.put(id, PhpJsonTest.withEmptyObjects(e.getValue()));
+                caseFlags.put(id, flags);
+            }
         }
         List<String> decodeIds = new ArrayList<>();
         for (int i = 0; i < DECODE_TEXTS.size(); i++) {
@@ -165,7 +178,7 @@ class PhpJsonParityTest {
         }
         System.out.println("lib-php-json parity: " + batch.size() + " cases, " + run.comparisons() + " comparisons, "
                 + run.mismatches().size() + " differences; json_encode " + encodes + ", json_decode " + decodes);
-        assertThat(encodes).isEqualTo(128);
+        assertThat(encodes).isEqualTo(VALUES * 128);
         run.assertParity(MIN_COMPARISONS);
     }
 
