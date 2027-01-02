@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.quarkword.lib.phpjson.PhpJson;
 
 /**
  * WordPress's {@code remove_insecure_properties} on QuarkWord's own input: every expected value is WordPress's answer
@@ -68,7 +69,7 @@ class InsecurePropertiesTest {
         content.put("version", 3);
         content.put("isGlobalStylesUserThemeJSON", true);
         content.setAll((ObjectNode) SheetFixtures.json(HOSTILE_USER));
-        return PhpJsonWriter.encode(content, GlobalStylesFilter.FLAGS).orElseThrow();
+        return PhpJson.encode(content, GlobalStylesFilter.FLAGS).orElseThrow();
     }
 
     private static String removed(String data, boolean canEditCss) {

@@ -1,0 +1,5 @@
+# Deliberate differences between lib-php-json and PHP 8.4; labels are the rows of the README's "Differences from
+# WordPress" table. Format: <case-id-or-glob> <aspect-or-glob> <label> <reason>.
+# "none" documents a difference no oracle case can show. Any other entry whose comparisons all match PHP, or that
+# matches no comparison, fails the build: delete it.
+none none D1 a lone surrogate in a Java string is written as its escape; a PHP string cannot hold one, and json_encode fails on invalid UTF-8

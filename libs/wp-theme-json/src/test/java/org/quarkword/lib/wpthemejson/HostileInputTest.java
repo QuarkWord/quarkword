@@ -13,6 +13,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
+import org.quarkword.lib.phpjson.PhpJson;
 
 /**
  * Hostile input never hangs, overflows the stack or throws past the API: each entry point finishes within a time bound
@@ -734,9 +735,7 @@ class HostileInputTest {
         assertThat(bounded("caps on a 100,000-level tree", size, () -> new UserDataLimits(0, 64).check(built)))
                 .isPresent();
         assertThat(bounded(
-                        "encoding a 100,000-level tree",
-                        size,
-                        () -> PhpJsonWriter.encode(built, GlobalStylesFilter.FLAGS)))
+                        "encoding a 100,000-level tree", size, () -> PhpJson.encode(built, GlobalStylesFilter.FLAGS)))
                 .isEmpty();
     }
 

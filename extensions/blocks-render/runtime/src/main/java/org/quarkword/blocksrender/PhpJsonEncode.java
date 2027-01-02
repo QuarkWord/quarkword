@@ -5,7 +5,7 @@ import java.util.EnumSet;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import org.quarkword.lib.wpthemejson.PhpJson;
+import org.quarkword.lib.phpjson.PhpJson;
 
 /**
  * The text WordPress's {@code wp_json_encode} writes for a value with the default flags, for the hashes that are
@@ -25,7 +25,8 @@ import org.quarkword.lib.wpthemejson.PhpJson;
  * {@code \u003C} and {@code >} as {@code \u003E} (upper-case digits, as PHP writes them), and
  * {@code JSON_UNESCAPED_SLASHES} writes {@code /} as it is.
  *
- * <p>The writer is the theme.json library's {@link PhpJson}, which WordPress's global styles content filter uses too.
+ * <p>The writer is the shared PHP JSON library's {@link PhpJson}, which the theme.json library's global styles content
+ * filter uses too.
  */
 public final class PhpJsonEncode {
 

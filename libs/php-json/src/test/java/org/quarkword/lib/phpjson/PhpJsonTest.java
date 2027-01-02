@@ -1,11 +1,10 @@
-package org.quarkword.lib.wpthemejson;
+package org.quarkword.lib.phpjson;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
@@ -14,12 +13,11 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
-import org.quarkword.lib.wpthemejson.PhpJson.Flag;
+import org.quarkword.lib.phpjson.PhpJson.Flag;
 
 /**
  * PHP's {@code json_encode} under every set of the three flags WordPress passes, the default flags included: the
- * expected texts are php 8.4's for {@code json_decode(<the same JSON>, true)}, and the parity test asks WordPress's
+ * expected texts are php 8.4's for {@code json_decode(<the same JSON>, true)}, and {@link PhpJsonParityTest} asks
  * php for each value under each flag set.
  */
 class PhpJsonTest {
@@ -74,7 +72,7 @@ class PhpJsonTest {
      * decoder keeps PHP's default depth (511 nested containers), so the lists nested 512 and 513 deep are built here,
      * as the session's php decodes them with a larger depth.
      */
-    private static JsonNode decoded(String text) {
+    static JsonNode decoded(String text) {
         if (text.startsWith("[[")) {
             JsonNode node = NODES.arrayNode();
             for (int i = 1; i < text.length() / 2; i++) {
@@ -82,7 +80,7 @@ class PhpJsonTest {
             }
             return node;
         }
-        return PhpArrays.decode(text).value().orElseThrow();
+        return PhpJson.decode(text).value().orElseThrow();
     }
 
     private static Optional<String> encoded(String json, Set<Flag> flags) {
@@ -175,54 +173,5 @@ class PhpJsonTest {
         assertThatThrownBy(() -> PhpJson.encode(NODES.nullNode(), null)).isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> PhpJson.encode(NODES.pojoNode(new Object()), Set.of()))
                 .isInstanceOf(IllegalArgumentException.class);
-    }
-
-    /** Every value under every flag set, against WordPress's php. */
-    @Test
-    @EnabledIfSystemProperty(named = "wp.version", matches = ".+")
-    void everyFlagSetMatchesWordPress() throws Exception {
-        List<ParityCases.ParityCase> cases = new ArrayList<>();
-        Map<String, JsonNode> values = new LinkedHashMap<>();
-        Map<String, Set<Flag>> caseFlags = new LinkedHashMap<>();
-        for (Set<Flag> flags : flagSets()) {
-            String tag = flags.isEmpty() ? "default" : flags.toString();
-            for (Map.Entry<String, String> e : VALUES.entrySet()) {
-                String id = e.getKey() + " " + tag;
-                JsonNode value = decoded(e.getValue());
-                ObjectNode in = NODES.objectNode();
-                in.set("value", value);
-                in.set("flags", flagNames(flags));
-                cases.add(new ParityCases.ParityCase(id, "json_encode", in, ThemeJsonParityTest.EMPTY));
-                values.put(id, value);
-                caseFlags.put(id, flags);
-            }
-            for (Map.Entry<String, Double> e : FLOATS.entrySet()) {
-                String id = e.getKey() + " " + tag;
-                ObjectNode in = NODES.objectNode();
-                in.putArray("typed").add("f").add(String.format("%016x", Double.doubleToRawLongBits(e.getValue())));
-                in.set("flags", flagNames(flags));
-                cases.add(new ParityCases.ParityCase(id, "json_encode", in, ThemeJsonParityTest.EMPTY));
-                values.put(id, NODES.numberNode(e.getValue()));
-                caseFlags.put(id, flags);
-            }
-        }
-        Map<String, ParityCases.Answer> answers = ParityCases.run(cases);
-        assertThat(answers).hasSize(128);
-        for (ParityCases.ParityCase c : cases) {
-            JsonNode wordpress = answers.get(c.id()).value().path("json");
-            Optional<String> ours = PhpJson.encode(values.get(c.id()), caseFlags.get(c.id()));
-            if (wordpress.isBoolean()) {
-                assertThat(wordpress.booleanValue()).as(c.id()).isFalse();
-                assertThat(ours).as(c.id()).isEmpty();
-            } else {
-                assertThat(ours).as(c.id()).contains(wordpress.textValue());
-            }
-        }
-    }
-
-    private static JsonNode flagNames(Set<Flag> flags) {
-        var names = NODES.arrayNode();
-        flags.forEach(flag -> names.add(flag.name()));
-        return names;
     }
 }

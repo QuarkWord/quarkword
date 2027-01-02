@@ -1,4 +1,4 @@
-package org.quarkword.lib.wpthemejson;
+package org.quarkword.lib.phpjson;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.Iterator;
@@ -22,8 +22,6 @@ final class PhpJsonWriter {
     /** The most nested arrays {@code json_encode} writes with its default depth. */
     static final int MAX_DEPTH = 512;
 
-    private static final char[] HEX = "0123456789abcdef".toCharArray();
-
     private PhpJsonWriter() {}
 
     /**
@@ -32,17 +30,11 @@ final class PhpJsonWriter {
      * @throws IllegalArgumentException for a node that is not a JSON value (a POJO or binary node)
      */
     static Optional<String> encode(JsonNode value, Set<PhpJson.Flag> flags) {
-        Flags f = new Flags(
-                flags.contains(PhpJson.Flag.UNESCAPED_SLASHES),
-                flags.contains(PhpJson.Flag.HEX_TAG),
-                flags.contains(PhpJson.Flag.HEX_AMP));
         StringBuilder out = new StringBuilder();
-        return write(value, out, 0, f) ? Optional.of(out.toString()) : Optional.empty();
+        return write(value, out, 0, flags) ? Optional.of(out.toString()) : Optional.empty();
     }
 
-    private record Flags(boolean unescapedSlashes, boolean hexTag, boolean hexAmp) {}
-
-    private static boolean write(JsonNode v, StringBuilder out, int depth, Flags flags) {
+    private static boolean write(JsonNode v, StringBuilder out, int depth, Set<PhpJson.Flag> flags) {
         switch (v.getNodeType()) {
             case ARRAY -> {
                 if (depth >= MAX_DEPTH) {
@@ -65,16 +57,12 @@ final class PhpJsonWriter {
                 }
                 return writeObject(v, out, depth, flags);
             }
-            case STRING -> string(v.textValue(), out, flags);
+            case STRING -> PhpJsonText.appendString(out, v.textValue(), flags);
             case NUMBER -> {
                 if (v.isIntegralNumber() && v.canConvertToLong()) {
                     out.append(v.longValue());
-                } else {
-                    double d = v.doubleValue();
-                    if (!Double.isFinite(d)) {
-                        return false;
-                    }
-                    out.append(PhpText.json(d));
+                } else if (!PhpJsonText.appendFloat(out, v.doubleValue())) {
+                    return false;
                 }
             }
             case BOOLEAN -> out.append(v.booleanValue());
@@ -84,8 +72,8 @@ final class PhpJsonWriter {
         return true;
     }
 
-    private static boolean writeObject(JsonNode v, StringBuilder out, int depth, Flags flags) {
-        boolean list = PhpArrays.isList(v);
+    private static boolean writeObject(JsonNode v, StringBuilder out, int depth, Set<PhpJson.Flag> flags) {
+        boolean list = PhpJson.isList(v);
         out.append(list ? '[' : '{');
         boolean first = true;
         for (Iterator<Map.Entry<String, JsonNode>> it = v.fields(); it.hasNext(); ) {
@@ -95,7 +83,7 @@ final class PhpJsonWriter {
             }
             first = false;
             if (!list) {
-                string(e.getKey(), out, flags);
+                PhpJsonText.appendString(out, e.getKey(), flags);
                 out.append(':');
             }
             if (!write(e.getValue(), out, depth + 1, flags)) {
@@ -104,37 +92,5 @@ final class PhpJsonWriter {
         }
         out.append(list ? ']' : '}');
         return true;
-    }
-
-    private static void string(String s, StringBuilder out, Flags flags) {
-        out.append('"');
-        for (int i = 0; i < s.length(); i++) {
-            char c = s.charAt(i);
-            switch (c) {
-                case '"' -> out.append("\\\"");
-                case '\\' -> out.append("\\\\");
-                case '/' -> out.append(flags.unescapedSlashes() ? "/" : "\\/");
-                case '\b' -> out.append("\\b");
-                case '\f' -> out.append("\\f");
-                case '\n' -> out.append("\\n");
-                case '\r' -> out.append("\\r");
-                case '\t' -> out.append("\\t");
-                case '<' -> out.append(flags.hexTag() ? "\\u003C" : "<");
-                case '>' -> out.append(flags.hexTag() ? "\\u003E" : ">");
-                case '&' -> out.append(flags.hexAmp() ? "\\u0026" : "&");
-                default -> {
-                    if (c < 0x20 || c > 0x7f) {
-                        out.append("\\u")
-                                .append(HEX[(c >> 12) & 0xf])
-                                .append(HEX[(c >> 8) & 0xf])
-                                .append(HEX[(c >> 4) & 0xf])
-                                .append(HEX[c & 0xf]);
-                    } else {
-                        out.append(c);
-                    }
-                }
-            }
-        }
-        out.append('"');
     }
 }

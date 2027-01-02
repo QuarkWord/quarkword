@@ -77,7 +77,7 @@ class ConversionsTest {
         assertThat(new PhpFloat(2.0).toJson()).isEqualTo("2");
         assertThat(new PhpFloat(1e25).toJson()).isEqualTo("1.0e+25");
         assertThat(new PhpInt(-5).toJson()).isEqualTo("-5");
-        assertThat(PhpString.of("é\t").toJson()).isEqualTo("\"é\\t\"");
+        assertThat(PhpString.of("\u00e9\t").toJson()).isEqualTo("\"\u00e9\\t\"");
         assertThat(new PhpObject(
                                 "Foo",
                                 PhpArray.builder().put("x", PhpNull.INSTANCE).build())
@@ -87,6 +87,38 @@ class ConversionsTest {
         assertThat(new PhpEnum("Suit", "Hearts").toJson()).isEqualTo("\"Suit:Hearts\"");
         assertThat(new PhpReference(1, PhpReference.Kind.OBJECT).toJson()).isEqualTo("null");
         assertThat(PhpArray.builder().put(3, PhpBool.FALSE).build().toJson()).isEqualTo("{\"3\":false}");
+    }
+
+    /**
+     * Every escape and float text {@code toJson()} writes, pinned byte for byte: {@code /}, every character outside
+     * ASCII, U+2028 and U+007F as they are, controls as PHP's {@code json_encode} escapes them, NaN and the infinities
+     * as {@code null}.
+     */
+    @Test
+    void toJsonPinsEveryEscape() {
+        StringBuilder controls = new StringBuilder();
+        for (char c = 0; c < 0x20; c++) {
+            controls.append(c);
+        }
+        controls.append('\u007f');
+        PhpArray array = PhpArray.of(
+                PhpString.of("a/b"),
+                PhpString.of("\u00e9"),
+                PhpString.of("\u2028"),
+                PhpString.of("\ud83d\ude00"),
+                PhpString.of("<&>'\""),
+                PhpString.of(controls.toString()),
+                new PhpFloat(1.5),
+                new PhpFloat(1e25),
+                new PhpFloat(-0.0),
+                new PhpFloat(Double.NaN),
+                new PhpFloat(Double.POSITIVE_INFINITY),
+                new PhpInt(9223372036854775807L));
+        assertThat(array.toJson())
+                .isEqualTo("[\"a/b\",\"\u00e9\",\"\u2028\",\"\ud83d\ude00\",\"<&>'\\\"\",\"\\u0000\\u0001\\u0002"
+                        + "\\u0003\\u0004\\u0005\\u0006\\u0007\\b\\t\\n\\u000b\\f\\r\\u000e\\u000f\\u0010\\u0011"
+                        + "\\u0012\\u0013\\u0014\\u0015\\u0016\\u0017\\u0018\\u0019\\u001a\\u001b\\u001c\\u001d"
+                        + "\\u001e\\u001f\u007f\",1.5,1.0e+25,-0,null,null,9223372036854775807]");
     }
 
     @Test

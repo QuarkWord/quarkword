@@ -13,7 +13,8 @@ the notices WordPress raises (`_doing_it_wrong`, `wp_trigger_error`) come back a
 point runs without regular expressions, and trees of any depth are read without recursion on their depth (details
 under [Performance and safety](#performance-and-safety)). Dependencies: `quarkword-lib-wp-style-engine` (background
 images, kebab case), `quarkword-lib-wp-kses` (`safecss_filter_attr`, `esc_attr`, `esc_url_raw`, `wp_strip_all_tags`),
-`quarkword-lib-wp-formatting` (`sanitize_html_class`) and `jackson-databind`.
+`quarkword-lib-wp-formatting` (`sanitize_html_class`), `quarkword-lib-php-json` (`json_encode`, `json_decode` and
+PHP's float texts) and `jackson-databind`.
 
 ## Coordinates
 
@@ -196,10 +197,9 @@ called as WordPress calls its own and may throw.
 | `StylesheetOptions` | the `$options` `scope`, `root_selector`, `include_block_style_variations`, `skip_root_layout_styles`, `base_layout_styles`, plus core's block-node filter, the `disable-layout-styles` support and `wp_get_global_settings()` |
 | `ThemeJsonSchema.migrate(data, origin)`, `LATEST` | `WP_Theme_JSON_Schema::migrate()`, the latest schema version 3 |
 | `ThemeJsonFiles.decode(text)` | a theme file read as the resolver reads it (`wp_json_file_decode`) |
-| `PhpArrays.decode(text)` | `json_decode($text, true)` and `json_last_error_msg()` |
+| `PhpArrays.decode(text)` | `json_decode($text, true)` and `json_last_error_msg()` (through `quarkword-lib-php-json`) |
 | `PhpArrays.isList`, `hasIndexZero`, `isEmpty`, `isSet`, `toPhpString` | `array_is_list`, `isset($v[0]) \|\| empty($v)`, `empty`, `isset`, `(string)` |
 | `PhpArrays.canonical(value)` | none: the shape `json_encode` gives, for comparisons |
-| `PhpJson.encode(value, flags)`, `Flag` | `json_encode($value, $flags)` as WordPress calls it, with any of `JSON_UNESCAPED_SLASHES`, `JSON_HEX_TAG` and `JSON_HEX_AMP` (`false` as empty) |
 | `ThemeJsonOrigins.core(environment, coreThemeJson)` | `WP_Theme_JSON_Resolver::get_core_data()` |
 | `ThemeJsonOrigins.blocks(environment)` | `WP_Theme_JSON_Resolver::get_block_data()` |
 | `ThemeJsonOrigins.theme(environment, sources)`, `ThemeSources` | `WP_Theme_JSON_Resolver::get_theme_data()` and what it reads |

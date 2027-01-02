@@ -6,6 +6,7 @@ import java.util.EnumSet;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import org.quarkword.lib.phpjson.PhpJson;
 
 /**
  * WordPress's content filter for global styles ({@code wp_filter_global_styles_post}), which WordPress runs on every
@@ -47,6 +48,6 @@ public final class GlobalStylesFilter {
         data.remove(UserContent.FLAG);
         ObjectNode filtered = (ObjectNode) InsecureProperties.remove(environment, data, Origin.CUSTOM, canEditCss);
         filtered.put(UserContent.FLAG, true);
-        return PhpJsonWriter.encode(filtered, FLAGS);
+        return PhpJson.encode(filtered, FLAGS);
     }
 }

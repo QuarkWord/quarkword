@@ -1190,7 +1190,8 @@ shortest digits that read back the same and no fraction on an integral value (`2
 NaN or an infinity; `fromValues` then hashes the empty string, as WordPress hashes `false`.
 `tryEncode(node, hexTag, unescapedSlashes)` adds PHP's `JSON_HEX_TAG` (`<` and `>` as `\u003C` and `\u003E`) and
 `JSON_UNESCAPED_SLASHES` (`/` as it is), the flags of the core archives block's dropdown script. The writer is the
-theme.json library's `PhpJson` (`libs/wp-theme-json`), which its global styles content filter uses too.
+shared PHP JSON library's `PhpJson` (`libs/php-json`), which the theme.json library's global styles content filter
+uses too.
 
 `RenderScope.assets()` collects, besides the style, script and module handles blocks enqueue (a style handle only when
 the `StyleRegistry` knows it or an `addInlineStyle` of the request registered it), the inline CSS of style
