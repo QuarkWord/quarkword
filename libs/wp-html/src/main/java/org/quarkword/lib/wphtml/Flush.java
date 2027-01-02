@@ -4,8 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Applies queued replacements to a document in one pass. Replacements are ordered by start, then by their text in
- * code-point order (the byte order of the UTF-8 text), then by the replaced length; the sort is stable.
+ * Applies queued replacements to a document in one pass and tells where offsets and bookmark spans move. Replacements
+ * are ordered by start, then by their text in code-point order (the byte order of the UTF-8 text), then by the
+ * replaced length; the sort is stable.
  */
 final class Flush {
 
@@ -25,22 +26,14 @@ final class Flush {
     }
 
     /**
-     * {@code document} rebuilt: the chars between replacements copied, each replacement's text written. Replacements
-     * never overlap: a tag's attributes have distinct spans, new attributes are insertions at the end of the tag
-     * name, and a name's duplicates are queued once per tag.
+     * Applies the replacements to {@code document}, in place. Replacements never overlap: a tag's attributes have
+     * distinct spans, new attributes are insertions at the end of the tag name, a name's duplicates are queued once
+     * per tag, and the content between two tags or the text after a closer is queued only once every earlier edit
+     * has been applied. Such a text replacement may cover later tags; moving on to the next token applies it first
+     * (the processor's after-tag flush), so no edit is ever queued inside it.
      */
-    String apply(String document) {
-        int n = document.length();
-        long size = n + (deltas.length == 0 ? 0 : deltas[deltas.length - 1]);
-        StringBuilder out = new StringBuilder((int) Math.min(Integer.MAX_VALUE - 16, Math.max(16, size)));
-        int copied = 0;
-        for (Replacement r : sorted) {
-            out.append(document, copied, r.start());
-            out.append(r.text());
-            copied = r.end();
-        }
-        out.append(document, copied, n);
-        return out.toString();
+    void apply(Text document) {
+        document.apply(sorted);
     }
 
     /** Where {@code offset} of the old document is in the new one: moved by every replacement that starts before. */
@@ -59,28 +52,38 @@ final class Flush {
     }
 
     /**
-     * Where {@code span} of the old document is in the new one, as WordPress moves a bookmark; equal to WordPress's
-     * for replacements inside one tag, which are the only ones the processor queues. A replacement that ends at or
-     * before the span's start moves the whole span; one that ends at or before the span's end, inside it, changes its
-     * length; one that covers the whole span and more releases it, which gives null (a token span never lies inside
-     * an attribute's span, so no bookmark is released in practice). A replacement that starts inside the span and
-     * ends after it leaves the end where it is.
+     * Where {@code span} of the old document is in the new one, as WordPress moves a bookmark: a replacement that
+     * starts at or before the span's start moves the start by its length change, and one that ends at or before the
+     * span's end changes the end by it. A span that starts inside a replacement, or at its start, and ends before
+     * the replacement's end is released, which gives null; so is a span whose start would fall before the start of
+     * the document, which a content replacement can cause for a bookmark ending exactly where the replaced content
+     * ends (WordPress keeps that bookmark at a negative offset, where a later seek reads the text from the end of the
+     * document). A span that ends exactly where a replacement ends is kept and moved, so it can point into the new
+     * text, as WordPress's does.
      */
     HtmlSpan shift(HtmlSpan span) {
-        int start = span.start();
-        int end = span.end();
+        long head = 0;
+        long tail = 0;
         for (Replacement r : sorted) {
-            if (r.start() <= span.start() && r.end() >= span.end() && r.length() > 0) {
+            if (span.end() < r.start()) {
+                break;
+            }
+            if (span.start() >= r.start() && span.end() < r.end()) {
                 return null;
             }
-            if (r.end() <= span.start()) {
-                start += r.delta();
-                end += r.delta();
-            } else if (r.end() <= span.end()) {
-                end += r.delta();
+            if (span.start() >= r.start()) {
+                head += r.delta();
+            }
+            if (span.end() >= r.end()) {
+                tail += r.delta();
             }
         }
-        return new HtmlSpan(start, end - start);
+        long start = span.start() + head;
+        long length = span.length() + tail - head;
+        if (start < 0 || length < 0) {
+            return null;
+        }
+        return new HtmlSpan((int) start, (int) length);
     }
 
     private static int compare(Replacement a, Replacement b) {

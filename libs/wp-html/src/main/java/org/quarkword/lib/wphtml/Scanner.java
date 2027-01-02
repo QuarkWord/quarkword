@@ -21,7 +21,7 @@ final class Scanner {
     /** The token at the offset runs past the end of the document. */
     static final int INCOMPLETE = 2;
 
-    final String doc;
+    final Text doc;
     /**
      * Whether tokens are read as foreign content (inside SVG or MathML, outside an integration point): no element's
      * content is raw text there, and {@code <![CDATA[} opens a CDATA section that ends at {@code ]]>}. The tag
@@ -64,8 +64,12 @@ final class Scanner {
 
     private int pathSize;
 
-    Scanner(String doc) {
+    Scanner(Text doc) {
         this.doc = doc;
+    }
+
+    Scanner(String doc) {
+        this(Text.of(doc));
     }
 
     /** Reads the token at {@code at}: {@link #FOUND}, {@link #END} or {@link #INCOMPLETE}. */

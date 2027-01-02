@@ -59,7 +59,7 @@ final class Ascii {
      * Whether {@code s} holds {@code part} at {@code offset}, ASCII letters compared without case and every other
      * character exactly.
      */
-    static boolean regionMatchesIgnoreCase(String s, int offset, String part) {
+    static boolean regionMatchesIgnoreCase(CharSequence s, int offset, String part) {
         if (offset < 0 || offset > s.length() - part.length()) {
             return false;
         }

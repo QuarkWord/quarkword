@@ -205,8 +205,8 @@ class BookmarksTest {
         // a replacement ending exactly at the span's end counts for its length
         assertThat(flush.shift(new HtmlSpan(10, 2))).isEqualTo(new HtmlSpan(8, 8));
         assertThat(flush.shift(new HtmlSpan(20, 5))).isEqualTo(new HtmlSpan(24, 5));
-        // a replacement covering the span and more releases it; the rule is equal to WordPress's for replacements
-        // inside one tag, the only ones the processor queues, and no token span can lie inside an attribute's span
+        // a span starting inside a replacement and ending before its end is released; no token span can lie inside an
+        // attribute's span (the content replacements of the balanced-tag methods are BalancedTagsTest's)
         Flush covering = new Flush(List.of(new Replacement(4, 10, "", Replacement.Kind.VALUE, "")));
         assertThat(covering.shift(new HtmlSpan(5, 3))).isNull();
         assertThat(covering.shift(new HtmlSpan(3, 3))).isEqualTo(new HtmlSpan(3, 3));
@@ -277,7 +277,7 @@ class BookmarksTest {
             RecordedCase c = recorded("rf1-span-" + i);
             assertThat(Functions.ours(c.fn(), c.in(), c.args())).as(c.id()).isEqualTo(c.out());
         }
-        HtmlTagProcessor p = first("😀<a>");
+        HtmlTagProcessor p = first("\ud83d\ude00<a>");
         p.setBookmark("a");
         assertThat(p.bookmarkSpan("a")).contains(new HtmlSpan(2, 3));
     }

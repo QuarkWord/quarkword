@@ -30,6 +30,12 @@ import org.quarkword.lib.wpkses.Kses;
  *
  * <p>A bookmark remembers a token by name, so that {@link #seek} can return to it, and {@link #bookmarkSpan} gives
  * where it lies in the current document.
+ *
+ * <p>The balanced-tag methods ({@link #nextBalancedTagCloserTag}, {@link #skipToTagCloser},
+ * {@link #contentBetweenBalancedTemplateTags}, {@link #setContentBetweenBalancedTags} and
+ * {@link #appendContentAfterTemplateTagCloser}) are those of WordPress's interactivity directives processor. They
+ * take none of the bookmarks a caller may set, so they work whatever the caller holds. A text replacement they queue
+ * is applied when the processor moves on past the tag before it, so the next token read is in the new text.
  */
 public final class HtmlTagProcessor {
 
@@ -38,6 +44,10 @@ public final class HtmlTagProcessor {
 
     /** The most {@link #seek} calls that move the processor; later ones fail. */
     public static final int MAX_SEEK_OPS = 1000;
+
+    /** The tags that are not void and still never visit a closer of their own: their content is not markup. */
+    private static final Set<String> NO_CLOSER_VISIT =
+            Set.of("SCRIPT", "IFRAME", "NOEMBED", "NOFRAMES", "STYLE", "TEXTAREA", "TITLE", "XMP");
 
     /** {@link Kses#wordPress()}'s URI attribute names, shared by every processor that uses it. */
     private static final Set<String> WORDPRESS_URI_ATTRIBUTES =
@@ -48,7 +58,7 @@ public final class HtmlTagProcessor {
     private static final int ENDED = 2;
     private static final int PAUSED = 3;
 
-    private String document;
+    private final Text document;
     private final Kses kses;
     private Scanner scanner;
     private final ClassUpdates classUpdates = new ClassUpdates();
@@ -62,6 +72,10 @@ public final class HtmlTagProcessor {
     private final Map<String, HtmlSpan> bookmarks = new HashMap<>();
     /** The seeks that moved the processor. */
     private int seeks;
+    /** The seeks refused because {@link #MAX_SEEK_OPS} had been reached. */
+    private int refusedSeeks;
+    /** The largest start of a queued text replacement ({@link Replacement.Kind#TEXT}); -1 when none is queued. */
+    private int lastTextStart = -1;
     /** The URI attribute names, looked up on first use. */
     private Set<String> uriAttributes;
 
@@ -81,7 +95,7 @@ public final class HtmlTagProcessor {
 
     /** A processor over {@code html} whose URI attributes and URL escaping come from {@code kses}. */
     public HtmlTagProcessor(String html, Kses kses) {
-        this.document = Objects.requireNonNull(html, "html");
+        this.document = Text.of(Objects.requireNonNull(html, "html"));
         this.kses = Objects.requireNonNull(kses, "kses");
         this.scanner = new Scanner(document);
     }
@@ -96,6 +110,10 @@ public final class HtmlTagProcessor {
             return false;
         }
         leaveToken();
+        // a text replacement at or after the current token's end is applied first, so it is read as the next tokens
+        if (state == ON_TOKEN && lastTextStart >= scanner.tokenEnd) {
+            flush();
+        }
         return readTokenAt(cursor);
     }
 
@@ -418,9 +436,18 @@ public final class HtmlTagProcessor {
      * stays on the same token, now read from the new document, and later edits build on it.
      */
     public String getUpdatedHtml() {
+        flush();
+        return document.toString();
+    }
+
+    /**
+     * Applies every queued change to the document, in place, moves the bookmarks, and reads the current token again
+     * where it now is. Its cost is the size of the changes plus how far they lie from the previous ones.
+     */
+    private void flush() {
         applyClassUpdates();
         if (updates.isEmpty() && queued.isEmpty()) {
-            return document;
+            return;
         }
         List<Replacement> all = new ArrayList<>(queued.size() + updates.size());
         all.addAll(queued);
@@ -428,9 +455,10 @@ public final class HtmlTagProcessor {
         queued.clear();
         updates.clear();
         duplicatesByName = null;
+        lastTextStart = -1;
         Flush flush = new Flush(all);
         int tokenStart = scanner.tokenStart;
-        document = flush.apply(document);
+        flush.apply(document);
         for (Iterator<Map.Entry<String, HtmlSpan>> it = bookmarks.entrySet().iterator(); it.hasNext(); ) {
             Map.Entry<String, HtmlSpan> bookmark = it.next();
             HtmlSpan shifted = flush.shift(bookmark.getValue());
@@ -449,7 +477,6 @@ public final class HtmlTagProcessor {
             cursor = flush.shift(cursor);
             scanner.reset(cursor);
         }
-        return document;
     }
 
     /**
@@ -486,28 +513,174 @@ public final class HtmlTagProcessor {
      * Moves back (or forward) to the token bookmarked as {@code name}: every queued change is applied first, as by
      * {@link #getUpdatedHtml()}, then the token is read again, and {@link #nextTag()} and the others go on after it.
      * Returns true without doing anything when the processor is already on that token. Returns false for an unknown
-     * name and, once {@link #MAX_SEEK_OPS} seeks have moved the processor, for every later seek that would move it.
+     * name and, once {@link #MAX_SEEK_OPS} seeks have moved the processor, for every later seek that would move it
+     * ({@link #refusedSeeks()} counts those).
      */
     public boolean seek(String name) {
         HtmlSpan span = bookmarks.get(Objects.requireNonNull(name, "name"));
         if (span == null) {
             return false;
         }
-        // a bookmark on the current token has its start and length: two bookmarks of one token are equal
-        if (state == ON_TOKEN && scanner.tokenStart == span.start() && scanner.tokenEnd == span.end()) {
+        if (onSpan(span.start(), span.end())) {
             return true;
         }
-        if (seeks >= MAX_SEEK_OPS) {
+        if (!countSeek()) {
             return false;
         }
-        seeks++;
-        getUpdatedHtml();
+        flush();
         span = bookmarks.get(name);
         if (span == null) {
             return false;
         }
         leaveToken();
         return readTokenAt(span.start());
+    }
+
+    /**
+     * How many seeks were refused because {@link #MAX_SEEK_OPS} seeks had already moved the processor: those of
+     * {@link #seek} and the seek back of {@link #setContentBetweenBalancedTags}. WordPress raises a notice for each;
+     * this library raises none, and a caller that reports them reads this count.
+     */
+    public int refusedSeeks() {
+        return refusedSeeks;
+    }
+
+    /**
+     * {@link #getAttributeNamesWithPrefix} where WordPress's {@code get_attribute_names_with_prefix} gives a list,
+     * empty where it gives {@code null}: on a closing tag, on {@code </br>}, on a token that is not a tag, before the
+     * first token and at the end. On an opening tag the list is present, possibly empty.
+     */
+    public Optional<List<String>> attributeNamesIfOpener(String prefix) {
+        Objects.requireNonNull(prefix, "prefix");
+        return onOpener() ? Optional.of(getAttributeNamesWithPrefix(prefix)) : Optional.empty();
+    }
+
+    /**
+     * Whether the current token is a tag whose closer the balanced-tag walks look for: every tag, opener or closer, but
+     * the void elements ({@link HtmlElements#isVoid}) and SCRIPT, IFRAME, NOEMBED, NOFRAMES, STYLE, TEXTAREA, TITLE and
+     * XMP, whose content is not markup. NOSCRIPT and TEMPLATE count. As in WordPress the test is on {@link #getTag()},
+     * so it is false on text, comments and doctypes, and true on a processing instruction whose target is not a void
+     * element's name ({@code <?xml x?>}).
+     */
+    public boolean hasAndVisitsItsCloserTag() {
+        String tag = getTag();
+        return tag != null && !HtmlElements.isVoid(tag) && !NO_CLOSER_VISIT.contains(tag);
+    }
+
+    /**
+     * From a tag that {@link #hasAndVisitsItsCloserTag visits its closer}, moves to its balanced closer: the tags with
+     * the same name (ASCII case-insensitive, self-closing flags ignored) are counted, openers up and closers down, and
+     * every other token is passed over unchecked; the first closer met at depth 0 is the one. Returns false without
+     * moving when the current token does not visit its closer, and false at the end of the input, or paused, when
+     * there is no such closer. Started on a closing tag, it looks for the next closer of that name at depth 0.
+     */
+    public boolean nextBalancedTagCloserTag() {
+        String tag = getTag();
+        if (!hasAndVisitsItsCloserTag()) {
+            return false;
+        }
+        TagQuery sameName = TagQuery.tag(tag).visitingClosers();
+        int depth = 0;
+        while (nextTag(sameName)) {
+            if (!isTagCloser()) {
+                depth++;
+            } else if (depth == 0) {
+                return true;
+            } else {
+                depth--;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Moves past every token to the closer of the current tag's name (as {@link #getTag()} gives it) at depth 0, as
+     * WordPress does from an SVG or MATH opener: tags of that name count, openers up and closers down, except those
+     * with a self-closing flag ({@code <svg/>}); started on a closer, the depth starts at one all the same. On the way,
+     * {@code onDirectivesInside} runs once for each opening tag met that has an attribute whose name starts with
+     * {@code data-wp-} (ASCII case-insensitive), self-closing ones included. Returns true when that closer was
+     * reached; otherwise the processor ends up at the end of the input (or paused), as for a self-closing
+     * {@code <svg/>} or an unclosed {@code <svg>}, and returns false.
+     */
+    public boolean skipToTagCloser(Runnable onDirectivesInside) {
+        Objects.requireNonNull(onDirectivesInside, "onDirectivesInside");
+        String tag = getTag();
+        int depth = 1;
+        while (depth > 0 && nextTag(TagQuery.any().visitingClosers())) {
+            if (onOpener() && !getAttributeNamesWithPrefix("data-wp-").isEmpty()) {
+                onDirectivesInside.run();
+            }
+            if (hasSelfClosingFlag()) {
+                continue;
+            }
+            if (getTag().equals(tag)) {
+                depth += isTagCloser() ? -1 : 1;
+            }
+        }
+        return depth == 0;
+    }
+
+    /**
+     * On a TEMPLATE tag ({@link #getTag()} equal to {@code TEMPLATE}), the text between it and its balanced closer,
+     * as written; the queued changes are applied first. The processor is then on that closer; it is not moved back.
+     * Empty, and nothing is applied, when the current token is not TEMPLATE; empty, at the end of the input, when it
+     * has no balanced closer ({@link #nextBalancedTagCloserTag}).
+     */
+    public Optional<String> contentBetweenBalancedTemplateTags() {
+        if (!"TEMPLATE".equals(getTag())) {
+            return Optional.empty();
+        }
+        flush();
+        int openerEnd = scanner.tokenEnd;
+        if (!nextBalancedTagCloserTag()) {
+            return Optional.empty();
+        }
+        return Optional.of(document.substring(openerEnd, scanner.tokenStart));
+    }
+
+    /**
+     * Replaces the content between the current tag and its balanced closer ({@link #nextBalancedTagCloserTag}) with
+     * {@code newContent} escaped as WordPress's {@code esc_html} does ({@code & < > " '} written {@code &amp; &lt; &gt;
+     * &quot; &#039;}, an existing character reference kept), then seeks back to the tag (one counted seek) and returns
+     * true. The queued changes are applied first, whatever the result. The replacement stays queued until the
+     * processor moves on past the tag, or {@link #getUpdatedHtml()} or a seek applies it, so the next token read is
+     * the first one after the new content. Returns false, without a replacement, before the first token, at the end,
+     * and when the current tag does not visit its closer or has no balanced closer (the processor is then at the end
+     * of the input, or paused). When the seek back is refused ({@link #MAX_SEEK_OPS}), it still returns true, the
+     * replacement stays queued, and the processor stays on the closer; {@link #refusedSeeks()} counts it.
+     */
+    public boolean setContentBetweenBalancedTags(String newContent) {
+        Objects.requireNonNull(newContent, "newContent");
+        flush();
+        int openerStart = scanner.tokenStart;
+        int openerEnd = scanner.tokenEnd;
+        if (!nextBalancedTagCloserTag()) {
+            return false;
+        }
+        int closerStart = scanner.tokenStart;
+        // nothing was queued since the flush above, so the opener's span is still current
+        if (countSeek()) {
+            leaveToken();
+            readTokenAt(openerStart);
+        }
+        queueText(openerEnd, closerStart - openerEnd, Kses.escAttr(newContent));
+        return true;
+    }
+
+    /**
+     * On the closer of a TEMPLATE ({@link #isTagCloser()} and {@link #getTag()} equal to {@code TEMPLATE}), queues
+     * {@code newContent}, as given, right after it, once the queued changes have been applied, and returns true; moving
+     * on applies it, so the next token read is its first. Several calls insert each text before the earlier ones.
+     * Returns false, changing nothing, anywhere else and for {@code ""} and {@code "0"} (PHP's empty strings).
+     */
+    public boolean appendContentAfterTemplateTagCloser(String newContent) {
+        Objects.requireNonNull(newContent, "newContent");
+        if (newContent.isEmpty() || newContent.equals("0") || !isTagCloser() || !"TEMPLATE".equals(getTag())) {
+            return false;
+        }
+        flush();
+        queueText(scanner.tokenEnd, 0, newContent);
+        return true;
     }
 
     /**
@@ -569,7 +742,7 @@ public final class HtmlTagProcessor {
 
     /** The current document, which offsets and spans refer to. */
     String document() {
-        return document;
+        return document.toString();
     }
 
     /** The Kses instance that decides URI attributes and escapes their values. */
@@ -590,6 +763,28 @@ public final class HtmlTagProcessor {
     /** The spans of the current opener's duplicate attributes; empty otherwise. */
     List<HtmlSpan> duplicateAttributes() {
         return tokenType() == TokenType.TAG ? scanner.duplicates : List.of();
+    }
+
+    /** Whether the processor is on the token that spans {@code [start, end)}. */
+    private boolean onSpan(int start, int end) {
+        // a bookmark on the current token has its start and length: two bookmarks of one token are equal
+        return state == ON_TOKEN && scanner.tokenStart == start && scanner.tokenEnd == end;
+    }
+
+    /** Counts a seek that moves the processor; false, counted as refused, once {@link #MAX_SEEK_OPS} have moved it. */
+    private boolean countSeek() {
+        if (seeks >= MAX_SEEK_OPS) {
+            refusedSeeks++;
+            return false;
+        }
+        seeks++;
+        return true;
+    }
+
+    /** Queues a replacement, not an attribute edit, of {@code length} chars from {@code start} by {@code text}. */
+    private void queueText(int start, int length, String text) {
+        queued.add(new Replacement(start, length, text, Replacement.Kind.TEXT, null));
+        lastTextStart = Math.max(lastTextStart, start);
     }
 
     /** The queued change of the current opener's attribute {@code key}; the class changes are applied first. */

@@ -26,7 +26,7 @@ final class SpecialElements {
     private SpecialElements() {}
 
     /** The kind of the element whose name is {@code doc[nameStart, nameStart + nameLength)}, ASCII case-insensitive. */
-    static int kindOf(String doc, int nameStart, int nameLength) {
+    static int kindOf(Text doc, int nameStart, int nameLength) {
         if (nameLength == 6 && Ascii.regionMatchesIgnoreCase(doc, nameStart, "script")) {
             return SCRIPT;
         }
@@ -48,7 +48,7 @@ final class SpecialElements {
      * when there is none (the element is incomplete); otherwise sets the scanner's closer start and token end.
      */
     static boolean findTextCloser(Scanner scanner, int from, int nameStart, int nameLength) {
-        String doc = scanner.doc;
+        Text doc = scanner.doc;
         int len = doc.length();
         int i = from;
         while (true) {
@@ -83,7 +83,7 @@ final class SpecialElements {
      * double-escaped states of script data. Returns {@code false} when there is none.
      */
     static boolean findScriptCloser(Scanner scanner, int from) {
-        String doc = scanner.doc;
+        Text doc = scanner.doc;
         int len = doc.length();
         int state = UNESCAPED;
         int i = from;

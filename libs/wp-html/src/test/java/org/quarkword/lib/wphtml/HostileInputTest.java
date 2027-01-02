@@ -288,6 +288,61 @@ class HostileInputTest {
                 .isEqualTo(seekEditsAnswer());
     }
 
+    // the balanced-tag methods: each edit is applied when the walk moves past it, so these stay linear; smaller
+    // copies are programmatic parity cases (t7-hostile-*), as WordPress rebuilds its document for each edit
+    @Test
+    void balancedWalksAreLinear() {
+        String nested = "<div>".repeat(100_000) + "</div>".repeat(100_000);
+        assertThat(bounded("balanced closer of 100k nested divs", nested.length(), () -> {
+                    HtmlTagProcessor p = new HtmlTagProcessor(nested);
+                    p.nextTag();
+                    p.nextBalancedTagCloserTag();
+                    p.setBookmark("closer");
+                    return p.bookmarkSpan("closer").orElseThrow();
+                }))
+                .isEqualTo(new HtmlSpan(nested.length() - 6, 6));
+        String templates = "<template>t</template>".repeat(100_000);
+        assertThat(bounded("appended after 100k templates", 2L * templates.length(), () -> appendAfterEach(templates)))
+                .isEqualTo("<template>t</template><i>a</i>".repeat(100_000));
+        String paragraphs = "<p>.</p>".repeat(100_000);
+        assertThat(bounded("content set in 100k paragraphs", 2L * paragraphs.length(), () -> setEach(paragraphs)))
+                .isEqualTo("<p>X</p>".repeat(100_000));
+        String content = "x".repeat(1 << 20);
+        assertThat(bounded("1 MiB template content", 2L * content.length(), () -> {
+                    HtmlTagProcessor p = new HtmlTagProcessor("<template>" + content + "</template>");
+                    p.nextTag();
+                    return p.contentBetweenBalancedTemplateTags().orElseThrow();
+                }))
+                .isEqualTo(content);
+        String svgs = "<svg>".repeat(200_000);
+        assertThat(bounded("1 MB of svg openers skipped", svgs.length(), () -> {
+                    HtmlTagProcessor p = new HtmlTagProcessor(svgs);
+                    p.nextTag();
+                    int[] inside = {0};
+                    boolean reached = p.skipToTagCloser(() -> inside[0]++);
+                    return List.of(reached, inside[0], p.tokenType() == null);
+                }))
+                .containsExactly(false, 0, true);
+    }
+
+    /** Appends {@code <i>a</i>} after every TEMPLATE closer as the walk passes it; the updated HTML. */
+    static String appendAfterEach(String html) {
+        HtmlTagProcessor p = new HtmlTagProcessor(html);
+        while (p.nextTag(TagQuery.tag("template").visitingClosers())) {
+            p.appendContentAfterTemplateTagCloser("<i>a</i>");
+        }
+        return p.getUpdatedHtml();
+    }
+
+    /** Sets the content of every P to {@code X} as the walk passes it; the updated HTML. */
+    static String setEach(String html) {
+        HtmlTagProcessor p = new HtmlTagProcessor(html);
+        while (p.nextTag("p")) {
+            p.setContentBetweenBalancedTags("X");
+        }
+        return p.getUpdatedHtml();
+    }
+
     /** t5-seek-edits' ops on the processor: bookmark the first P, then 100 rounds; the updated HTML. */
     static String seekEdits(String html) {
         HtmlTagProcessor p = new HtmlTagProcessor(html);
@@ -333,7 +388,7 @@ class HostileInputTest {
         return "<a" + String.join("", texts) + ">";
     }
 
-    /** {@code <a class="c0 c1 … c<n-1>">}. */
+    /** {@code <a class="c0 c1 ... c<n-1>">}. */
     static String manyClasses(int n) {
         StringBuilder html = new StringBuilder("<a class=\"");
         for (int i = 0; i < n; i++) {
