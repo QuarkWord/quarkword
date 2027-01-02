@@ -55,6 +55,16 @@ final class Functions {
                 answer.put("out", ContextAttribute.of(live(c.get("context"), ""), ns));
             }
             case "self_link" -> answer.put("out", SelfLink.of(c.path("home").asText(HOME), uri, https));
+            case "process" -> {
+                if (c.has("htmls")) {
+                    ArrayNode outs = answer.putArray("out");
+                    for (JsonNode html : c.get("htmls")) {
+                        outs.add(api.processDirectives(html.asText()));
+                    }
+                } else {
+                    answer.put("out", api.processDirectives(c.get("html").asText()));
+                }
+            }
             default ->
                 throw new IllegalArgumentException("unknown fn " + c.path("fn").asText());
         }
@@ -66,6 +76,60 @@ final class Functions {
             notices.addArray().add(notice.function()).add(notice.message());
         }
         return answer;
+    }
+
+    /**
+     * For the processing tests: an instance with WordPress's limits whose namespace {@code qw} holds {@code stateJson}
+     * (a JSON object, {@code {"qw:derived": recipe}} values as derived values, see {@link #derived}); none when null.
+     */
+    static Interactivity processing(String stateJson) {
+        Interactivity api = new Interactivity(InteractivityOptions.unlimited(() -> HOME + "/"));
+        if (stateJson != null) {
+            api.state("qw", object(live(json(stateJson), "qw")));
+        }
+        return api;
+    }
+
+    /** The JSON text read as {@code json_decode($text, true)} reads it. */
+    static JsonNode json(String text) {
+        return PhpJson.decode(text).value().orElseThrow();
+    }
+
+    /** The markup inside {@code <div data-wp-interactive="qw">}. */
+    static String wrap(String inner) {
+        return "<div data-wp-interactive=\"qw\">" + inner + "</div>";
+    }
+
+    /** {@code n} nested contexts, the outer one {@code {"top":"T"}}, two texts at the bottom. */
+    static String deepContexts(int n) {
+        return wrap("<div data-wp-context='{\"top\":\"T\"}'>"
+                + "<div data-wp-context='{\"d\":1}'>".repeat(n - 1)
+                + "<p data-wp-text=\"context.top\">.</p><p data-wp-text=\"context.d\">.</p>"
+                + "</div>".repeat(n));
+    }
+
+    /** One paragraph binding {@code n} attributes {@code a0}, {@code a1}... to {@code state.s}. */
+    static String manySuffixes(int n) {
+        StringBuilder p = new StringBuilder("<p");
+        for (int i = 0; i < n; i++) {
+            p.append(" data-wp-bind--a").append(i).append("=\"state.s\"");
+        }
+        return wrap(p.append(">x</p>").toString());
+    }
+
+    /** {@code n} nested divs with a text at the bottom. */
+    static String deepDivs(int n) {
+        return wrap("<div>".repeat(n) + "<p data-wp-text=\"state.x\">p</p>" + "</div>".repeat(n));
+    }
+
+    /** {@code n} nested JSON objects {@code {"a":...}} around {@code "x"}. */
+    static String deepJson(int n) {
+        return "{\"a\":".repeat(n - 1) + "{\"a\":\"x\"}" + "}".repeat(n - 1);
+    }
+
+    /** The messages of the instance's notices, in order. */
+    static java.util.List<String> messages(Interactivity api) {
+        return api.notices().stream().map(Notice::message).toList();
     }
 
     /** A PHP array value as the object node {@link Interactivity#state} takes: a list's indexes become keys. */

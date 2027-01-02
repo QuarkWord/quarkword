@@ -59,6 +59,54 @@ final class PhpMerge {
     }
 
     /**
+     * {@link #replaceRecursive} into a new array that shares every part of {@code target} and {@code source} it does
+     * not change: {@code target} is never written, only the arrays on the merged paths are copied (shallowly), so a
+     * merge costs the size of {@code source} plus the widths of the arrays it merges into. Neither argument may be
+     * changed afterwards, since the result shares their nodes.
+     */
+    static ObjectNode replaceRecursiveShared(ObjectNode target, JsonNode source) {
+        ObjectNode root = (ObjectNode) shallow(target);
+        Deque<Frame> frames = new ArrayDeque<>();
+        frames.push(new Frame(root, source, null, null));
+        while (!frames.isEmpty()) {
+            Frame frame = frames.pop();
+            JsonNode into = frame.target;
+            if (into instanceof ArrayNode list && needsKeys(list, frame.source)) {
+                ObjectNode keyed = toObject(list);
+                put(frame.parent, frame.key, keyed);
+                into = keyed;
+            }
+            for (Iterator<Map.Entry<String, JsonNode>> it = entries(frame.source); it.hasNext(); ) {
+                Map.Entry<String, JsonNode> entry = it.next();
+                JsonNode old = get(into, entry.getKey());
+                JsonNode value = entry.getValue();
+                if (old != null && isArray(old) && isArray(value)) {
+                    if (!value.isEmpty()) {
+                        JsonNode copy = shallow(old);
+                        put(into, entry.getKey(), copy);
+                        frames.push(new Frame(copy, value, into, entry.getKey()));
+                    }
+                } else {
+                    put(into, entry.getKey(), value);
+                }
+            }
+        }
+        return root;
+    }
+
+    /** A new array holding the same nodes. */
+    private static JsonNode shallow(JsonNode array) {
+        if (array instanceof ArrayNode list) {
+            ArrayNode copy = NODES.arrayNode(list.size());
+            copy.addAll(list);
+            return copy;
+        }
+        ObjectNode copy = NODES.objectNode();
+        copy.setAll((ObjectNode) array);
+        return copy;
+    }
+
+    /**
      * A deep copy, iterative: arrays are copied, leaves are immutable and kept ({@code MissingNode} becomes
      * {@code null}).
      *

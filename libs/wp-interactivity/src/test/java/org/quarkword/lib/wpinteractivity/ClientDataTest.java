@@ -37,9 +37,11 @@ class ClientDataTest {
         first.set("e", derived(2));
         api.state("a/first", first);
         api.config("a/first", obj("{\"y\":[]}"));
-        // what evaluating state.d twice records (the walk that records it is the processor's)
-        api.store().recordDerived("a/first", "state.d");
-        api.store().recordDerived("a/first", "state.d");
+        // state.d evaluated twice by the walk is listed once; e, never evaluated, is not listed
+        assertThat(api.processDirectives("<div data-wp-interactive=\"a/first\"><i data-wp-text=\"state.d\">.</i>"
+                        + "<i data-wp-text=\"state.d\">.</i></div>"))
+                .isEqualTo("<div data-wp-interactive=\"a/first\"><i data-wp-text=\"state.d\">1</i>"
+                        + "<i data-wp-text=\"state.d\">1</i></div>");
         // WordPress's answer
         assertThat(data(api))
                 .isEqualTo("{\"config\":{\"c/one\":{\"x\":true},\"a/first\":{\"y\":[]}},\"state\":{\"z/last\":"

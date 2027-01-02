@@ -4,9 +4,11 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * One request's {@code WP_Interactivity_API}: the state and config store and the client data. Mutable, one owner, not
@@ -28,11 +30,25 @@ public final class Interactivity {
     /** WordPress's text, taken from its output: {@code state()} with an empty namespace and no data. */
     static final String NAMESPACE_NOT_EMPTY = "The namespace should be a non-empty string.";
 
+    /** WordPress's function name for {@code process_directives}. */
+    static final String PROCESS_FUNCTION = "WP_Interactivity_API::process_directives";
+
+    /** The most calls of {@link #processDirectives} running at once, one inside another through derived values. */
+    static final int MAX_NESTED_PROCESSING = 16;
+
+    /** QuarkWord's text: a call of {@link #processDirectives} nested deeper than {@link #MAX_NESTED_PROCESSING}. */
+    static final String TOO_DEEP = "Directive processing was entered again more than " + MAX_NESTED_PROCESSING
+            + " times from derived state callbacks; the markup is returned unprocessed.";
+
     private static final JsonNodeFactory NODES = JsonNodeFactory.instance;
 
     private final InteractivityOptions options;
     private final Store store = new Store();
     private final List<Notice> notices = new ArrayList<>();
+    /** The derived values being evaluated (namespace, NUL, path), so one reached again reads as null. */
+    private final Set<String> runningDerived = new HashSet<>();
+    /** The calls of {@link #processDirectives} running. */
+    private int processing;
 
     public Interactivity(InteractivityOptions options) {
         this.options = Objects.requireNonNull(options, "options");
@@ -136,6 +152,43 @@ public final class Interactivity {
         return ClientData.json(store);
     }
 
+    /**
+     * {@code wp_interactivity_process_directives(html)}: the markup with its interactivity directives processed as
+     * WordPress processes them on the server ({@code data-wp-interactive}, {@code data-wp-context},
+     * {@code data-wp-bind--*}, {@code data-wp-class--*}, {@code data-wp-style--*}, {@code data-wp-text}); other
+     * directives are left as written, for the client. The markup itself comes back when it does not contain the text
+     * {@code data-wp-} (the test is case-sensitive, although directive names are not), and when it is unbalanced for
+     * the walk: a closing tag that does not close the last open element, an element left open, an optional end tag
+     * left out, more than {@value org.quarkword.lib.wphtml.HtmlTagProcessor#MAX_SEEK_OPS} {@code data-wp-text}
+     * elements side by side, a self-closing or unclosed SVG element. Notices WordPress raises are added to
+     * {@link #notices()}; state that derived values write stays. Each call starts with empty namespace and context
+     * stacks.
+     *
+     * <p>Where WordPress stops with a PHP error, the value is read as missing, with a notice: a directive value that
+     * decodes to a non-empty JSON array or object, a {@code data-wp-style} value that is one, a namespace that is one.
+     * A derived value reached again while it is evaluated reads as null, with a notice, where WordPress recurses until
+     * PHP runs out of memory. A derived value may call this method again on the same instance (WordPress then stops
+     * with a {@code TypeError}): the inner call has stacks of its own, and at most {@value #MAX_NESTED_PROCESSING}
+     * calls run one inside another; a deeper one returns its markup unprocessed, with a notice.
+     */
+    public String processDirectives(String html) {
+        Objects.requireNonNull(html, "html");
+        if (!html.contains("data-wp-")) {
+            return html;
+        }
+        if (processing >= MAX_NESTED_PROCESSING) {
+            notice(new Notice(PROCESS_FUNCTION, TOO_DEEP));
+            return html;
+        }
+        processing++;
+        try {
+            String processed = new Walk(this).process(html, 0);
+            return processed == null ? html : processed;
+        } finally {
+            processing--;
+        }
+    }
+
     /** The notices raised so far, in order (WordPress's {@code _doing_it_wrong} function and message). */
     public List<Notice> notices() {
         return List.copyOf(notices);
@@ -151,6 +204,10 @@ public final class Interactivity {
 
     void notice(Notice notice) {
         notices.add(notice);
+    }
+
+    Set<String> runningDerived() {
+        return runningDerived;
     }
 
     /** Merges into the namespace's state; false, with WordPress's notice, when the namespace is empty. */
