@@ -58,13 +58,14 @@ class HtmlTagProcessorParityTest {
         "wp-includes/html-api/class-wp-html-token.php",
         "wp-includes/html-api/class-wp-html-stack-event.php",
         "wp-includes/html-api/class-wp-html-processor-state.php",
-        "wp-includes/html-api/class-wp-html-processor.php"
+        "wp-includes/html-api/class-wp-html-processor.php",
+        "wp-includes/interactivity-api/class-wp-interactivity-api-directives-processor.php"
     };
     /**
-     * Just under the green run's 15,231 comparisons (Task 6), and under the count of a run that lost the smallest
-     * generated fn (is_void, 200): a missing corpus or generator fails the run.
+     * Just under the green run's 16,439 comparisons, and under the count of a run that lost the smallest generated fn
+     * (is_void, 200): a missing corpus or generator fails the run.
      */
-    static final int MIN_COMPARISONS = 15_000;
+    static final int MIN_COMPARISONS = 16_000;
 
     static final int SHRUNK_CASES = 3;
     static final int SHRINK_ROUNDS = 12;
@@ -205,7 +206,12 @@ class HtmlTagProcessorParityTest {
                         "comment_type",
                         "class_list",
                         "html",
-                        "string" -> args == 0;
+                        "string",
+                        "visits_closer",
+                        "next_balanced_closer",
+                        "skip_to_closer",
+                        "template_content",
+                        "notices" -> args == 0;
                 case "next_tag" -> args <= 1;
                 case "get",
                         "remove",
@@ -218,7 +224,10 @@ class HtmlTagProcessorParityTest {
                         "release",
                         "seek",
                         "span",
-                        "copy" -> args == 1 && op.get(1).isTextual();
+                        "copy",
+                        "names_or_null",
+                        "set_balanced_content",
+                        "append_after_template" -> args == 1 && op.get(1).isTextual();
                 case "set" -> args == 2 && op.get(1).isTextual();
                 case "each_tag" -> args == 1 ? validOps(op.get(1)) : args == 2 && validOps(op.get(2));
                 case "each_token" -> args == 1 && validOps(op.get(1));
@@ -565,11 +574,123 @@ class HtmlTagProcessorParityTest {
                         get("2"),
                         op("html")),
                 answer(true, true, true, true, "2", "q z", NODES.nullNode(), "<a y=\"2\" class=\"q z\"><b>")));
+        // the balanced-tag methods: the inputs of HostileInputTest.balancedWalksAreLinear, smaller where WordPress
+        // rebuilds its document for each edit, with WordPress's answers
+        String nested = "<div>".repeat(100_000) + "</div>".repeat(100_000);
+        cases.add(script(
+                "t7-hostile-nested",
+                nested,
+                ops(op("next_tag"), op("next_balanced_closer"), op("bookmark", text("c")), op("span", text("c"))),
+                answer(
+                        true,
+                        true,
+                        true,
+                        NODES.arrayNode().add(nested.length() - 6).add(6))));
+        ArrayNode appendOps = ops(op("append_after_template", text("<i>a</i>")));
+        ObjectNode templates = NODES.objectNode().put("tag_name", "template").put("tag_closers", "visit");
+        cases.add(script(
+                "t7-hostile-append",
+                "<template>t</template>".repeat(2_000),
+                ops(op("each_tag", templates, appendOps), op("html")),
+                answer(4_000, "<template>t</template><i>a</i>".repeat(2_000))));
+        cases.add(script(
+                "t7-hostile-set",
+                "<p>.</p>".repeat(2_000),
+                ops(op("each_tag", text("p"), ops(op("set_balanced_content", text("X")))), op("notices"), op("html")),
+                answer(2_000, seekNotices(1_000), "<p>X</p>".repeat(2_000))));
+        String content = "x".repeat(1 << 20);
+        cases.add(script(
+                "t7-hostile-content",
+                "<template>" + content + "</template>",
+                ops(op("next_tag"), op("template_content")),
+                answer(true, content)));
+        cases.add(script(
+                "t7-hostile-svg",
+                "<svg>".repeat(200_000),
+                ops(op("next_tag"), op("skip_to_closer"), op("token_type"), op("notices")),
+                answer(true, false, NODES.nullNode(), NODES.arrayNode())));
+        // D8: with nine or ten bookmarks set by the caller, WordPress's methods cannot take their own two: the content
+        // is written over the whole document from its start, the template content reads as "", and the text appended
+        // after a template goes to the start. The answers are WordPress's; with eight (t7-sc-eight-bookmarks in the
+        // case file) both agree
+        cases.add(script(
+                "t7-bookmarks-nine-set",
+                BOOKMARKED + "<div><p>old</p></div><template>a</template>",
+                bookmarked(9, op("next_tag", text("div")), op("set_balanced_content", text("<b>&amp;")), op("html")),
+                bookmarkedAnswer(
+                        9,
+                        true,
+                        true,
+                        "<i>x</i>".repeat(10) + "<div>&lt;b&gt;&amp;" + "<i>x</i>".repeat(10)
+                                + "<div><p>old</p></div><template>a</template>")));
+        cases.add(script(
+                "t7-bookmarks-ten-set",
+                BOOKMARKED + "<div><p>old</p></div><template>a</template>",
+                bookmarked(10, op("next_tag", text("div")), op("set_balanced_content", text("<b>&amp;")), op("html")),
+                bookmarkedAnswer(
+                        10,
+                        true,
+                        true,
+                        "&lt;b&gt;&amp;" + "<i>x</i>".repeat(10) + "<div><p>old</p></div><template>a</template>")));
+        cases.add(script(
+                "t7-bookmarks-nine-template",
+                BOOKMARKED + "<template>a</template><p>",
+                bookmarked(9, op("next_tag", text("template")), op("template_content")),
+                bookmarkedAnswer(9, true, "")));
+        cases.add(script(
+                "t7-bookmarks-ten-append",
+                BOOKMARKED + "<template>a</template><p>",
+                bookmarked(
+                        10,
+                        op("next_tag", text("template")),
+                        op("next_tag", NODES.objectNode().put("tag_closers", "visit")),
+                        op("append_after_template", text("A")),
+                        op("html")),
+                bookmarkedAnswer(10, true, true, true, "A" + "<i>x</i>".repeat(10) + "<template>a</template><p>")));
         return cases;
     }
 
+    /** Ten {@code <i>x</i>}, the tags a caller bookmarks before the D8 cases. */
+    private static final String BOOKMARKED = "<i>x</i>".repeat(10);
+
+    /** {@code held} rounds of next_tag and set_bookmark, then {@code rest}. */
+    private static ArrayNode bookmarked(int held, ArrayNode... rest) {
+        ArrayNode all = NODES.arrayNode();
+        for (int i = 0; i < held; i++) {
+            all.add(op("next_tag"));
+            all.add(op("bookmark", text("u" + i)));
+        }
+        for (ArrayNode op : rest) {
+            all.add(op);
+        }
+        return all;
+    }
+
+    /** {@code held} pairs of true for {@link #bookmarked}, then {@code rest}. */
+    private static ArrayNode bookmarkedAnswer(int held, Object... rest) {
+        ArrayNode all = NODES.arrayNode();
+        for (int i = 0; i < 2 * held; i++) {
+            all.add(true);
+        }
+        all.addAll(answer(rest));
+        return all;
+    }
+
+    /** WordPress's notice for each of {@code n} refused seeks, as the driver's notices op lists them. */
+    private static ArrayNode seekNotices(int n) {
+        ArrayNode notices = NODES.arrayNode();
+        for (int i = 0; i < n; i++) {
+            notices.add(Functions.SEEK_NOTICE);
+        }
+        return notices;
+    }
+
+    private static JsonNode text(String s) {
+        return NODES.textNode(s);
+    }
+
     /**
-     * 1,001 edits on {@code <i>}×1003, then a bookmark on the next tag and its span, read with or without
+     * 1,001 edits on {@code <i>} x 1003, then a bookmark on the next tag and its span, read with or without
      * getUpdatedHtml() first; WordPress's answer is the span [9009, 3] either way.
      */
     private static ParityCase internalFlush(String id, boolean applied) {
@@ -682,6 +803,8 @@ class HtmlTagProcessorParityTest {
         generate(cases, "script-edit", "script", HtmlArbitraries.scripts(true), 5_000);
         generate(cases, "script-uri", "script", HtmlArbitraries.uriScripts(), 1_000);
         generate(cases, "is_void", HtmlArbitraries.voidNames(), 200);
+        // the balanced-tag methods of WordPress's interactivity directives processor, mixed with the other ops
+        generate(cases, "balanced", "script", HtmlArbitraries.balancedScripts(), 1_000);
         return cases;
     }
 }

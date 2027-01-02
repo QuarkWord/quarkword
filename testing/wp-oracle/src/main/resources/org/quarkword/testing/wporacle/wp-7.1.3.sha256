@@ -79,3 +79,5 @@ e197e1f2a78b4b6ffffd1687bdedf0c254d2a8cf013f6d8c8e55c0ac53facd3e  wp-includes/cl
 c837321fbf722f89a080324f3c742b0c44e5853c9bd6d305cb894b5f664fc6cc  wp-includes/user.php
 # the time-to-read block counter (lib-wp-formatting)
 ff369002ad2bfbd3e30f4a5e6eff9a8777b78ab1473ee3338a1f98ce9bafe11d  wp-includes/blocks/post-time-to-read.php
+# the interactivity directives processor, for the balanced-tag methods (lib-wp-html)
+725bddf76f0ddbce21f602e02d728165a825d88f8324e81761becad9faa26230  wp-includes/interactivity-api/class-wp-interactivity-api-directives-processor.php

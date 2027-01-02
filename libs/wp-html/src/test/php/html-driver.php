@@ -5,7 +5,8 @@
  *
  * Oracle driver for lib-wp-html. A case is {"fn", "in", "args"}, with "in" any JSON value: the driver clears the
  * wp_kses_uri_attributes filters, runs WordPress's HTML tag processor (or WP_HTML_Processor::is_void) as "fn"
- * says, and returns {"out": result}.
+ * says, and returns {"out": result}. Op scripts run on the interactivity directives processor, the tag processor's
+ * subclass that adds the balanced-tag methods; every tag processor op behaves on it as on the tag processor.
  */
 
 declare(strict_types=1);
@@ -30,18 +31,35 @@ foreach (['html5-named-character-references', 'class-wp-html-attribute-token', '
     'class-wp-html-processor-state', 'class-wp-html-processor'] as $qw_file) {
     require QW_WP . 'html-api/' . $qw_file . '.php';
 }
+require QW_WP . 'interactivity-api/class-wp-interactivity-api-directives-processor.php';
 
-/** The tag processor with read access to a bookmark's raw span, as core/image's subclass reads it. */
-final class QW_Probe extends WP_HTML_Tag_Processor
+/**
+ * Harness rule: [start, length] in bytes of a bookmark's raw span in the current document, or null for an unknown
+ * bookmark, as core/image's subclass reads it. The directives processor is final, so the protected bookmarks are read
+ * through a closure bound to the processor.
+ */
+function qw_span(WP_HTML_Tag_Processor $p, string $n): ?array
 {
-    /** [start, length] in bytes of the current document, or null for an unknown bookmark. */
-    public function qw_span(string $n): ?array
-    {
+    return (function (string $n): ?array {
         if (!isset($this->bookmarks[$n])) {
             return null;
         }
         return [$this->bookmarks[$n]->start, $this->bookmarks[$n]->length];
-    }
+    })->call($p, $n);
+}
+
+/**
+ * Harness rule: the doing-it-wrong notices recorded so far that lib-wp-html answers for: those of the directives
+ * processor's balanced-tag methods and the tag processor's refused seeks. The tag processor's other notices (unknown
+ * bookmarks, invalid names) are the typed API's difference, D2.
+ */
+function qw_balanced_notices(): array
+{
+    $seek = 'WP_HTML_Tag_Processor::seek: Too many calls to seek() - this can lead to performance issues.';
+    return array_values(array_filter(
+        $GLOBALS['qw_notices'] ?? [],
+        fn($n) => $seek === $n || str_starts_with($n, 'WP_Interactivity_API_Directives_Processor::')
+    ));
 }
 
 // Task 1: the helpers of the reader's harness (lib.php's toks and tags) and the op script
@@ -83,7 +101,7 @@ function qw_tags(string $html, mixed $query): string
 }
 
 /** Runs one op, [name, args...], on the processor and returns its result. */
-function qw_op(QW_Probe $p, array $op): mixed
+function qw_op(WP_Interactivity_API_Directives_Processor $p, array $op): mixed
 {
     return match ($op[0]) {
         'next_tag' => $p->next_tag($op[1] ?? null),
@@ -110,7 +128,7 @@ function qw_op(QW_Probe $p, array $op): mixed
         'has_bookmark' => $p->has_bookmark($op[1]),
         'release' => $p->release_bookmark($op[1]),
         'seek' => $p->seek($op[1]),
-        'span' => $p->qw_span($op[1]),
+        'span' => qw_span($p, $op[1]),
         // ["each_tag", ops] or ["each_tag", q, ops]
         'each_tag' => count($op) < 3
             ? qw_each($p, fn() => $p->next_tag(), $op[1])
@@ -118,12 +136,21 @@ function qw_op(QW_Probe $p, array $op): mixed
         'each_token' => qw_each($p, fn() => $p->next_token(), $op[1]),
         // Task 4: post-featured-image's copy of every attribute of $op[1]'s first tag onto the current tag
         'copy' => qw_copy($p, $op[1]),
+        // the directives processor's balanced-tag methods; names_or_null keeps WordPress's null off an opener
+        'names_or_null' => $p->get_attribute_names_with_prefix($op[1]),
+        'visits_closer' => $p->has_and_visits_its_closer_tag(),
+        'next_balanced_closer' => $p->next_balanced_tag_closer_tag(),
+        'skip_to_closer' => $p->skip_to_tag_closer(),
+        'template_content' => $p->get_content_between_balanced_template_tags(),
+        'set_balanced_content' => $p->set_content_between_balanced_tags($op[1]),
+        'append_after_template' => $p->append_content_after_template_tag_closer($op[1]),
+        'notices' => qw_balanced_notices(),
         default => throw new InvalidArgumentException('unknown op ' . $op[0]),
     };
 }
 
 /** Sets every attribute of the first tag of $source on $p, with the value get_attribute gives; the results. */
-function qw_copy(QW_Probe $p, string $source): array
+function qw_copy(WP_Interactivity_API_Directives_Processor $p, string $source): array
 {
     $from = new WP_HTML_Tag_Processor($source);
     $from->next_tag();
@@ -135,7 +162,7 @@ function qw_copy(QW_Probe $p, string $source): array
 }
 
 /** Advances with $next while it returns true, running $ops each time (their results discarded); the count. */
-function qw_each(QW_Probe $p, callable $next, array $ops): int
+function qw_each(WP_Interactivity_API_Directives_Processor $p, callable $next, array $ops): int
 {
     $count = 0;
     while ($next()) {
@@ -154,7 +181,7 @@ function qw_script(array $in): array
         $add = $in['uri_attributes_add'];
         add_filter('wp_kses_uri_attributes', fn($a) => array_merge($a, $add));
     }
-    $p = new QW_Probe($in['html']);
+    $p = new WP_Interactivity_API_Directives_Processor($in['html']);
     $out = [];
     foreach ($in['ops'] as $op) {
         $out[] = qw_op($p, $op);

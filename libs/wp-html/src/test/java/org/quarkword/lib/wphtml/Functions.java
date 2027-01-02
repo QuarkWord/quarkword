@@ -43,12 +43,47 @@ final class Functions {
         return out;
     }
 
+    /**
+     * WordPress's doing-it-wrong notice for each seek refused past the seek limit, as the driver reports it
+     * ({@code function: message}); WordPress's text, taken from its output.
+     */
+    static final String SEEK_NOTICE =
+            "WP_HTML_Tag_Processor::seek: Too many calls to seek() - this can lead to performance issues.";
+
+    /**
+     * WordPress's doing-it-wrong notice for directives met inside a skipped element named {@code tag}, as the driver
+     * reports it; WordPress's text, taken from its output.
+     */
+    static String skipNotice(String tag) {
+        return "WP_Interactivity_API_Directives_Processor::skip_to_tag_closer: Interactivity directives were detected"
+                + " inside an incompatible " + tag + " tag."
+                + " These directives will be ignored in the server side render.";
+    }
+
+    /** One op script's processor and the notices WordPress would have raised so far (the driver's notices op). */
+    private static final class Run {
+        final HtmlTagProcessor p;
+        final List<String> notices = new ArrayList<>();
+        private int refusedSeen;
+
+        Run(HtmlTagProcessor p) {
+            this.p = p;
+        }
+
+        /** Adds a seek notice for every seek refused since the last call. */
+        void syncSeeks() {
+            for (; refusedSeen < p.refusedSeeks(); refusedSeen++) {
+                notices.add(SEEK_NOTICE);
+            }
+        }
+    }
+
     /** {"html", "ops", "uri_attributes_add"?}: the results of the ops, in order, on one processor. */
     private static JsonNode script(JsonNode in) {
-        HtmlTagProcessor p = new HtmlTagProcessor(in.get("html").asText(), kses(in.get("uri_attributes_add")));
+        Run run = new Run(new HtmlTagProcessor(in.get("html").asText(), kses(in.get("uri_attributes_add"))));
         ArrayNode out = NODES.arrayNode();
         for (JsonNode op : in.get("ops")) {
-            out.add(op(p, op));
+            out.add(op(run, op));
         }
         return out;
     }
@@ -63,8 +98,15 @@ final class Functions {
         return Kses.builder().uriAttributes(uri).build();
     }
 
-    /** One op, [name, args...], on the processor; its result in WordPress's JSON shape. */
-    private static JsonNode op(HtmlTagProcessor p, JsonNode op) {
+    /** One op, [name, args...], on the script's processor; its result in WordPress's JSON shape. */
+    private static JsonNode op(Run run, JsonNode op) {
+        run.syncSeeks();
+        JsonNode result = op(run, run.p, op);
+        run.syncSeeks();
+        return result;
+    }
+
+    private static JsonNode op(Run run, HtmlTagProcessor p, JsonNode op) {
         String name = op.get(0).asText();
         return switch (name) {
             // Task 1
@@ -89,7 +131,7 @@ final class Functions {
                 int count = 0;
                 while (p.nextTag(q)) {
                     count++;
-                    ops.forEach(inner -> op(p, inner));
+                    ops.forEach(inner -> op(run, inner));
                 }
                 yield NODES.numberNode(count);
             }
@@ -97,7 +139,7 @@ final class Functions {
                 int count = 0;
                 while (p.nextToken()) {
                     count++;
-                    op.get(1).forEach(inner -> op(p, inner));
+                    op.get(1).forEach(inner -> op(run, inner));
                 }
                 yield NODES.numberNode(count);
             }
@@ -127,6 +169,27 @@ final class Functions {
             case "release" -> NODES.booleanNode(p.releaseBookmark(op.get(1).asText()));
             case "seek" -> NODES.booleanNode(p.seek(op.get(1).asText()));
             case "span" -> span(p, op.get(1).asText());
+            // the balanced-tag methods of WordPress's interactivity directives processor
+            case "names_or_null" ->
+                p.attributeNamesIfOpener(op.get(1).asText())
+                        .map(Functions::list)
+                        .orElse(NODES.nullNode());
+            case "visits_closer" -> NODES.booleanNode(p.hasAndVisitsItsCloserTag());
+            case "next_balanced_closer" -> NODES.booleanNode(p.nextBalancedTagCloserTag());
+            case "skip_to_closer" -> {
+                String tag = p.getTag();
+                yield NODES.booleanNode(p.skipToTagCloser(() -> run.notices.add(skipNotice(tag == null ? "" : tag))));
+            }
+            case "template_content" ->
+                p.contentBetweenBalancedTemplateTags()
+                        .<JsonNode>map(NODES::textNode)
+                        .orElse(NODES.nullNode());
+            case "set_balanced_content" ->
+                NODES.booleanNode(p.setContentBetweenBalancedTags(op.get(1).asText()));
+            case "append_after_template" ->
+                NODES.booleanNode(
+                        p.appendContentAfterTemplateTagCloser(op.get(1).asText()));
+            case "notices" -> list(run.notices);
             default -> throw new IllegalArgumentException("unknown op " + name);
         };
     }
@@ -278,7 +341,7 @@ final class Functions {
         return query;
     }
 
-    private static JsonNode list(List<String> items) {
+    static JsonNode list(List<String> items) {
         ArrayNode out = NODES.arrayNode();
         items.forEach(out::add);
         return out;

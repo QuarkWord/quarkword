@@ -22,8 +22,9 @@ import org.quarkword.testing.gen.Gen;
  * stops with a fatal error, are kept out:
  * <ul>
  *   <li>D5: an attribute name PHP stores as an integer key ({@code "1"}, {@code "-5"}) is never written with set or
- *       remove, never copied from a source tag, never read with get once edits may be queued (WordPress reads an earlier
- *       tag's queued edit), and a document holding one gets no {@code names} op (WordPress lists it as an int).
+ *       remove, never copied from a source tag, never read with get once edits may be queued (WordPress reads an
+ *       earlier tag's queued edit), and a document holding one gets no {@code names} op (WordPress lists it as an
+ *       int).
  *       Such names still appear in markup, are read in read-only scripts, and are class names, whose rule is copied;
  *   <li>D6: while the processor stays on one tag, an attribute is removed at most once (remove, or set to false,
  *       under one lowercased name), and removing {@code class} is never mixed with add_class or remove_class there;
@@ -1063,7 +1064,7 @@ final class HtmlArbitraries {
 
     static {
         List<String> tags = new ArrayList<>(TAG_NAMES);
-        tags.addAll(List.of("", "a�b", "script", "style", "TITLE", "textarea", "my:tag", "x-y", "IMG"));
+        tags.addAll(List.of("", "a\ufffdb", "script", "style", "TITLE", "textarea", "my:tag", "x-y", "IMG"));
         QUERY_TAGS = List.copyOf(tags);
     }
 
@@ -1345,7 +1346,7 @@ final class HtmlArbitraries {
                             pick(
                                     r,
                                     List.of(
-                                            "", "", "data-", "DATA-", "c", "cl", "class", "h", "x", "\u0000", "é",
+                                            "", "", "data-", "DATA-", "c", "cl", "class", "h", "x", "\u0000", "\u00e9",
                                             "src")));
         }
         if (roll < 25) {
@@ -1382,7 +1383,9 @@ final class HtmlArbitraries {
         return ops;
     }
 
-    /** Whether the script so far has run off the end of the document: its last move returned false and did not pause. */
+    /**
+     * Whether the script so far has run off the end of the document: its last move returned false and did not pause.
+     */
     private static boolean ended(String html, ArrayNode ops) {
         JsonNode results =
                 Functions.ours("script", NODES.objectNode().put("html", html).set("ops", ops), null);
@@ -1549,6 +1552,256 @@ final class HtmlArbitraries {
                 }
             }
             ops.add(op("html"));
+            return in;
+        };
+    }
+
+    // ---- the balanced-tag methods
+
+    private static final List<String> BALANCED_NAMES =
+            List.of("template", "TEMPLATE", "div", "DIV", "p", "span", "svg", "math", "g", "noscript", "my-el");
+
+    private static final List<String> BALANCED_ATTRIBUTES = List.of(
+            "",
+            "",
+            " data-wp-text=\"state.a\"",
+            " DATA-WP-X",
+            " data-wpx",
+            " data-wp-",
+            " class=\"a\"",
+            " id=1",
+            " data-wp-each=\"context.l\"");
+
+    /** Leaves of the balanced markup: void, raw-text and special elements, stray and self-closing tags, text. */
+    private static final List<String> BALANCED_LEAVES = List.of(
+            "text",
+            "a&amp;b",
+            " ",
+            "\u00e9",
+            "<br>",
+            "</br>",
+            "<br/>",
+            "<img src=\"a.png\">",
+            "<textarea>t</textarea>",
+            "<script>\"</template>\"</script>",
+            "<style>a</style>",
+            "<title>x</title>",
+            "<!-- c -->",
+            "<!--</div>-->",
+            "<?xml x?>",
+            "<?TEMPLATE x?>",
+            "<svg/>",
+            "<template/>",
+            "<div/>",
+            "<g data-wp-x/>",
+            "</div>",
+            "</p>",
+            "</template>",
+            "</svg>",
+            "<p>",
+            "<p data-wp-d>",
+            "</p data-wp-d>",
+            "</g data-wp-x>");
+
+    /** An element with 0 to 3 children up to {@code depth} levels, its closer sometimes missing or of another case. */
+    private static void balancedElement(RandomGenerator r, StringBuilder sb, int depth) {
+        if (depth == 0 || chance(r, 0.3)) {
+            sb.append(pick(r, BALANCED_LEAVES));
+            return;
+        }
+        String name = pick(r, BALANCED_NAMES);
+        sb.append('<').append(name).append(pick(r, BALANCED_ATTRIBUTES)).append('>');
+        int children = r.nextInt(4);
+        for (int i = 0; i < children; i++) {
+            balancedElement(r, sb, depth - 1);
+        }
+        if (chance(r, 0.88)) {
+            sb.append("</").append(chance(r, 0.1) ? Ascii.upper(name) : name).append('>');
+        }
+    }
+
+    /**
+     * Markup for the balanced-tag methods: nested templates, SVG and MATH with self-closing inner tags and
+     * directives, same-name nesting, optional end tags, void and raw-text elements, {@code </br>} and processing
+     * instructions; sometimes a fragment of {@link #markup()}.
+     */
+    static Gen<String> balancedMarkup() {
+        Gen<String> markup = markup();
+        return r -> {
+            StringBuilder sb = new StringBuilder();
+            int n = 1 + r.nextInt(5);
+            for (int i = 0; i < n; i++) {
+                if (chance(r, 0.15)) {
+                    sb.append(markup.next(r));
+                } else {
+                    balancedElement(r, sb, 1 + r.nextInt(4));
+                }
+            }
+            return sb.toString();
+        };
+    }
+
+    private static final List<String> SET_CONTENTS = List.of(
+            "",
+            "N",
+            "0",
+            "<b>&amp;\"'",
+            "&lt; &#039; &nbsp; & &x",
+            "\u00e9\ud83d\ude00",
+            "<p data-wp-text=\"state.a\">x</p>",
+            "a\u0000b\r\n",
+            "</template>",
+            "<template>t</template>");
+
+    private static final List<String> APPENDED = List.of(
+            "", "0", "00", " ", "<i>a</i>", "<template>t</template>", "<b id=1>q</b>", "</div>", "<svg/>", "x<");
+
+    private static final List<String> BALANCED_SET_NAMES = List.of("id", "title", "class", "data-x", "data-wp-y");
+
+    /** A move for the balanced scripts: any tag, tags visiting closers, a name, or the next token. */
+    private static ArrayNode balancedMove(RandomGenerator r) {
+        int roll = r.nextInt(5);
+        return switch (roll) {
+            case 0 -> op("next_token");
+            case 1 -> op("next_tag");
+            case 2 -> op("next_tag", NODES.objectNode().put("tag_closers", "visit"));
+            case 3 -> op("next_tag", pick(r, BALANCED_NAMES));
+            default -> {
+                ObjectNode query = NODES.objectNode().put("tag_name", pick(r, BALANCED_NAMES));
+                yield op("next_tag", query.put("tag_closers", "visit"));
+            }
+        };
+    }
+
+    /**
+     * An op script of up to {@code n} ops over {@code html}, mixing the balanced-tag methods with moves, edits,
+     * bookmarks, seeks, spans and flushes. The first op is a move, so no method runs before the first token (where
+     * WordPress stops with a TypeError, D2). At most eight bookmark names are used, so WordPress's methods always find
+     * the two bookmarks they take (D8). A bookmark set before a content replacement is not read or sought afterwards:
+     * WordPress can move one that ends where the replaced content ends to a negative offset, which QuarkWord releases.
+     * A document holding a PHP integer-key attribute name gets no {@code names_or_null} op (D5).
+     */
+    static ArrayNode balancedOps(RandomGenerator r, String html, int n) {
+        // D5: no names op on a document holding an integer-key attribute name
+        boolean integerNames = new DocInfo(html).integerNames;
+        ArrayNode ops = NODES.arrayNode();
+        Stay stay = new Stay();
+        List<String> bookmarks = new ArrayList<>();
+        int afterEnd = 0;
+        for (int i = 0; i < n; i++) {
+            if (i == 0) {
+                ops.add(balancedMove(r));
+                continue;
+            }
+            if (ended(html, ops)) {
+                if (!bookmarks.isEmpty() && chance(r, 0.6)) {
+                    stay.reset();
+                    ops.add(op("seek", pick(r, bookmarks)));
+                    continue;
+                }
+                if (++afterEnd > 2) {
+                    break;
+                }
+            }
+            int roll = r.nextInt(100);
+            if (roll < 24) {
+                stay.reset();
+                ops.add(balancedMove(r));
+            } else if (roll < 30) {
+                ops.add(op("visits_closer"));
+            } else if (roll < 37) {
+                stay.reset();
+                ops.add(op("next_balanced_closer"));
+            } else if (roll < 42) {
+                stay.reset();
+                if (chance(r, 0.5)) {
+                    ops.add(op("next_tag", pick(r, List.of("svg", "math", "template", "div"))));
+                }
+                ops.add(op("skip_to_closer"));
+                if (chance(r, 0.5)) {
+                    ops.add(op("notices"));
+                }
+            } else if (roll < 48) {
+                stay.reset();
+                if (chance(r, 0.6)) {
+                    ops.add(op("next_tag", "template"));
+                }
+                ops.add(op("template_content"));
+            } else if (roll < 56) {
+                stay.reset();
+                ops.add(op("set_balanced_content", pick(r, SET_CONTENTS)));
+                // a bookmark set before may now lie at a negative offset in WordPress
+                bookmarks.clear();
+            } else if (roll < 62) {
+                if (chance(r, 0.6)) {
+                    stay.reset();
+                    ObjectNode templates =
+                            NODES.objectNode().put("tag_name", "template").put("tag_closers", "visit");
+                    ops.add(op("next_tag", templates));
+                    if (chance(r, 0.5)) {
+                        ops.add(op("next_tag", templates));
+                    }
+                }
+                ops.add(op("append_after_template", pick(r, APPENDED)));
+            } else if (roll < 65) {
+                ops.add(
+                        integerNames
+                                ? op("get_tag")
+                                : op("names_or_null", pick(r, List.of("data-wp-", "", "DATA-WP-", "class"))));
+            } else if (roll < 67) {
+                ops.add(op("notices"));
+            } else if (roll < 73) {
+                String name = pick(r, BALANCED_SET_NAMES);
+                if (chance(r, 0.2)) {
+                    ops.add(removal(stay, name, false));
+                } else if (name.equals("class") && chance(r, 0.5)) {
+                    if (stay.classRemoved) {
+                        ops.add(op("has_class", "c"));
+                    } else {
+                        ops.add(op("add_class", "c" + r.nextInt(3)));
+                        stay.classOps = true;
+                    }
+                } else if (name.equals("class") && stay.classOps) {
+                    ops.add(op("class_list"));
+                } else {
+                    ops.add(op("set", NODES.textNode(name), NODES.textNode(pick(r, List.of("v", "<&>", "")))));
+                }
+            } else if (roll < 80) {
+                String name = pick(r, BOOKMARK_NAMES);
+                if (!bookmarks.contains(name)) {
+                    bookmarks.add(name);
+                }
+                ops.add(op("bookmark", name));
+            } else if (roll < 85) {
+                if (!bookmarks.isEmpty()) {
+                    stay.reset();
+                    ops.add(op("seek", pick(r, bookmarks)));
+                }
+            } else if (roll < 89) {
+                if (!bookmarks.isEmpty()) {
+                    ops.add(op("span", pick(r, bookmarks)));
+                }
+            } else if (roll < 92) {
+                stay.reset();
+                ops.add(op("html"));
+            } else {
+                ops.add(op(pick(r, List.of("get_tag", "is_tag_closer", "token_type", "has_self_closing_flag"))));
+            }
+        }
+        return ops;
+    }
+
+    /** {"html", "ops"} for the balanced-tag family: balanced markup, sometimes repeated, and 1 to 25 ops. */
+    static Gen<JsonNode> balancedScripts() {
+        Gen<String> markup = balancedMarkup();
+        return r -> {
+            String html = markup.next(r);
+            if (chance(r, 0.25)) {
+                html = html.repeat(2 + r.nextInt(4));
+            }
+            ObjectNode in = NODES.objectNode();
+            in.put("html", html);
+            in.set("ops", balancedOps(r, html, 1 + r.nextInt(25)));
             return in;
         };
     }
