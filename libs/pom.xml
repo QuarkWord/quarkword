@@ -23,6 +23,7 @@
     <module>wp-blocks</module>
     <module>wp-formatting</module>
     <module>wp-html</module>
+    <module>wp-interactivity</module>
     <module>wp-kses</module>
     <module>wp-password</module>
     <module>wp-rest-schema</module>
