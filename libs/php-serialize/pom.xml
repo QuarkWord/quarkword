@@ -19,6 +19,11 @@
 
   <dependencies>
     <dependency>
+      <groupId>org.quarkword.lib</groupId>
+      <artifactId>quarkword-lib-php-json</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
       <groupId>org.quarkword.testing</groupId>
       <artifactId>quarkword-test-wp-oracle</artifactId>
       <version>${project.version}</version>

@@ -1,8 +1,9 @@
 # quarkword-lib-php-serialize
 
 A plain-Java reader and writer for the PHP `serialize()` format, plus WordPress's helpers around it
-(`maybe_serialize`, `maybe_unserialize`, `is_serialized`, `is_serialized_string`). Zero runtime
-dependencies, no reflection, no Quarkus.
+(`maybe_serialize`, `maybe_unserialize`, `is_serialized`, `is_serialized_string`). One runtime
+dependency, `quarkword-lib-php-json` (its Jackson-free string and float texts write `toJson()`; it needs no
+other library at run time), no reflection, no Quarkus.
 
 WordPress stores options, widget settings, post meta, user roles and cron data as PHP serialized
 strings. This library lets migration and import code read those values the way WordPress reads them
@@ -44,7 +45,7 @@ if (value instanceof PhpArray a) {
 }
 
 Object plain = value.toJavaObject();          // List / LinkedHashMap / String / Long / Double / Boolean / null
-String json = value.toJson();                 // compact JSON, no dependency
+String json = value.toJson();                 // compact JSON, no Jackson needed
 ```
 
 Pass a `String` only if you know its encoding matches `ParseOptions.charset()`: declared lengths

@@ -1,10 +1,22 @@
 package org.quarkword.lib.phpserialize;
 
 import java.nio.charset.StandardCharsets;
+import java.util.EnumSet;
 import java.util.Map;
+import java.util.Set;
+import org.quarkword.lib.phpjson.PhpJson.Flag;
+import org.quarkword.lib.phpjson.PhpJsonText;
 
-/** Minimal compact JSON writer for {@link PhpValue} trees. No external dependency. */
+/**
+ * Minimal compact JSON writer for {@link PhpValue} trees. Strings and floats are written by the shared PHP JSON
+ * library's Jackson-free {@link PhpJsonText}, as {@code json_encode} writes them with slashes, Unicode and line
+ * terminators unescaped; NaN and the infinities, on which {@code json_encode} fails, are written as {@code null}.
+ */
 final class PhpJson {
+
+    /** The flags every string is written with: {@code /} and characters outside ASCII as they are. */
+    private static final Set<Flag> FLAGS =
+            EnumSet.of(Flag.UNESCAPED_SLASHES, Flag.UNESCAPED_UNICODE, Flag.UNESCAPED_LINE_TERMINATORS);
 
     private PhpJson() {}
 
@@ -80,35 +92,12 @@ final class PhpJson {
     }
 
     private static void appendDouble(StringBuilder sb, double d) {
-        if (Double.isNaN(d) || Double.isInfinite(d)) {
+        if (!PhpJsonText.appendFloat(sb, d)) {
             sb.append("null");
-            return;
         }
-        // json_encode() writes the same digits as serialize(), with a lowercase exponent marker
-        sb.append(PhpFloatFormat.shortest(d).replace('E', 'e'));
     }
 
     private static void appendString(StringBuilder sb, String s) {
-        sb.append('"');
-        for (int i = 0; i < s.length(); i++) {
-            char c = s.charAt(i);
-            switch (c) {
-                case '"' -> sb.append("\\\"");
-                case '\\' -> sb.append("\\\\");
-                case '\n' -> sb.append("\\n");
-                case '\r' -> sb.append("\\r");
-                case '\t' -> sb.append("\\t");
-                case '\b' -> sb.append("\\b");
-                case '\f' -> sb.append("\\f");
-                default -> {
-                    if (c < 0x20) {
-                        sb.append(String.format("\\u%04x", (int) c));
-                    } else {
-                        sb.append(c);
-                    }
-                }
-            }
-        }
-        sb.append('"');
+        PhpJsonText.appendString(sb, s, FLAGS);
     }
 }
