@@ -32,7 +32,7 @@ class KebabCaseLimitsTest {
         expected.put("2nd" + cp(0x11DE0), "2-nd-" + cp(0x11DE0));
         expected.put("3rd" + cp(0x16130), "3-rd-" + cp(0x16130));
         // a spacing mark is no word character
-        expected.put("1stः", "1st-ः");
+        expected.put("1st\u0903", "1st-\u0903");
         expected.forEach((in, out) -> assertThat(KebabCase.of(in)).as(in).isEqualTo(out));
     }
 
@@ -42,7 +42,7 @@ class KebabCaseLimitsTest {
         assertThat(KebabCase.of("a\uD800b")).isEmpty();
         assertThat(KebabCase.of("\uDC00X")).isEmpty();
         assertThat(KebabCase.of("aB\uD83D")).isEmpty();
-        assertThat(KebabCase.of("a😀b")).isEqualTo("a😀b");
+        assertThat(KebabCase.of("a\ud83d\ude00b")).isEqualTo("a\ud83d\ude00b");
     }
 
     @Test
@@ -71,6 +71,6 @@ class KebabCaseLimitsTest {
     void phpJsonMapKeepsNullValues() {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("0", null);
-        assertThat(PhpJson.map(m).toString()).isEqualTo("[null]");
+        assertThat(PhpShapes.map(m).toString()).isEqualTo("[null]");
     }
 }

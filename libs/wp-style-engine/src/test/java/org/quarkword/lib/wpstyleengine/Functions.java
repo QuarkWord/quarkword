@@ -20,25 +20,20 @@ final class Functions {
 
     static JsonNode ours(String fn, JsonNode in, JsonNode args) {
         return switch (fn) {
-            // Task 1
             case "kebab" -> NODES.textNode(KebabCase.of(in.asText()));
             case "sanitize_key" -> NODES.textNode(Keys.sanitizeKey(in.asText()));
             case "protected" -> protectedHelper(in.get("name").asText(), in.get("args"));
-            // Task 2
             case "declarations" -> declarations(in);
             case "rule" -> rule(in);
             case "store" -> store(in);
             case "compile_css" -> NODES.textNode(StyleEngine.compileCss(in.get(0), textOrNull(in.get(1))));
             case "safecss" -> NODES.textNode(KSES.safeCss(in.asText()));
-            // Task 3
             case "processor" -> Task3.processor(in);
             case "stylesheet_from_rules" ->
                 Php.get(args, "context") != null
                         ? Task5.stylesheetFromRules(in, args)
                         : Task3.stylesheetFromRules(in, args);
-            // Task 4
             case "get_styles" -> Task4.getStyles(in, args);
-            // Task 5
             case "styles_then_context" -> Task5.stylesThenContext(in, args);
             case "stylesheet_from_context" -> Task5.stylesheetFromContext(in, args);
             default -> throw new IllegalArgumentException("unknown fn " + fn);
@@ -47,32 +42,25 @@ final class Functions {
 
     /** Every {@code fn} that {@link #ours} dispatches; each task adds its own. */
     static final Set<String> FNS = Set.of(
-            // Task 1
             "kebab",
             "sanitize_key",
             "protected",
-            // Task 2
             "declarations",
             "rule",
             "store",
             "compile_css",
             "safecss",
-            // Task 3
             "processor",
             "stylesheet_from_rules",
-            // Task 4
             "get_styles",
-            // Task 5
             "styles_then_context",
             "stylesheet_from_context");
 
     /** A protected WordPress helper, or a driver-local one, by the name the driver maps it to. */
     private static JsonNode protectedHelper(String name, JsonNode args) {
         return switch (name) {
-            // Task 1
             case "is_valid_style_value" -> NODES.booleanNode(Php.isValidStyleValue(args.get(0)));
             case "php_string" -> NODES.textNode(Php.toPhpString(args.get(0)));
-            // Task 4
             case "get_slug_from_preset_value",
                     "get_css_var_value",
                     "get_classnames",
@@ -81,7 +69,7 @@ final class Functions {
         };
     }
 
-    // Task 2: declarations, rules, stores
+    // declarations, rules, stores
 
     private static String textOrNull(JsonNode v) {
         return v == null || v.isNull() ? null : v.asText();
@@ -120,13 +108,13 @@ final class Functions {
             };
         }
         Map<String, Object> out = new LinkedHashMap<>();
-        out.put("declarations", PhpJson.map(d.declarations()));
-        out.put("important", PhpJson.list(List.copyOf(d.important())));
+        out.put("declarations", PhpShapes.map(d.declarations()));
+        out.put("important", PhpShapes.list(List.copyOf(d.important())));
         out.put(
                 "css",
-                PhpJson.list(
+                PhpShapes.list(
                         List.of(d.toCss(), d.toCss(true, 0), d.toCss(true, 1), d.toCss(true, 2), d.toCss(false, 3))));
-        return PhpJson.map(out);
+        return PhpShapes.map(out);
     }
 
     private static JsonNode rule(JsonNode in) {
@@ -144,7 +132,7 @@ final class Functions {
                 default -> throw new IllegalArgumentException("unknown rule op " + op);
             }
         }
-        return PhpJson.list(List.of(r.toCss(), r.toCss(true, 0), r.toCss(true, 1), r.toCss(true, 2)));
+        return PhpShapes.list(List.of(r.toCss(), r.toCss(true, 0), r.toCss(true, 1), r.toCss(true, 2)));
     }
 
     private static JsonNode store(JsonNode ops) {
@@ -154,7 +142,7 @@ final class Functions {
         out.put("nulls", nulls);
         out.put("stores", stores.names());
         out.put("rules", dumpRules(stores));
-        return PhpJson.map(out);
+        return PhpShapes.map(out);
     }
 
     /** Runs the store ops on {@code stores}; for each add_rule, whether WordPress's add_rule returns null. */
@@ -202,14 +190,14 @@ final class Functions {
                             key,
                             rule.selector(),
                             rule.rulesGroup(),
-                            PhpJson.map(rule.declarations().declarations()),
+                            PhpShapes.map(rule.declarations().declarations()),
                             List.copyOf(rule.declarations().important()))));
             rules.put(name, list);
         }
-        return PhpJson.map(rules);
+        return PhpShapes.map(rules);
     }
 
-    // Task 4: get_styles and its protected helpers
+    // get_styles and its protected helpers
     private static final class Task4 {
 
         private Task4() {}
@@ -255,7 +243,7 @@ final class Functions {
                     NODES.textNode(Presets.slug(
                             args.get(0), args.get(1).isTextual() ? args.get(1).asText() : null));
                 case "get_css_var_value" -> NODES.textNode(Presets.cssVarValue(args.get(0), textMap(args.get(1))));
-                case "get_classnames" -> PhpJson.list(BlockStyles.classnames(args.get(0), definition(args.get(1))));
+                case "get_classnames" -> PhpShapes.list(BlockStyles.classnames(args.get(0), definition(args.get(1))));
                 case "get_url_or_value_css_declaration" ->
                     declarationsJson(BlockStyles.urlOrValue(args.get(0), definition(args.get(1))));
                 default -> throw new IllegalArgumentException("unknown protected helper " + name);
@@ -303,7 +291,7 @@ final class Functions {
         private static JsonNode declarationsJson(Map<String, JsonNode> declarations) {
             Map<String, Object> m = new LinkedHashMap<>();
             declarations.forEach((k, v) -> m.put(k, phpShape(v)));
-            return PhpJson.map(m);
+            return PhpShapes.map(m);
         }
 
         /**
@@ -314,12 +302,12 @@ final class Functions {
             if (v.isObject()) {
                 Map<String, Object> m = new LinkedHashMap<>();
                 v.properties().forEach(e -> m.put(e.getKey(), phpShape(e.getValue())));
-                return PhpJson.map(m);
+                return PhpShapes.map(m);
             }
             if (v.isArray()) {
                 List<Object> l = new ArrayList<>();
                 v.forEach(item -> l.add(phpShape(item)));
-                return PhpJson.list(l);
+                return PhpShapes.list(l);
             }
             if (v.isBigInteger()) {
                 return NODES.numberNode(v.doubleValue());
@@ -328,7 +316,7 @@ final class Functions {
         }
     }
 
-    // Task 3: the processor and stylesheets from CSS rules
+    // the processor and stylesheets from CSS rules
     private static final class Task3 {
 
         private Task3() {}
@@ -369,12 +357,12 @@ final class Functions {
                 out.add(p.css(Php.isStrictTrue(Php.get(call, "optimize")), Php.isTruthy(Php.get(call, "prettify"))));
             }
             if (!Php.isTruthy(in.get("dumpDirect"))) {
-                return PhpJson.list(out);
+                return PhpShapes.list(out);
             }
             List<Object> declarations = new ArrayList<>();
             direct.forEach(
-                    rule -> declarations.add(PhpJson.map(rule.declarations().declarations())));
-            return PhpJson.list(List.of(out, declarations));
+                    rule -> declarations.add(PhpShapes.map(rule.declarations().declarations())));
+            return PhpShapes.list(List.of(out, declarations));
         }
 
         static JsonNode stylesheetFromRules(JsonNode in, JsonNode args) {
@@ -410,7 +398,7 @@ final class Functions {
         }
     }
 
-    // Task 5: stores in the entry points
+    // stores in the entry points
     private static final class Task5 {
 
         private Task5() {}
@@ -458,7 +446,7 @@ final class Functions {
             out.put("css", css);
             out.put("pretty", pretty);
             out.put("store", dumpRules(stores));
-            return PhpJson.map(out);
+            return PhpShapes.map(out);
         }
 
         /** Store ops, then the stylesheet of args.context and the store names. */
@@ -470,10 +458,12 @@ final class Functions {
             Map<String, Object> out = new LinkedHashMap<>();
             out.put("css", css);
             out.put("stores", stores.names());
-            return PhpJson.map(out);
+            return PhpShapes.map(out);
         }
 
-        /** stylesheet_from_rules with args.context: the stylesheet, every store's rules and the context's stylesheet. */
+        /**
+         * stylesheet_from_rules with args.context: the stylesheet, every store's rules and the context's stylesheet.
+         */
         static JsonNode stylesheetFromRules(JsonNode in, JsonNode args) {
             String context = Php.get(args, "context").asText();
             StyleStores stores = new StyleStores();
@@ -485,7 +475,7 @@ final class Functions {
             out.put("css", css);
             out.put("store", dumpRules(stores));
             out.put("fromContext", fromContext);
-            return PhpJson.map(out);
+            return PhpShapes.map(out);
         }
     }
 }

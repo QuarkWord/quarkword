@@ -9,11 +9,11 @@ import java.util.List;
 import java.util.Map;
 
 /** Java results in the shape PHP's {@code json_encode} gives the same values. */
-final class PhpJson {
+final class PhpShapes {
 
     private static final JsonNodeFactory NODES = JsonNodeFactory.instance;
 
-    private PhpJson() {}
+    private PhpShapes() {}
 
     /** An empty map is {@code []}; keys exactly {@code "0"..."n-1"} in order are a list; anything else an object. */
     static JsonNode map(Map<String, ? extends Object> m) {
