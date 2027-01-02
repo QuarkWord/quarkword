@@ -1,0 +1,1737 @@
+[
+ {
+  "id": "store-merge-rules",
+  "fn": "merge",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "a": {
+      "b": 1,
+      "c": 2
+     },
+     "l": [
+      1,
+      2,
+      3
+     ],
+     "s": "scalar",
+     "arr": {
+      "x": 1
+     },
+     "cl": {
+      "qw:derived": "const:\"F\""
+     },
+     "toCl": {
+      "y": 1
+     },
+     "n": "v",
+     "m": {
+      "k": 1
+     }
+    }
+   ],
+   [
+    "state",
+    "qw",
+    {
+     "a": {
+      "c": 3
+     },
+     "l": [
+      9
+     ],
+     "s": {
+      "now": "array"
+     },
+     "arr": "now-scalar",
+     "cl": {
+      "z": 1
+     },
+     "toCl": {
+      "qw:derived": "const:\"F\""
+     },
+     "n": null,
+     "m": {}
+    }
+   ]
+  ]
+ },
+ {
+  "id": "store-merge-shapes",
+  "fn": "merge",
+  "steps": [
+   [
+    "state",
+    "mderived-by-list",
+    {
+     "d": {
+      "qw:derived": "const:\"F\""
+     }
+    }
+   ],
+   [
+    "state",
+    "mderived-by-list",
+    {
+     "d": [
+      1,
+      2
+     ]
+    }
+   ],
+   [
+    "state",
+    "mlist-by-derived",
+    {
+     "l": [
+      1,
+      2
+     ]
+    }
+   ],
+   [
+    "state",
+    "mlist-by-derived",
+    {
+     "l": {
+      "qw:derived": "const:\"F\""
+     }
+    }
+   ],
+   [
+    "state",
+    "mderived-by-scalar",
+    {
+     "d": {
+      "qw:derived": "const:\"F\""
+     }
+    }
+   ],
+   [
+    "state",
+    "mderived-by-scalar",
+    {
+     "d": 5
+    }
+   ],
+   [
+    "state",
+    "mderived-by-empty",
+    {
+     "d": {
+      "qw:derived": "const:\"F\""
+     }
+    }
+   ],
+   [
+    "state",
+    "mderived-by-empty",
+    {
+     "d": []
+    }
+   ],
+   [
+    "state",
+    "mderived-by-null",
+    {
+     "d": {
+      "qw:derived": "const:\"F\""
+     }
+    }
+   ],
+   [
+    "state",
+    "mderived-by-null",
+    {
+     "d": null
+    }
+   ],
+   [
+    "state",
+    "mscalar-by-empty",
+    {
+     "s": "x"
+    }
+   ],
+   [
+    "state",
+    "mscalar-by-empty",
+    {
+     "s": []
+    }
+   ],
+   [
+    "state",
+    "mmap-by-empty",
+    {
+     "m": {
+      "k": 1
+     }
+    }
+   ],
+   [
+    "state",
+    "mmap-by-empty",
+    {
+     "m": {}
+    }
+   ],
+   [
+    "state",
+    "mlist-by-longer",
+    {
+     "l": [
+      1,
+      2
+     ]
+    }
+   ],
+   [
+    "state",
+    "mlist-by-longer",
+    {
+     "l": [
+      7,
+      8,
+      9
+     ]
+    }
+   ],
+   [
+    "state",
+    "mlist-by-intkey",
+    {
+     "l": [
+      1,
+      2,
+      3
+     ]
+    }
+   ],
+   [
+    "state",
+    "mlist-by-intkey",
+    {
+     "l": {
+      "5": "x"
+     }
+    }
+   ],
+   [
+    "state",
+    "mlist-by-next-index",
+    {
+     "l": [
+      1,
+      2
+     ]
+    }
+   ],
+   [
+    "state",
+    "mlist-by-next-index",
+    {
+     "l": {
+      "2": "x",
+      "0": "y"
+     }
+    }
+   ],
+   [
+    "state",
+    "mlist-by-negative",
+    {
+     "l": [
+      1
+     ]
+    }
+   ],
+   [
+    "state",
+    "mlist-by-negative",
+    {
+     "l": {
+      "-1": "x"
+     }
+    }
+   ],
+   [
+    "state",
+    "mlist-by-leading-zero",
+    {
+     "l": [
+      1,
+      2
+     ]
+    }
+   ],
+   [
+    "state",
+    "mlist-by-leading-zero",
+    {
+     "l": {
+      "01": "x"
+     }
+    }
+   ],
+   [
+    "state",
+    "mlist-by-map",
+    {
+     "l": [
+      1,
+      2
+     ]
+    }
+   ],
+   [
+    "state",
+    "mlist-by-map",
+    {
+     "l": {
+      "a": 1
+     }
+    }
+   ],
+   [
+    "state",
+    "mmap-by-list",
+    {
+     "m": {
+      "a": 1
+     }
+    }
+   ],
+   [
+    "state",
+    "mmap-by-list",
+    {
+     "m": [
+      "z"
+     ]
+    }
+   ],
+   [
+    "state",
+    "mnew-keys-last",
+    {
+     "a": 1,
+     "b": 2
+    }
+   ],
+   [
+    "state",
+    "mnew-keys-last",
+    {
+     "c": 3,
+     "a": 9
+    }
+   ],
+   [
+    "state",
+    "mdeep",
+    {
+     "a": {
+      "b": {
+       "c": [
+        1,
+        2
+       ],
+       "d": 1
+      }
+     }
+    }
+   ],
+   [
+    "state",
+    "mdeep",
+    {
+     "a": {
+      "b": {
+       "c": {
+        "1": "y"
+       },
+       "e": 2
+      }
+     }
+    }
+   ],
+   [
+    "state",
+    "mderived-in-list",
+    {
+     "l": [
+      {
+       "qw:derived": "const:\"F\""
+      },
+      1
+     ]
+    }
+   ],
+   [
+    "state",
+    "mderived-in-list",
+    {
+     "l": {
+      "1": 2
+     }
+    }
+   ],
+   [
+    "state",
+    "mlist-into-derived-slot",
+    {
+     "l": [
+      1,
+      {
+       "qw:derived": "const:\"F\""
+      }
+     ]
+    }
+   ],
+   [
+    "state",
+    "mlist-into-derived-slot",
+    {
+     "l": {
+      "1": {
+       "x": 1
+      }
+     }
+    }
+   ],
+   [
+    "state",
+    "mnested-derived-then-map",
+    {
+     "n": {
+      "inner": {
+       "qw:derived": "const:\"F\""
+      }
+     }
+    }
+   ],
+   [
+    "state",
+    "mnested-derived-then-map",
+    {
+     "n": {
+      "inner": {
+       "deep": 1
+      }
+     }
+    }
+   ],
+   [
+    "state",
+    "mlist-in-list",
+    {
+     "l": [
+      [
+       1,
+       2
+      ],
+      [
+       3
+      ]
+     ]
+    }
+   ],
+   [
+    "state",
+    "mlist-in-list",
+    {
+     "l": [
+      [
+       9
+      ],
+      {
+       "1": 4
+      }
+     ]
+    }
+   ],
+   [
+    "state",
+    "mkeyed-list-then-list",
+    {
+     "k": {
+      "0": "a",
+      "1": "b"
+     }
+    }
+   ],
+   [
+    "state",
+    "mkeyed-list-then-list",
+    {
+     "k": [
+      "z"
+     ]
+    }
+   ]
+  ]
+ },
+ {
+  "id": "store-config-merge",
+  "fn": "merge",
+  "steps": [
+   [
+    "config",
+    "qw",
+    {
+     "a": {
+      "b": 1
+     },
+     "l": [
+      1,
+      2
+     ]
+    }
+   ],
+   [
+    "config",
+    "qw",
+    {
+     "a": {
+      "c": 2
+     },
+     "l": [
+      9
+     ]
+    }
+   ],
+   [
+    "config",
+    "qw",
+    {
+     "d": {
+      "qw:derived": "const:\"F\""
+     }
+    }
+   ],
+   [
+    "config",
+    "qw",
+    {
+     "d": {
+      "x": 1
+     }
+    }
+   ]
+  ]
+ },
+ {
+  "id": "store-merge-kinds",
+  "fn": "merge",
+  "steps": [
+   [
+    "mergeState",
+    "qw",
+    [
+     1,
+     2
+    ]
+   ],
+   [
+    "mergeState",
+    "qw",
+    {
+     "2": 3
+    }
+   ],
+   [
+    "mergeConfig",
+    "qw",
+    {
+     "c": [
+      1
+     ]
+    }
+   ],
+   [
+    "mergeConfig",
+    "qw",
+    [
+     [
+      9
+     ]
+    ]
+   ],
+   [
+    "state",
+    "qw",
+    {}
+   ],
+   [
+    "config",
+    "qw",
+    {}
+   ]
+  ]
+ },
+ {
+  "id": "store-top-list",
+  "fn": "merge",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "0": "a",
+     "1": "b"
+    }
+   ],
+   [
+    "state",
+    "qw",
+    {
+     "5": "x"
+    }
+   ],
+   [
+    "state",
+    "l2",
+    {
+     "0": "a"
+    }
+   ],
+   [
+    "state",
+    "l2",
+    {
+     "1": "b"
+    }
+   ]
+  ]
+ },
+ {
+  "id": "store-empty-namespaces",
+  "fn": "merge",
+  "steps": [
+   [
+    "state",
+    "",
+    {}
+   ],
+   [
+    "state",
+    "",
+    {
+     "a": 1
+    }
+   ],
+   [
+    "config",
+    "",
+    {}
+   ],
+   [
+    "config",
+    "",
+    {
+     "a": 1
+    }
+   ],
+   [
+    "state",
+    "0",
+    {
+     "a": 1
+    }
+   ],
+   [
+    "state",
+    "0",
+    {}
+   ],
+   [
+    "config",
+    "0",
+    {
+     "b": 1
+    }
+   ],
+   [
+    "state",
+    " ",
+    {
+     "c": 1
+    }
+   ],
+   [
+    "state",
+    "00",
+    {
+     "d": 1
+    }
+   ]
+  ]
+ },
+ {
+  "id": "store-only-empty-state",
+  "fn": "merge",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {}
+   ]
+  ]
+ },
+ {
+  "id": "store-only-empty-config",
+  "fn": "merge",
+  "steps": [
+   [
+    "config",
+    "qw",
+    {}
+   ]
+  ]
+ },
+ {
+  "id": "store-empty-stores",
+  "fn": "merge",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {}
+   ],
+   [
+    "config",
+    "qw",
+    {}
+   ]
+  ]
+ },
+ {
+  "id": "store-empty-member",
+  "fn": "merge",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "a": []
+    }
+   ]
+  ]
+ },
+ {
+  "id": "store-never-evaluated-derived",
+  "fn": "merge",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "d": {
+      "qw:derived": "const:1"
+     },
+     "x": 1
+    }
+   ]
+  ]
+ },
+ {
+  "id": "store-derived-recipes",
+  "fn": "merge",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "t": {
+      "qw:derived": "throw"
+     },
+     "c": {
+      "qw:derived": "context:k"
+     },
+     "s": {
+      "qw:derived": "state:k"
+     },
+     "w": {
+      "qw:derived": "write:k:1"
+     },
+     "n": {
+      "qw:derived": "count"
+     },
+     "e": {
+      "qw:derived": "element"
+     }
+    }
+   ]
+  ]
+ },
+ {
+  "id": "data-derived-below",
+  "fn": "merge",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "l": [
+      {
+       "qw:derived": "const:1"
+      },
+      1
+     ],
+     "m": {
+      "in": {
+       "f": {
+        "qw:derived": "const:1"
+       }
+      }
+     },
+     "only": {
+      "qw:derived": "const:1"
+     }
+    }
+   ],
+   [
+    "config",
+    "qw",
+    {
+     "cf": {
+      "qw:derived": "const:1"
+     }
+    }
+   ]
+  ]
+ },
+ {
+  "id": "data-list-keys-top",
+  "fn": "merge",
+  "steps": [
+   [
+    "state",
+    "k012",
+    {
+     "0": "a",
+     "1": "b",
+     "2": "c"
+    }
+   ],
+   [
+    "state",
+    "k10",
+    {
+     "1": "b",
+     "0": "a"
+    }
+   ],
+   [
+    "state",
+    "k02",
+    {
+     "0": "a",
+     "2": "c"
+    }
+   ],
+   [
+    "state",
+    "kneg",
+    {
+     "-1": "a"
+    }
+   ],
+   [
+    "state",
+    "kstr01",
+    {
+     "01": "a"
+    }
+   ],
+   [
+    "state",
+    "klist",
+    [
+     "a",
+     "b"
+    ]
+   ],
+   [
+    "state",
+    "kempty-key",
+    {
+     "": "a"
+    }
+   ],
+   [
+    "state",
+    "kspace",
+    {
+     " 1": "a"
+    }
+   ]
+  ]
+ },
+ {
+  "id": "data-list-keys-below",
+  "fn": "merge",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "k012": {
+      "0": "a",
+      "1": "b",
+      "2": "c"
+     },
+     "k10": {
+      "1": "b",
+      "0": "a"
+     },
+     "k02": {
+      "0": "a",
+      "2": "c"
+     },
+     "kneg": {
+      "-1": "a"
+     },
+     "kstr01": {
+      "01": "a"
+     },
+     "klist": [
+      "a",
+      "b"
+     ],
+     "kempty-key": {
+      "": "a"
+     },
+     "kspace": {
+      " 1": "a"
+     }
+    }
+   ]
+  ]
+ },
+ {
+  "id": "data-integer-namespaces",
+  "fn": "merge",
+  "steps": [
+   [
+    "state",
+    "1",
+    {
+     "b": 2
+    }
+   ],
+   [
+    "state",
+    "0",
+    {
+     "a": 1
+    }
+   ],
+   [
+    "config",
+    "0",
+    {
+     "c": 1
+    }
+   ],
+   [
+    "state",
+    "00",
+    {
+     "a": 1
+    }
+   ],
+   [
+    "config",
+    "1",
+    {
+     "d": 1
+    }
+   ]
+  ]
+ },
+ {
+  "id": "data-config-list",
+  "fn": "merge",
+  "steps": [
+   [
+    "config",
+    "0",
+    {
+     "c": 1
+    }
+   ],
+   [
+    "config",
+    "1",
+    {
+     "d": 1
+    }
+   ],
+   [
+    "state",
+    "qw",
+    {
+     "x": 1
+    }
+   ]
+  ]
+ },
+ {
+  "id": "data-config-after-state",
+  "fn": "merge",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "a": 1
+    }
+   ],
+   [
+    "config",
+    "qw",
+    {
+     "c": 1
+    }
+   ]
+  ]
+ },
+ {
+  "id": "data-creation-order",
+  "fn": "merge",
+  "steps": [
+   [
+    "state",
+    "b",
+    {
+     "x": 1
+    }
+   ],
+   [
+    "state",
+    "a",
+    {
+     "x": 2
+    }
+   ],
+   [
+    "state",
+    "b",
+    {
+     "y": 3
+    }
+   ],
+   [
+    "config",
+    "z",
+    {
+     "c": 1
+    }
+   ],
+   [
+    "config",
+    "a",
+    {
+     "c": 2
+    }
+   ]
+  ]
+ },
+ {
+  "id": "data-empty-then-filled",
+  "fn": "merge",
+  "steps": [
+   [
+    "state",
+    "e",
+    {}
+   ],
+   [
+    "state",
+    "f",
+    {
+     "x": 1
+    }
+   ],
+   [
+    "state",
+    "e",
+    {
+     "y": 1
+    }
+   ]
+  ]
+ },
+ {
+  "id": "data-shape",
+  "fn": "merge",
+  "steps": [
+   [
+    "state",
+    "z/last",
+    {
+     "k": 1
+    }
+   ],
+   [
+    "config",
+    "c/one",
+    {
+     "x": true
+    }
+   ],
+   [
+    "state",
+    "core/tabs",
+    {
+     "0": [
+      "a"
+     ],
+     "1": [
+      "b",
+      "c"
+     ]
+    }
+   ],
+   [
+    "state",
+    "rev",
+    {
+     "1": "one",
+     "0": "zero"
+    }
+   ],
+   [
+    "state",
+    "empty",
+    {}
+   ],
+   [
+    "config",
+    "emptyc",
+    {}
+   ],
+   [
+    "state",
+    "a/first",
+    {
+     "d": {
+      "qw:derived": "const:1"
+     },
+     "e": {
+      "qw:derived": "const:2"
+     }
+    }
+   ],
+   [
+    "config",
+    "a/first",
+    {
+     "y": []
+    }
+   ]
+  ]
+ },
+ {
+  "id": "data-module-bytes",
+  "fn": "merge",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "s": "</script><script>alert(1)</script> <!-- & ' \" \u00e9 / \u2028\u2029 \ud83d\ude00",
+     "n": 1.0,
+     "list": [
+      "a"
+     ],
+     "obj": []
+    }
+   ],
+   [
+    "config",
+    "qw",
+    {
+     "c": "</script>"
+    }
+   ]
+  ]
+ },
+ {
+  "id": "data-hostile-values",
+  "fn": "merge",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "</script><!--": "<script>",
+     "k": "javascript:alert(1)",
+     "onclick": "x()",
+     "q": "\"'&<>",
+     "u": "\u2028\u2029\u0000\u001f\u007f",
+     "nested": {
+      "</SCRIPT>": [
+       "<!--",
+       "-->",
+       "]]>"
+      ]
+     },
+     "big": "</script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script>"
+    }
+   ],
+   [
+    "config",
+    "</script>",
+    {
+     "<!--": "</script>"
+    }
+   ]
+  ]
+ },
+ {
+  "id": "data-hostile-router-url",
+  "fn": "merge",
+  "steps": [
+   [
+    "state",
+    "core/router",
+    {
+     "url": "http://example.org/?q=</script><x>\"'&a=%3C%2Fscript%3E\u2028"
+    }
+   ]
+  ]
+ },
+ {
+  "id": "data-numbers",
+  "fn": "merge",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "a": 0,
+     "b": -1,
+     "c": 1.5,
+     "d": 0.30000000000000004,
+     "e": 1e+25,
+     "f": -0.0,
+     "g": 9223372036854775807,
+     "h": 9223372036854775808,
+     "i": 1.0,
+     "j": 1e-07,
+     "k": true,
+     "l": false,
+     "m": null,
+     "n": -9223372036854775808,
+     "o": 1.7976931348623157e+308
+    }
+   ]
+  ]
+ },
+ {
+  "id": "data-inf",
+  "fn": "merge",
+  "steps": [
+   [
+    "state",
+    "qw",
+    {
+     "scale": 1e400,
+     "ok": 1
+    }
+   ],
+   [
+    "config",
+    "qw",
+    {
+     "c": 1
+    }
+   ]
+  ]
+ },
+ {
+  "id": "data-inf-in-config",
+  "fn": "merge",
+  "steps": [
+   [
+    "state",
+    "a",
+    {
+     "ok": 1
+    }
+   ],
+   [
+    "config",
+    "b",
+    {
+     "scale": 1e400
+    }
+   ]
+  ]
+ },
+ {
+  "id": "data-neginf-in-list",
+  "fn": "merge",
+  "steps": [
+   [
+    "state",
+    "a",
+    {
+     "ok": 1
+    }
+   ],
+   [
+    "state",
+    "b",
+    {
+     "l": [
+      1,
+      -1e400
+     ]
+    }
+   ]
+  ]
+ },
+ {
+  "id": "data-unicode-keys",
+  "fn": "merge",
+  "steps": [
+   [
+    "state",
+    "n\u00e9",
+    {
+     "\u00e9": "\u00e9",
+     "\ud83d\ude00": "\u2028",
+     "a/b": "c/d"
+    }
+   ]
+  ]
+ },
+ {
+  "id": "context-bytes",
+  "fn": "context_attr",
+  "context": {
+   "s": "</script><!-- 'q' \"d\" & \u00e9 / \u2028",
+   "n": 1.0,
+   "l": [
+    1,
+    2
+   ]
+  }
+ },
+ {
+  "id": "context-namespace",
+  "fn": "context_attr",
+  "context": {
+   "x": 1
+  },
+  "namespace": "my/ns"
+ },
+ {
+  "id": "context-empty",
+  "fn": "context_attr",
+  "context": []
+ },
+ {
+  "id": "context-empty-object",
+  "fn": "context_attr",
+  "context": {}
+ },
+ {
+  "id": "context-list",
+  "fn": "context_attr",
+  "context": [
+   "a",
+   "b"
+  ]
+ },
+ {
+  "id": "context-list-namespace",
+  "fn": "context_attr",
+  "context": [
+   1,
+   2
+  ],
+  "namespace": "my/ns"
+ },
+ {
+  "id": "context-empty-namespace-given",
+  "fn": "context_attr",
+  "context": [],
+  "namespace": "my/ns"
+ },
+ {
+  "id": "context-namespace-zero",
+  "fn": "context_attr",
+  "context": {
+   "x": 1
+  },
+  "namespace": "0"
+ },
+ {
+  "id": "context-namespace-empty",
+  "fn": "context_attr",
+  "context": {
+   "x": 1
+  },
+  "namespace": ""
+ },
+ {
+  "id": "context-namespace-hostile",
+  "fn": "context_attr",
+  "context": {
+   "x": 1
+  },
+  "namespace": "a'b\"<c>&"
+ },
+ {
+  "id": "context-inf",
+  "fn": "context_attr",
+  "context": {
+   "a": 1e400
+  }
+ },
+ {
+  "id": "context-inf-namespace",
+  "fn": "context_attr",
+  "context": {
+   "a": 1e400
+  },
+  "namespace": "my/ns"
+ },
+ {
+  "id": "context-derived",
+  "fn": "context_attr",
+  "context": {
+   "f": {
+    "qw:derived": "const:1"
+   }
+  }
+ },
+ {
+  "id": "context-nested-empty",
+  "fn": "context_attr",
+  "context": {
+   "a": [],
+   "b": [
+    []
+   ],
+   "c": {}
+  }
+ },
+ {
+  "id": "context-keys",
+  "fn": "context_attr",
+  "context": {
+   "1": "a",
+   "0": "b"
+  }
+ },
+ {
+  "id": "context-floats",
+  "fn": "context_attr",
+  "context": [
+   1.0,
+   1e+25,
+   0.1,
+   -0.0,
+   1e-07
+  ]
+ },
+ {
+  "id": "context-hostile",
+  "fn": "context_attr",
+  "context": {
+   "</script>": "<!-- & ' \" -->",
+   "k": "\u2028\u2029\ud83d\ude00",
+   "j": "javascript:x"
+  }
+ },
+ {
+  "id": "self-link-query-uri",
+  "fn": "self_link",
+  "uri": "/page/2/?q=a&b=\"c\"<d>&\u00e9"
+ },
+ {
+  "id": "self-link-query-uri-https",
+  "fn": "self_link",
+  "uri": "/page/2/?q=a&b=\"c\"<d>&\u00e9",
+  "https": true
+ },
+ {
+  "id": "self-link-home-port-path",
+  "fn": "self_link",
+  "uri": "/page/2/?q=a&b=\"c\"<d>&\u00e9",
+  "home": "http://example.org:8080/sub"
+ },
+ {
+  "id": "self-link-home-port-path-https",
+  "fn": "self_link",
+  "uri": "/page/2/?q=a&b=\"c\"<d>&\u00e9",
+  "home": "http://example.org:8080/sub",
+  "https": true
+ },
+ {
+  "id": "self-link-hostile-uri",
+  "fn": "self_link",
+  "uri": "/?q=</script><x>\"'&a=%3C%2Fscript%3E\u2028"
+ },
+ {
+  "id": "self-link-backslashes",
+  "fn": "self_link",
+  "uri": "/a\\b'c\"d\\\\e"
+ },
+ {
+  "id": "self-link-home-0",
+  "fn": "self_link",
+  "uri": "/p?x=1",
+  "home": "https://example.org:8443"
+ },
+ {
+  "id": "self-link-home-0-https",
+  "fn": "self_link",
+  "uri": "/p?x=1",
+  "home": "https://example.org:8443",
+  "https": true
+ },
+ {
+  "id": "self-link-home-1",
+  "fn": "self_link",
+  "uri": "/p?x=1",
+  "home": "HTTP://Example.ORG/x"
+ },
+ {
+  "id": "self-link-home-1-https",
+  "fn": "self_link",
+  "uri": "/p?x=1",
+  "home": "HTTP://Example.ORG/x",
+  "https": true
+ },
+ {
+  "id": "self-link-home-2",
+  "fn": "self_link",
+  "uri": "/p?x=1",
+  "home": "http://[::1]:8080/"
+ },
+ {
+  "id": "self-link-home-2-https",
+  "fn": "self_link",
+  "uri": "/p?x=1",
+  "home": "http://[::1]:8080/",
+  "https": true
+ },
+ {
+  "id": "self-link-home-3",
+  "fn": "self_link",
+  "uri": "/p?x=1",
+  "home": "http://user:pw@example.org:81/p?q#f"
+ },
+ {
+  "id": "self-link-home-3-https",
+  "fn": "self_link",
+  "uri": "/p?x=1",
+  "home": "http://user:pw@example.org:81/p?q#f",
+  "https": true
+ },
+ {
+  "id": "self-link-home-4",
+  "fn": "self_link",
+  "uri": "/p?x=1",
+  "home": "example.org"
+ },
+ {
+  "id": "self-link-home-4-https",
+  "fn": "self_link",
+  "uri": "/p?x=1",
+  "home": "example.org",
+  "https": true
+ },
+ {
+  "id": "self-link-home-5",
+  "fn": "self_link",
+  "uri": "/p?x=1",
+  "home": ""
+ },
+ {
+  "id": "self-link-home-5-https",
+  "fn": "self_link",
+  "uri": "/p?x=1",
+  "home": "",
+  "https": true
+ },
+ {
+  "id": "self-link-home-6",
+  "fn": "self_link",
+  "uri": "/p?x=1",
+  "home": "http://example.org:0"
+ },
+ {
+  "id": "self-link-home-6-https",
+  "fn": "self_link",
+  "uri": "/p?x=1",
+  "home": "http://example.org:0",
+  "https": true
+ },
+ {
+  "id": "self-link-home-7",
+  "fn": "self_link",
+  "uri": "/p?x=1",
+  "home": "http://example.org:80"
+ },
+ {
+  "id": "self-link-home-7-https",
+  "fn": "self_link",
+  "uri": "/p?x=1",
+  "home": "http://example.org:80",
+  "https": true
+ },
+ {
+  "id": "self-link-home-8",
+  "fn": "self_link",
+  "uri": "/p?x=1",
+  "home": "http://example.org:080"
+ },
+ {
+  "id": "self-link-home-8-https",
+  "fn": "self_link",
+  "uri": "/p?x=1",
+  "home": "http://example.org:080",
+  "https": true
+ },
+ {
+  "id": "self-link-home-9",
+  "fn": "self_link",
+  "uri": "/p?x=1",
+  "home": "http://example.org:"
+ },
+ {
+  "id": "self-link-home-9-https",
+  "fn": "self_link",
+  "uri": "/p?x=1",
+  "home": "http://example.org:",
+  "https": true
+ },
+ {
+  "id": "self-link-home-10",
+  "fn": "self_link",
+  "uri": "/p?x=1",
+  "home": "http://example.org:99999"
+ },
+ {
+  "id": "self-link-home-10-https",
+  "fn": "self_link",
+  "uri": "/p?x=1",
+  "home": "http://example.org:99999",
+  "https": true
+ },
+ {
+  "id": "self-link-home-11",
+  "fn": "self_link",
+  "uri": "/p?x=1",
+  "home": "http://example.org:65535"
+ },
+ {
+  "id": "self-link-home-11-https",
+  "fn": "self_link",
+  "uri": "/p?x=1",
+  "home": "http://example.org:65535",
+  "https": true
+ },
+ {
+  "id": "self-link-home-12",
+  "fn": "self_link",
+  "uri": "/p?x=1",
+  "home": "//example.org:81/x"
+ },
+ {
+  "id": "self-link-home-12-https",
+  "fn": "self_link",
+  "uri": "/p?x=1",
+  "home": "//example.org:81/x",
+  "https": true
+ },
+ {
+  "id": "self-link-home-13",
+  "fn": "self_link",
+  "uri": "/p?x=1",
+  "home": "/path-only"
+ },
+ {
+  "id": "self-link-home-13-https",
+  "fn": "self_link",
+  "uri": "/p?x=1",
+  "home": "/path-only",
+  "https": true
+ },
+ {
+  "id": "self-link-home-14",
+  "fn": "self_link",
+  "uri": "/p?x=1",
+  "home": "http:///x"
+ },
+ {
+  "id": "self-link-home-14-https",
+  "fn": "self_link",
+  "uri": "/p?x=1",
+  "home": "http:///x",
+  "https": true
+ },
+ {
+  "id": "self-link-home-15",
+  "fn": "self_link",
+  "uri": "/p?x=1",
+  "home": "http://a b/"
+ },
+ {
+  "id": "self-link-home-15-https",
+  "fn": "self_link",
+  "uri": "/p?x=1",
+  "home": "http://a b/",
+  "https": true
+ },
+ {
+  "id": "self-link-uri-0",
+  "fn": "self_link",
+  "uri": ""
+ },
+ {
+  "id": "self-link-uri-1",
+  "fn": "self_link",
+  "uri": "0"
+ },
+ {
+  "id": "self-link-uri-2",
+  "fn": "self_link",
+  "uri": " /p"
+ },
+ {
+  "id": "self-link-uri-3",
+  "fn": "self_link",
+  "uri": "/p \t\n\r\u0000\u000b"
+ },
+ {
+  "id": "self-link-uri-4",
+  "fn": "self_link",
+  "uri": "/p\u2028"
+ },
+ {
+  "id": "self-link-uri-5",
+  "fn": "self_link",
+  "uri": "//x/y"
+ },
+ {
+  "id": "self-link-uri-6",
+  "fn": "self_link",
+  "uri": "p"
+ },
+ {
+  "id": "self-link-uri-7",
+  "fn": "self_link",
+  "uri": "/p?\u00e9#f"
+ }
+]
