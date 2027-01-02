@@ -109,7 +109,7 @@ class SingularGateDbTest {
 
     @Test
     void aScheduledPostNeedsEditPost() throws Exception {
-        String path = "/2027/01/01/launch-day/";
+        String path = "/2099/01/01/launch-day/";
         assertThat(cast.resolve(path, Map.of(), Viewer.anonymous()).status()).isEqualTo(404);
         assertThat(cast.resolve(path, Map.of(), as(cast.carol)).status()).isEqualTo(404);
         FrontRequest bob = cast.resolve(path, Map.of(), as(cast.bob));

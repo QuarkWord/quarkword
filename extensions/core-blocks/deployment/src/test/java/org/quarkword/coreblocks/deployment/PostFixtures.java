@@ -377,7 +377,7 @@ public class PostFixtures {
         made.put("mike", listPost("Mike", "2025-07-07", alice.id()));
         made.put("classic", listPost("Classic", "2025-07-08", alice.id()));
         made.put("kilo", listPost("Kilo", "2026-12-03", alice.id()));
-        made.put("lima", create(listChanges("Lima", "2027-01-01", alice.id()).status("future")));
+        made.put("lima", create(listChanges("Lima", "2099-01-01", alice.id()).status("future")));
         terms(made.get("alpha"), "category", terms.get("news").id());
         terms(
                 made.get("alpha"),

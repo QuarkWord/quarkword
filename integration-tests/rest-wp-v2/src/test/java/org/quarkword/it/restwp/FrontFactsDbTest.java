@@ -271,7 +271,7 @@ class FrontFactsDbTest {
         castPost(site, "publish", "Hello world!", "hello-world", "2026-01-05 08:00:00", null, null, false);
         castPost(site, "publish", "Welcome", "welcome", "2025-12-01 08:00:00", null, null, true);
         castPost(site, "draft", "Travel diary", "travel-diary", "2026-02-01 08:00:00", null, null, false);
-        castPost(site, "future", "Launch day", "launch-day", "2027-01-01 08:00:00", null, null, false);
+        castPost(site, "future", "Launch day", "launch-day", "2099-01-01 08:00:00", null, null, false);
         castPost(site, "private", "Board minutes", "board-minutes", "2026-02-15 08:00:00", terms(news), null, false);
         post(site, "attachment", "inherit", "Photo", "photo", "2026-04-02 08:30:00", redCar, null);
         long aboutPage = post(site, "page", "publish", "About", "about", "2026-01-02 08:00:00", 0, null);
@@ -390,7 +390,7 @@ class FrontFactsDbTest {
         long travel = castPostAs(
                 site, "carol", "draft", "Travel diary", "travel-diary", "2026-02-01 08:00:00", null, null, false);
         long launch =
-                castPostAs(site, "bob", "future", "Launch day", "launch-day", "2027-01-01 08:00:00", null, null, false);
+                castPostAs(site, "bob", "future", "Launch day", "launch-day", "2099-01-01 08:00:00", null, null, false);
         long aliceDraft = castPostAs(
                 site, "alice", "draft", "Alice draft", "alice-draft", "2026-02-02 08:00:00", null, null, false);
         long draftShot = postAs(

@@ -89,7 +89,7 @@ class FrontResolverDbTest {
         FrontRequest bob = cast.get("p=" + cast.p5.value(), as(cast.bob));
         assertThat(bob.status()).isEqualTo(200);
         assertThat(bob.flags().preview()).isTrue();
-        assertThat(bob.shownAt()).isEqualTo(Instant.parse("2027-01-01T08:00:00Z"));
+        assertThat(bob.shownAt()).isEqualTo(Instant.parse("2099-01-01T08:00:00Z"));
         assertThat(cast.get("p=" + cast.p5.value(), as(cast.carol)).status()).isEqualTo(404);
     }
 

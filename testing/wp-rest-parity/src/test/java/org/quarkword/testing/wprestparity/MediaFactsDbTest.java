@@ -607,7 +607,7 @@ class MediaFactsDbTest {
         long page =
                 insert(path, "alice", "page", "publish", "u11 page", fields().put("post_date", "2019-03-14 12:00:00"));
         long future =
-                insert(path, "alice", "post", "future", "u11 future", fields().put("post_date", "2027-01-10 12:00:00"));
+                insert(path, "alice", "post", "future", "u11 future", fields().put("post_date", "2099-01-10 12:00:00"));
         long draft =
                 insert(path, "alice", "post", "draft", "u11 draft", fields().put("post_date", "2018-05-20 10:00:00"));
         long floating = insert(path, "alice", "post", "draft", "u11 floating draft", fields());

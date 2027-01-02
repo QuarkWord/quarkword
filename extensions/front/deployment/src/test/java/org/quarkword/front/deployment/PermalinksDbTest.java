@@ -119,7 +119,7 @@ class PermalinksDbTest {
             draft = floating("post", "draft", "draft-post", alice, "2025-11-23T09:00:00Z");
             autoDraft = floating("post", "auto-draft", "", alice, "2025-11-23T09:30:00Z");
             secret = post("post", "private", "secret", alice, null, "2025-11-22T09:00:00Z");
-            coming = post("post", "future", "coming", alice, null, "2026-01-05T09:00:00Z");
+            coming = post("post", "future", "coming", alice, null, "2099-01-05T09:00:00Z");
             trashed = post("post", "trash", "trashed", alice, null, "2025-11-23T08:00:00Z");
             pattern = post("wp_block", "publish", "pattern", alice, null, "2025-11-23T08:00:00Z");
             samplePage = post("page", "publish", "sample-page", alice, null, "2025-11-20T10:00:00Z");
@@ -221,7 +221,7 @@ class PermalinksDbTest {
             assertThat(post(autoDraft)).isEqualTo(HOME + "/?p=" + id(autoDraft));
             assertThat(sample(autoDraft)).isEqualTo(HOME + "/2025/11/23/%postname%/");
             assertThat(sample(hello)).isEqualTo(HOME + "/2025/11/20/%postname%/");
-            assertThat(sample(coming)).isEqualTo(HOME + "/2026/01/05/%postname%/");
+            assertThat(sample(coming)).isEqualTo(HOME + "/2099/01/05/%postname%/");
             assertThat(sample(secret)).isEqualTo(HOME + "/?p=" + id(secret));
             return null;
         });

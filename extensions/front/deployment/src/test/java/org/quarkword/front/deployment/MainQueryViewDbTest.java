@@ -258,7 +258,7 @@ class MainQueryViewDbTest {
         PostId mike = post("mike", "publish", "2025-07-07T10:00:00Z", null);
         PostId classic = post("classic", "publish", "2025-07-08T10:00:00Z", null);
         PostId kilo = post("kilo", "publish", "2026-12-03T10:00:00Z", null);
-        post("lima", "future", "2027-01-01T10:00:00Z", null);
+        post("lima", "future", "2099-01-01T10:00:00Z", null);
         PostId parent = TestData.post(
                 dataSource, TestData.MAIN, "page", "publish", "parent-page", null, null, "2025-01-01T09:00:00Z", false);
         TestData.assign(dataSource, TestData.MAIN, alpha, news);

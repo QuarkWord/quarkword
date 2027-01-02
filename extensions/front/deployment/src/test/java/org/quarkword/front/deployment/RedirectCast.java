@@ -101,7 +101,7 @@ final class RedirectCast {
                 dataSource, site, "post", "draft", "draft-post", alice, null, "2025-11-24T08:00:00Z", true);
         secret = post("post", "private", "secret", null, "2025-11-22T09:00:00Z");
         meta(secret, "{\"_wp_old_slug\":[\"old-secret\"]}");
-        coming = post("post", "future", "coming", null, "2027-01-05T09:00:00Z");
+        coming = post("post", "future", "coming", null, "2099-01-05T09:00:00Z");
         sample = post("page", "publish", "sample-page", null, "2025-11-19T10:00:00Z");
         about = post("page", "publish", "about", null, "2025-11-20T10:00:00Z");
         team = post("page", "publish", "team", about, "2025-11-20T10:00:00Z");

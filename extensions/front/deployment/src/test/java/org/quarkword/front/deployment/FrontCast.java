@@ -93,7 +93,7 @@ final class FrontCast {
         assign(p7, uncategorized);
         sticky(p7);
         p4 = post("post", "draft", "travel-diary", "Travel diary", carol, null, "2026-02-01T08:00:00Z");
-        p5 = post("post", "future", "launch-day", "Launch day", bob, null, "2027-01-01T08:00:00Z");
+        p5 = post("post", "future", "launch-day", "Launch day", bob, null, "2099-01-01T08:00:00Z");
         p6 = post("post", "private", "board-minutes", "Board minutes", alice, null, "2026-04-15T08:00:00Z");
         assign(p6, news);
         about20 = post("page", "publish", "about", "About", alice, null, "2026-01-02T08:00:00Z");

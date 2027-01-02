@@ -33,7 +33,7 @@
       "title": "Scheduled",
       "fields": {
         "slug": "scheduled",
-        "date_gmt": "2027-06-01T08:00:00"
+        "date_gmt": "2099-06-01T08:00:00"
       }
     },
     {
